@@ -8,7 +8,7 @@ Read-only Android diagnostics, Shizuku read service, installed-package protectio
 - [A4 implementation, rationale and all 24 audit findings](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-a/docs/phase-a/2026-12-19-a4.md)
 - [Latest A4 source checkpoint](https://github.com/hellonenermy1/Brick-F7Booster/commit/86bcbdb358a43822b08a29b4ea9bd3afc4c64555)
 - [Verified JVM + manifest checks](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50342719274): 1822 JVM assertions, 5 manifest test methods.
-- [Android build and emulator run](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50342719300): build job 155299233183 PASS; emulator job 155300297181 pending.
+- [Android build and emulator run](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50342719300): build job 155299233183 PASS; initial emulator job 155300297181 failed before any tests due to ADB/DDMLib transport closure. [Revised direct-instrumentation run](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50343849255) is pending.
 - [Verified diagnostics APK, exact source, audit and reports](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50342719300/artifacts/17247123629): APK 214452 bytes; SHA-256 `5abb2a54a947ca9b57a29bab0bd93907515b1f9491ce966d1e4b544b4452e518`. Downloaded bytes and archive integrity verified. Debug signing, separate app ID, no mutations.
 - [Remaining device qualification](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-a/docs/phase-a/DEVICE_TESTS.md)
 
