@@ -2,8 +2,18 @@
 
 Development repository. **Not a released Android application.**
 
-## Latest checkpoint — 2026-12-19, 00:29 SGT (verified CI)
-Phase A3: recovery journal and startup interlock implemented at JVM layer; safety-first read-only foundation remains in progress.
+## Latest checkpoint — 2026-12-19 SGT, Phase A4
+Read-only Android diagnostics, Shizuku read service, installed-package protection preview, typed command lane, recovery coordinator and hard-crash tests are implemented on the phase branch. JVM and manifest gates pass. Android build/emulator qualification is in progress; Phase A is not yet signed off.
+
+- [A4 implementation, rationale and all 24 audit findings](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-a/docs/phase-a/2026-12-19-a4.md)
+- [Latest A4 source checkpoint](https://github.com/hellonenermy1/Brick-F7Booster/commit/86bcbdb358a43822b08a29b4ea9bd3afc4c64555)
+- [Verified JVM + manifest checks](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50342719274): 1822 JVM assertions, 5 manifest test methods.
+- [Android compilation/lint/APK/emulator run](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50342719300): pending; do not infer success.
+- [Remaining device qualification](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-a/docs/phase-a/DEVICE_TESTS.md)
+
+A4 rationale: replace advisory policies with a real bounded read lane and Android diagnostics, test recovery across exception and hard-process-death boundaries, preserve unavailable measurements, and keep all package mutations disabled until their independent authority and device gates are proven. Separate diagnostics application ID preserves the existing app; it cannot restore a legacy app journal. No FPS or performance improvement claim.
+
+Previous verified A3 checkpoint — 2026-12-19, 00:29 SGT:
 
 - [Phase A branch](https://github.com/hellonenermy1/Brick-F7Booster/tree/v1-phase-a)
 - [Draft integration PR #1](https://github.com/hellonenermy1/Brick-F7Booster/pull/1)
