@@ -4,7 +4,7 @@ public final class FoundationTest {
     private static int count;
     private static void check(boolean b){if(!b)throw new AssertionError("check "+(count+1));count++;}
     private static void reject(Runnable r){try{r.run();throw new AssertionError("accepted");}catch(IllegalArgumentException|IllegalStateException expected){count++;}}
-    public static void main(String[] args){
+    public static void main(String[] args) throws Exception {
         String cert="a".repeat(64);
         Identity game=new Identity("test.game",0,10001,1,cert), app=new Identity("test.app",0,10002,1,cert);
         for(int i=0;i<1000;i++){final int n=i;reject(()->new Identity("test.app;"+n,0,10002,1,cert));}
@@ -55,6 +55,7 @@ public final class FoundationTest {
         check(Recovery.assess(tx,app,Recovery.Mode.IGNORE,true,false,false)==Recovery.Decision.RESTORE_CANDIDATE_DISABLED);
         var w=new Metrics.Window();var sample=new Metrics.Sample("fixture",1,0,10,Metrics.Unit.PERCENT_ONE_CORE,8d,true,app);
         check(w.accept(sample,10,10,10,8,Metrics.Unit.PERCENT_ONE_CORE,app));check(!w.accept(sample,11,10,10,8,Metrics.Unit.PERCENT_ONE_CORE,app));check(w.count()==0);
+        count+=JournalTest.run();
         System.out.println("PASS: "+count+" assertions");
     }
 }
