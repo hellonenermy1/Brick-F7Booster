@@ -15,7 +15,8 @@ public final class ReadService extends IReadService.Stub {
     private final Context context;
     private final byte[] certificate;
     private volatile String nonce;
-    private long openedAt;
+    private volatile long openedAt;
+    private boolean used;
     private volatile ReadExecutor executor;
     public ReadService(Context context) throws PackageManager.NameNotFoundException {
         if(Process.myUid()!=2000)throw new SecurityException("Shell UID 2000 required");
@@ -37,11 +38,12 @@ public final class ReadService extends IReadService.Stub {
         }catch(PackageManager.NameNotFoundException e){throw new SecurityException("Identity unavailable",e);}
     }
     @Override public synchronized String open(){
-        authenticate();closeRead();nonce=UUID.randomUUID().toString();openedAt=SystemClock.elapsedRealtime();return nonce;
+        authenticate();closeRead();used=false;nonce=UUID.randomUUID().toString();openedAt=SystemClock.elapsedRealtime();return nonce;
     }
     private boolean current(String value){return value!=null&&value.length()==36&&value.equals(nonce)&&SystemClock.elapsedRealtime()>=openedAt&&SystemClock.elapsedRealtime()-openedAt<60000;}
     @Override public synchronized String snapshot(String value){
-        authenticate();if(!current(value))throw new SecurityException("Expired diagnostics request");
+        authenticate();if(!current(value)||used)throw new SecurityException("Expired or replayed diagnostics request");
+        used=true;
         try(ReadExecutor lane=new ReadExecutor(SystemClock::elapsedRealtime,ReadExecutor.processes())){
             executor=lane;
             var snapshot=CapabilityDetector.collect(lane,new Budget(SystemClock.elapsedRealtime()));

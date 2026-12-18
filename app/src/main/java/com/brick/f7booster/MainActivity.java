@@ -20,7 +20,6 @@ public final class MainActivity extends Activity {
     private final AtomicLong generation=new AtomicLong();
     private Future<?> task;
     private volatile IReadService remote;
-    private volatile String nonce;
     private boolean bound;
     private boolean started;
     private PowerManager power;
@@ -35,24 +34,24 @@ public final class MainActivity extends Activity {
         else report.setText(R.string.shizuku_denied);
     };
     private final Shizuku.UserServiceArgs serviceArgs=new Shizuku.UserServiceArgs(new ComponentName(BuildConfig.APPLICATION_ID,ReadService.class.getName())).daemon(false).processNameSuffix("diagnostics").tag("phase-a-read-only").version(BuildConfig.VERSION_CODE);
-    private final ServiceConnection connection=new ServiceConnection(){
+    private ServiceConnection connection;
+    private ServiceConnection connectionFor(long expected){return new ServiceConnection(){
         @Override public void onServiceConnected(ComponentName name,IBinder service){
-            if(!started||!bound||isFinishing()||isDestroyed()){unbind();return;}
+            if(expected!=generation.get()||!started||!bound||isFinishing()||isDestroyed())return;
             remote=IReadService.Stub.asInterface(service);
-            long expected=generation.incrementAndGet();
             task=worker.submit(()->{
                 try{
                     IReadService endpoint=remote;if(endpoint==null)return;
-                    String token=endpoint.open();nonce=token;
+                    String token=endpoint.open();
                     if(expected!=generation.get()){endpoint.cancel(token);return;}
                     String text=endpoint.snapshot(token);
-                    endpoint.cancel(token);nonce=null;
+                    endpoint.cancel(token);
                     display(expected,text);
                 }catch(Exception e){display(expected,getString(R.string.error_report,e.getClass().getSimpleName()));}
             });
         }
-        @Override public void onServiceDisconnected(ComponentName name){remote=null;bound=false;report.setText(R.string.disconnected);generation.incrementAndGet();}
-    };
+        @Override public void onServiceDisconnected(ComponentName name){if(expected==generation.get()){remote=null;bound=false;report.setText(R.string.disconnected);generation.incrementAndGet();}}
+    };}
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         power=getSystemService(PowerManager.class);
@@ -90,16 +89,15 @@ public final class MainActivity extends Activity {
             if(!Shizuku.pingBinder()){report.setText(R.string.shizuku_unavailable);return;}
             if(Process.myUid()/100000!=0||Shizuku.getUid()!=2000||Shizuku.getVersion()<13){report.setText(R.string.shizuku_root);return;}
             if(Shizuku.checkSelfPermission()!=PackageManager.PERMISSION_GRANTED){Shizuku.requestPermission(7);return;}
-            report.setText(R.string.connecting);bound=true;Shizuku.bindUserService(serviceArgs,connection);
+            report.setText(R.string.connecting);bound=true;connection=connectionFor(generation.get());Shizuku.bindUserService(serviceArgs,connection);
         }catch(RuntimeException e){bound=false;report.setText(getString(R.string.error_report,e.getClass().getSimpleName()));}
     }
     private void display(long expected,String text){runOnUiThread(()->{if(generation.get()==expected&&!isFinishing()&&!isDestroyed())report.setText(text);});}
     private void cancelWork(){
         generation.incrementAndGet();if(task!=null)task.cancel(true);
         // Removing the service closes its lane; no Binder wait on the UI thread.
-        nonce=null;
     }
-    private void unbind(){if(bound){bound=false;try{Shizuku.unbindUserService(serviceArgs,connection,true);}catch(RuntimeException ignored){/* binder may be dead */}}remote=null;}
+    private void unbind(){ServiceConnection old=connection;connection=null;if(bound&&old!=null){bound=false;try{Shizuku.unbindUserService(serviceArgs,old,true);}catch(RuntimeException ignored){/* binder may be dead */}}remote=null;}
     @Override protected void onStop(){started=false;cancelWork();unbind();try{power.removeThermalStatusListener(thermalListener);}catch(RuntimeException ignored){/* unavailable */}thermalKnown=false;super.onStop();}
     @Override protected void onDestroy(){Shizuku.removeBinderDeadListener(dead);Shizuku.removeRequestPermissionResultListener(permission);worker.shutdownNow();super.onDestroy();}
 }

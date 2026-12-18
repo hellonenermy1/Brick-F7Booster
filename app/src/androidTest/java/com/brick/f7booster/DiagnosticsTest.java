@@ -30,7 +30,7 @@ public final class DiagnosticsTest {
             store.prepare(0,tx);assertEquals(tx,new Journal.Store(dir).load().records().get(0));
             assertTrue(new Coordinator(new Journal.Store(dir)).begin(1).isEmpty());
             Files.write(dir.resolve("journal.bin"),new byte[]{1,2,3});assertEquals(RecoveryStartup.Status.UNAVAILABLE,RecoveryStartup.inspect(store).status());
-        }finally{try(var files=Files.list(dir)){for(Path p:files.toList())Files.delete(p);}Files.delete(dir);}
+        }finally{try(var files=Files.list(dir)){for(Path p:files.toArray(Path[]::new))Files.delete(p);}Files.delete(dir);}
     }
     @Test public void diagnosticsAndRecreationWorkWithoutShizuku()throws Exception {
         try(ActivityScenario<MainActivity> activity=ActivityScenario.launch(MainActivity.class)){
