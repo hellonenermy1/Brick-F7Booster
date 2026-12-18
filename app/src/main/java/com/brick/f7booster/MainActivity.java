@@ -4,6 +4,7 @@ import android.app.*;
 import android.content.*;
 import android.content.pm.PackageManager;
 import android.os.*;
+import android.os.Process;
 import android.view.*;
 import android.widget.*;
 import f7.core.*;
@@ -21,6 +22,7 @@ public final class MainActivity extends Activity {
     private volatile IReadService remote;
     private volatile String nonce;
     private boolean bound;
+    private boolean started;
     private PowerManager power;
     private volatile int thermal=PowerManager.THERMAL_STATUS_NONE;
     private boolean thermalKnown;
@@ -35,7 +37,7 @@ public final class MainActivity extends Activity {
     private final Shizuku.UserServiceArgs serviceArgs=new Shizuku.UserServiceArgs(new ComponentName(BuildConfig.APPLICATION_ID,ReadService.class.getName())).daemon(false).processNameSuffix("diagnostics").tag("phase-a-read-only").version(BuildConfig.VERSION_CODE);
     private final ServiceConnection connection=new ServiceConnection(){
         @Override public void onServiceConnected(ComponentName name,IBinder service){
-            if(isFinishing()||isDestroyed()){unbind();return;}
+            if(!started||!bound||isFinishing()||isDestroyed()){unbind();return;}
             remote=IReadService.Stub.asInterface(service);
             long expected=generation.incrementAndGet();
             task=worker.submit(()->{
@@ -66,7 +68,7 @@ public final class MainActivity extends Activity {
         Shizuku.addBinderDeadListener(dead);Shizuku.addRequestPermissionResultListener(permission);
     }
     private void button(LinearLayout column,int text,Runnable action){var b=new Button(this);b.setText(text);b.setOnClickListener(v->action.run());column.addView(b);}
-    @Override protected void onStart(){super.onStart();try{power.addThermalStatusListener(getMainExecutor(),thermalListener);thermal=power.getCurrentThermalStatus();thermalKnown=true;}catch(RuntimeException e){thermalKnown=false;}}
+    @Override protected void onStart(){super.onStart();started=true;try{power.addThermalStatusListener(getMainExecutor(),thermalListener);thermal=power.getCurrentThermalStatus();thermalKnown=true;}catch(RuntimeException e){thermalKnown=false;}}
     private void local(){
         cancelWork();unbind();long expected=generation.incrementAndGet();
         task=worker.submit(()->{
@@ -97,6 +99,6 @@ public final class MainActivity extends Activity {
         nonce=null;
     }
     private void unbind(){if(bound){bound=false;try{Shizuku.unbindUserService(serviceArgs,connection,true);}catch(RuntimeException ignored){/* binder may be dead */}}remote=null;}
-    @Override protected void onStop(){cancelWork();unbind();try{power.removeThermalStatusListener(thermalListener);}catch(RuntimeException ignored){/* unavailable */}thermalKnown=false;super.onStop();}
+    @Override protected void onStop(){started=false;cancelWork();unbind();try{power.removeThermalStatusListener(thermalListener);}catch(RuntimeException ignored){/* unavailable */}thermalKnown=false;super.onStop();}
     @Override protected void onDestroy(){Shizuku.removeBinderDeadListener(dead);Shizuku.removeRequestPermissionResultListener(permission);worker.shutdownNow();super.onDestroy();}
 }
