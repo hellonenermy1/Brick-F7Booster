@@ -63,7 +63,7 @@ public final class JournalTest {
             check(pendingSession.state()==Session.State.RECOVERY_PENDING);reject(()->pendingSession.begin(1));
             check(reopened.advance(1,tx,Recovery.Phase.APPLYING).equals(applying));
             try(var lock=java.nio.channels.FileChannel.open(dir.resolve("journal.lock"),StandardOpenOption.WRITE);
-                var held=lock.lock()){reject(reopened::load);}
+                var held=lock.lock()){check(held.isValid());reject(reopened::load);}
             check(reopened.load().equals(applying));
             Files.write(dir.resolve("journal.bin"),new byte[]{1,2,3});
             check(RecoveryStartup.inspect(reopened).status()==RecoveryStartup.Status.UNAVAILABLE);
