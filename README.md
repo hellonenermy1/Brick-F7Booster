@@ -1,33 +1,61 @@
 # F7 Game Booster V1
 
-Phase A4 read-only diagnostics candidate. Full Phase A is not signed off.
+## Latest checkpoint — 19 December 2026 SGT
 
-## What works in the verified build
+**Phase A4 diagnostics is built and verified. Full Phase A remains open.**
 
-- Native Android diagnostics with manual memory, thermal and lock snapshots.
-- Optional Shizuku shell-UID-only service with a fixed read-only command API.
-- Installed-package preview with UID/signer/static protection reasons; every app remains blocked from intervention.
-- Strict memory/PSI parsers, session/protection policy, recovery interlock and durable journal prototype.
-- 1822 JVM assertions, manifest negative tests, Android lint, APK/test-APK assembly, artifact/signature checks and four passing Android emulator instrumentation tests.
+- [Phase A source branch](https://github.com/hellonenermy1/Brick-F7Booster/tree/v1-phase-a) · [Draft PR #1](https://github.com/hellonenermy1/Brick-F7Booster/pull/1)
+- [Verified evidence and checksums](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-a/docs/phase-a/VERIFICATION.md)
+- [Changes, reasons and all 24 audit findings](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-a/docs/phase-a/2026-12-19-a4.md)
+- [Open Phase A acceptance work — issue #2](https://github.com/hellonenermy1/Brick-F7Booster/issues/2)
 
-No cleanup, restriction or restore operation is exposed. GPU utilization, actual FPS, exclusive foreground and live protected-role/media state remain unverified. This separate diagnostics app cannot restore an older booster's transactions.
+| Implemented | Purpose |
+| --- | --- |
+| Typed read-only executor | Fixed commands, bounded output/time, serialized execution and cancellation |
+| Validated memory/PSI adapters | Unknown stays unknown; report units/source/coverage without inventing FPS |
+| Android diagnostics and package preview | User-triggered local inspection, static identity/protection reasons, no automatic approvals |
+| Shizuku read-only AIDL service | Shell UID, caller UID/package/signer checks, nonce/replay/lifecycle guards |
+| Recovery journal/coordinator and crash tests | Preserve unresolved state, block sessions, exercise exception and hard-process-death boundaries |
+| Android build/manifest/signature/artifact pipeline | Strict lint, exact source and APK hashes, downloaded-byte verification, real emulator instrumentation |
 
-## Build and inspect
+### Verified results
 
-Use JDK 17, Gradle 8.11.1, Android SDK/build tools 35. Dependencies and action revisions are pinned in source; a Gradle wrapper has not been checked in.
+Source `38454ead7de982f2eb916e661edae174ca70828e`; later documentation commit `3b777a4d0fc8d2e906e30eea83e9141ad1caef6a` changes no implementation.
 
-```sh
-sh core/run-tests.sh
-python3 tools/test_manifest.py
-gradle --no-daemon :core:safetyTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
-```
+- [JVM and manifest run 50343849217](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50343849217): 1822 JVM assertions, 5 manifest test methods, PASS.
+- [Android run 50343849255](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50343849255): build/lint/manifest/signature PASS; emulator job 155304120232 actually executed four tests, `OK (4 tests)` at 01:01:37 SGT. Emulator job rebuilt the same source with its own debug key.
+- [APK, exact source and reports](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50343849255/artifacts/17248260814): downloaded, ZIP integrity/digest and source/APK checksums verified. APK 214452 bytes, SHA-256 `8865f14092dd6f6bbabf0cab8b21170a929f3bc96fa61d0fa81a203a1fb24615`.
 
-[Verified build and hashes](docs/phase-a/VERIFICATION.md) · [A4 work and 24-finding audit](docs/phase-a/2026-12-19-a4.md) · [Remaining qualification](docs/phase-a/DEVICE_TESTS.md)
+Earlier SDK/lint/dependency failures and the first emulator ADB transport failure are preserved in the audit; the failed emulator attempt ran zero tests. The corrected direct instrumentation run passed. No failed result is counted as a pass.
 
-Remaining full Phase A acceptance is tracked in [issue #2](https://github.com/hellonenermy1/Brick-F7Booster/issues/2).
+This is a separate read-only diagnostics app (`com.brick.f7booster.diagnostics`), with an ephemeral CI debug key. It cannot clean up/restrict apps or restore a legacy booster journal. Live protection/session integration and independent executor-owned recovery remain open in issue #2. No real F7/Shizuku, gameplay, battery or combined-overhead qualification and no performance-gain claim. Source stays on the phase branch; main is the progress register.
+
+## Historical checkpoints
+
+Previous verified A3 checkpoint — 2026-12-19, 00:29 SGT:
+
+- [Phase A branch](https://github.com/hellonenermy1/Brick-F7Booster/tree/v1-phase-a)
+- [Draft integration PR #1](https://github.com/hellonenermy1/Brick-F7Booster/pull/1)
+- [A1 work and audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-a/docs/phase-a/2026-12-19-a1.md)
+- [A2 work and audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-a/docs/phase-a/2026-12-19-a2.md)
+- [A2 verified code commit](https://github.com/hellonenermy1/Brick-F7Booster/commit/319a488b0920a3b1913c0d656ac52d8438f7b8bc)
+
+- [A3 work and audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-a/docs/phase-a/2026-12-19-a3.md)
+- [A3 verified code commit](https://github.com/hellonenermy1/Brick-F7Booster/commit/987dade07304d90c750a44947cb489fc295881f8)
+
+### Development log
+| Checkpoint | Changes and rationale | Verification |
+|---|---|---|
+| A0 | Initial eight standalone Java policy modules | Local JVM suite: 1169 assertions, rerun 2026-12-19; not exact repository source |
+| A1 | Imported eight classes; added six read-only modules for PSI, pressure, rotation, diagnostics, request validation and foreground evidence; CI and audit | [Push CI](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50337084272): 1091 assertions |
+| A2 | Bound foreground evidence to game identity and observation timestamp; prevent replay, separate unknown lock from confirmed lock, add expiry hook, reject reused capability epochs | [Push CI](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50337415691): 1103 assertions, Java 17, completed 00:23:51 SGT |
+| A3 | Bounded recovery journal codec, transaction transitions, revision-checked atomic desktop persistence, corruption rejection, startup interlock and regression tests | [Push CI](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50338455533): 1565 assertions, Java 17, 00:29:21 SGT; earlier strict-compiler failure fixed; [PR CI](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50338470173) passed |
+
+At the A3 checkpoint, the store was a desktop prototype, not Android/executor-owned authority; missing or unresolved journal blocks the coordinator entry point. No automatic rollback or record deletion. Android integration, fault injection, signing and actual device qualification remain outstanding.
+
+The test totals describe distinct suite versions, not cumulative coverage. At A3 there was no APK or Android integration. A4 adds those read-only components; privileged mutations, measured FPS gains and P0 closure remain unclaimed. All 24 original audit findings remain tracked in the phase audit. Original alpha source and device qualification remain outstanding. A0 original tests/archive are not yet fully mirrored here. Main is the progress register; unfinished phase source remains on its dedicated branch.
 
 ## Workflow
+Each phase uses its own branch, timestamped change report, rationale, audit findings, test evidence and blockers. Main tracks progress; only validated changes merge. Never force-push or silently close P0 findings. No personal device identifiers, signing secrets or private diagnostic data in this public repository.
 
-Every phase retains its own branch, timestamped change history, reasons, audit, tests and blockers. Main records progress; incomplete source stays on the phase branch. No force-push, unverified privileged merge, signing secrets or personal device identifiers.
-
-Roadmap: A safety foundation; B optional cleanup; C transactional restrictions; D measured adaptation; E UI/personalization/signing; F actual F7 qualification. No mutation release until its independent executor, journal authority and device gates pass.
+Roadmap: A core safety, B cleanup, C transactional restrictions, D measurement, E UI and packaging, F device qualification. Persistent writes remain disabled until independent executor and journal authority plus device gates pass.
