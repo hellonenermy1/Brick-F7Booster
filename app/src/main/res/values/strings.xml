@@ -17,4 +17,20 @@
     <string name="connecting">Connecting to read-only Shizuku service…</string>
     <string name="canceled">Diagnostics canceled.</string>
     <string name="disconnected">Shizuku disconnected. Previous privileged readings are stale.</string>
+    <string name="recovery_checking">Checking recovery status…</string>
+    <string name="choose_game">Choose verified game</string>
+    <string name="start_session">Start read-only session</string>
+    <string name="end_session">End session</string>
+    <string name="recovery_review">Review recovery</string>
+    <string name="acknowledge">Acknowledge interrupted read-only session</string>
+    <string name="protect_app">Permanently protect an app</string>
+    <string name="capability_matrix">Review all capabilities</string>
+    <string name="live_safety">Review selected app protections</string>
+    <string name="choose_first">Choose a verified game first.</string>
+    <string name="protected_saved">Protection saved for %1$s. App selection is bound to its package and certificate. Hush, AdGuard, App Finder, Truecaller and custom chats can be selected here; no name matching is used.</string>
+    <string name="game_selected">Selected %1$s. Review the session confirmation before starting.</string>
+    <string name="confirm_session">Game: %1$s
+Profile: Diagnostics
+Approved write targets: none
+Cleanup, restriction and restoration writes are disabled. Independent exclusive-foreground evidence is unqualified, so the session pauses when that evidence is unknown. This visible-only Phase A session ends when you leave the diagnostics app. No game is launched automatically.</string>
 </resources>

@@ -57,6 +57,7 @@ public final class FoundationTest {
         check(w.accept(sample,10,10,10,8,Metrics.Unit.PERCENT_ONE_CORE,app));check(!w.accept(sample,11,10,10,8,Metrics.Unit.PERCENT_ONE_CORE,app));check(w.count()==0);
         count+=JournalTest.run();
         count+=IntegrationTest.run();
+        count+=CompletionTest.run();
         System.out.println("PASS: "+count+" assertions");
     }
 }

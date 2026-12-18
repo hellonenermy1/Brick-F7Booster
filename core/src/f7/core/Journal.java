@@ -70,7 +70,7 @@ public final class Journal {
         };
     }
 
-    // Deliberately no record deletion or automatic resolution of REVIEW_REQUIRED.
+    // No unresolved record deletion or automatic resolution of REVIEW_REQUIRED.
     private static void uuid(DataOutputStream d,UUID u)throws IOException{
         d.writeLong(u.getMostSignificantBits());d.writeLong(u.getLeastSignificantBits());
     }
@@ -159,6 +159,37 @@ public final class Journal {
         }
         public synchronized Snapshot advance(long expected,UUID tx,Recovery.Phase p)throws IOException{
             return change(expected,s->Journal.advance(s,tx,p));
+        }
+        /** Explicit archival only after every record is verified restored. Archive first;
+         * a failed/uncertain clear leaves the authoritative journal available to reconcile. */
+        public synchronized Snapshot archiveRestored(long expected)throws IOException{
+            try(var c=FileChannel.open(lock,CREATE,WRITE,LinkOption.NOFOLLOW_LINKS);var held=c.tryLock()){
+                if(held==null)throw new IOException("busy");
+                Snapshot old=loadUnlocked();
+                if(old.revision()!=expected)throw new IOException("revision conflict");
+                if(old.records().isEmpty()||old.records().stream().anyMatch(r->r.phase()!=Recovery.Phase.RESTORED_VERIFIED))throw new IOException("Unresolved records cannot be archived");
+                Path archive=dir.resolve("restored-"+old.revision()+".bin");
+                byte[] bytes=encode(old);
+                if(Files.exists(archive,LinkOption.NOFOLLOW_LINKS)){
+                    try(var in=Files.newInputStream(archive,READ,LinkOption.NOFOLLOW_LINKS)){
+                        if(!old.equals(decode(in.readNBytes(MAX_BYTES+1))))throw new IOException("archive conflict");
+                    }
+                }else{
+                    try(var files=Files.list(dir)){if(files.filter(p->p.getFileName().toString().startsWith("restored-")).limit(17).count()>=16)throw new IOException("Archive capacity; export and review old archives first");}
+                    Path temp=Files.createTempFile(dir,"archive-",".tmp");
+                    try{
+                        try(var ch=FileChannel.open(temp,WRITE)){
+                            var buffer=java.nio.ByteBuffer.wrap(bytes);while(buffer.hasRemaining())ch.write(buffer);ch.force(true);
+                        }
+                        Files.move(temp,archive,StandardCopyOption.ATOMIC_MOVE);
+                        try(var directory=FileChannel.open(dir,READ)){directory.force(true);}
+                        try(var in=Files.newInputStream(archive,READ,LinkOption.NOFOLLOW_LINKS)){
+                            if(!old.equals(decode(in.readNBytes(MAX_BYTES+1))))throw new IOException("archive readback");
+                        }
+                    }finally{Files.deleteIfExists(temp);}
+                }
+                Snapshot empty=new Snapshot(Math.incrementExact(old.revision()),List.of());saveUnlocked(empty);return empty;
+            }catch(java.nio.channels.OverlappingFileLockException e){throw new IOException("busy",e);}
         }
         private Snapshot change(long expected,java.util.function.UnaryOperator<Snapshot> f)throws IOException{
             try(var c=FileChannel.open(lock,CREATE,WRITE,LinkOption.NOFOLLOW_LINKS);

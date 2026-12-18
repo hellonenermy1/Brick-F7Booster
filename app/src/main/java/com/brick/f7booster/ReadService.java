@@ -13,18 +13,17 @@ import java.util.*;
 public final class ReadService extends IReadService.Stub {
     private final int clientUid;
     private final Context context;
-    private final byte[] certificate;
-    private volatile String nonce;
-    private volatile long openedAt;
-    private boolean used;
+    private final Identity expected;
+    private final long updatedAt;
+    private final CallerGuard.Lease lease=new CallerGuard.Lease();
     private volatile ReadExecutor executor;
     public ReadService(Context context) throws PackageManager.NameNotFoundException {
         if(Process.myUid()!=2000)throw new SecurityException("Shell UID 2000 required");
         this.context=context;
         PackageInfo p=identity();
         clientUid=p.applicationInfo.uid;
-        if(clientUid<10000||clientUid>19999||p.signingInfo==null||p.signingInfo.hasMultipleSigners())throw new SecurityException("Unsupported client identity");
-        certificate=p.signingInfo.getApkContentsSigners()[0].toByteArray();
+        if(clientUid<10000||clientUid>19999||p.signingInfo==null||p.signingInfo.hasMultipleSigners()||p.signingInfo.getApkContentsSigners().length!=1)throw new SecurityException("Unsupported client identity");
+        expected=AndroidIdentity.resolve(context,BuildConfig.APPLICATION_ID);updatedAt=p.lastUpdateTime;
     }
     private PackageInfo identity()throws PackageManager.NameNotFoundException {
         return context.getPackageManager().getPackageInfo(BuildConfig.APPLICATION_ID,PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES));
@@ -34,16 +33,16 @@ public final class ReadService extends IReadService.Stub {
         try{
             PackageInfo p=identity();
             String[] names=context.getPackageManager().getPackagesForUid(clientUid);
-            if(p.applicationInfo.uid!=clientUid||names==null||names.length!=1||!BuildConfig.APPLICATION_ID.equals(names[0])||p.signingInfo==null||p.signingInfo.hasMultipleSigners()||!Arrays.equals(certificate,p.signingInfo.getApkContentsSigners()[0].toByteArray()))throw new SecurityException("Identity changed");
+            Identity installed=AndroidIdentity.resolve(context,BuildConfig.APPLICATION_ID);
+            if(p.lastUpdateTime!=updatedAt||names==null||!CallerGuard.permits(new CallerGuard.Peer(Process.myUid(),Binder.getCallingUid(),p.applicationInfo.uid,Arrays.asList(names),installed),expected))throw new SecurityException("Identity changed");
         }catch(PackageManager.NameNotFoundException e){throw new SecurityException("Identity unavailable",e);}
     }
     @Override public synchronized String open(){
-        authenticate();closeRead();used=false;nonce=UUID.randomUUID().toString();openedAt=SystemClock.elapsedRealtime();return nonce;
+        authenticate();closeRead();return lease.open(SystemClock.elapsedRealtime());
     }
-    private boolean current(String value){return value!=null&&value.length()==36&&value.equals(nonce)&&SystemClock.elapsedRealtime()>=openedAt&&SystemClock.elapsedRealtime()-openedAt<60000;}
+    private boolean current(String value){return lease.current(value,SystemClock.elapsedRealtime());}
     @Override public synchronized String snapshot(String value){
-        authenticate();if(!current(value)||used)throw new SecurityException("Expired or replayed diagnostics request");
-        used=true;
+        authenticate();if(!lease.consume(value,SystemClock.elapsedRealtime()))throw new SecurityException("Expired or replayed diagnostics request");
         try(ReadExecutor lane=new ReadExecutor(SystemClock::elapsedRealtime,ReadExecutor.processes())){
             executor=lane;
             var snapshot=CapabilityDetector.collect(lane,new Budget(SystemClock.elapsedRealtime()));
@@ -60,8 +59,8 @@ public final class ReadService extends IReadService.Stub {
             return out.toString();
         }finally{executor=null;}
     }
-    @Override public void cancel(String value){authenticate();if(current(value)){nonce=null;ReadExecutor lane=executor;if(lane!=null)lane.close();}}
-    private void closeRead(){nonce=null;ReadExecutor lane=executor;if(lane!=null)lane.close();}
+    @Override public void cancel(String value){authenticate();if(lease.cancel(value,SystemClock.elapsedRealtime())){ReadExecutor lane=executor;if(lane!=null)lane.close();}}
+    private void closeRead(){lease.invalidate();ReadExecutor lane=executor;if(lane!=null)lane.close();}
     @Override public void destroy(){
         int caller=Binder.getCallingUid();if(caller!=2000&&caller!=clientUid)throw new SecurityException("Caller denied");
         closeRead();System.exit(0);

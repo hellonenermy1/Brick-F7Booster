@@ -44,6 +44,7 @@ public final class Session {
     }
     public synchronized Protection.Verdict preview(Token t,Protection.Evidence e,long now,long freshness){
         if(!current(t,now)||state!=State.ACTIVE||e==null||lastPresenceAt<0||now-lastPresenceAt>PRESENCE_FRESHNESS_MS||now-start>=7200000) return Protection.Verdict.UNKNOWN;
+        last=now;
         return Protection.evaluate(e,approved.get(e.identity()),exclusions,now,freshness);
     }
     /** Scheduler hook; no background timer is implemented by the JVM core. */

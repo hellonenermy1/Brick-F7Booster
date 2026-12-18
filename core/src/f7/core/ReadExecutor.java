@@ -80,7 +80,7 @@ public final class ReadExecutor implements AutoCloseable {
     /** One non-shell executable, no grandchildren can be requested through this API. */
     public static Launcher processes(){return argv->{
         Process p=new ProcessBuilder(argv).redirectErrorStream(true).start();
-        p.getOutputStream().close();
+        try{p.getOutputStream().close();}catch(IOException failure){p.destroyForcibly();throw failure;}
         return new Child(){
             public InputStream output(){return p.getInputStream();}
             public boolean await(long ms)throws InterruptedException{return p.waitFor(ms,TimeUnit.MILLISECONDS);}

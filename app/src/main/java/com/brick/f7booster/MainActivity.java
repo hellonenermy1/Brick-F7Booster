@@ -16,6 +16,10 @@ import java.util.concurrent.atomic.AtomicLong;
 /** User-triggered, offline diagnostics; no FGS, boot receiver, overlay or polling. */
 public final class MainActivity extends Activity {
     private TextView report;
+    private TextView recoveryStatus;
+    private volatile SafetyRuntime.Preview selected;
+    private boolean receivers;
+    private final BroadcastReceiver changes=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent intent){SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Package/profile/screen changed");selected=null;updateStatus();}};
     private AndroidInventory.Snapshot inventory;
     private int inventoryOffset;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
@@ -23,13 +27,13 @@ public final class MainActivity extends Activity {
     private Future<?> task;
     private volatile IReadService remote;
     private boolean bound;
-    private boolean started;
+    private volatile boolean started;
     private PowerManager power;
     private volatile int thermal=PowerManager.THERMAL_STATUS_NONE;
     private boolean thermalKnown;
-    private final PowerManager.OnThermalStatusChangedListener thermalListener=status->{thermal=status;thermalKnown=true;};
+    private final PowerManager.OnThermalStatusChangedListener thermalListener=status->{thermal=status;thermalKnown=true;SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.observe();updateStatus();};
     private final Shizuku.OnBinderDeadListener dead=()->runOnUiThread(()->{
-        cancelWork();remote=null;bound=false;report.setText(R.string.disconnected);
+        cancelWork();remote=null;bound=false;SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Binder died");report.setText(R.string.disconnected);updateStatus();
     });
     private final Shizuku.OnRequestPermissionResultListener permission=(code,result)->{
         if(code==7&&result==PackageManager.PERMISSION_GRANTED)connect();
@@ -62,6 +66,15 @@ public final class MainActivity extends Activity {
         column.setOnApplyWindowInsetsListener((view,insets)->{var bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());view.setPadding(pad+bars.left,pad+bars.top,pad+bars.right,pad+bars.bottom);return insets;});
         var title=new TextView(this);title.setText(R.string.title);title.setTextSize(24);column.addView(title);
         var scope=new TextView(this);scope.setText(R.string.scope);column.addView(scope);
+        recoveryStatus=new TextView(this);recoveryStatus.setText(R.string.recovery_checking);column.addView(recoveryStatus);
+        button(column,R.string.choose_game,()->pick(false));
+        button(column,R.string.start_session,this::startSession);
+        button(column,R.string.end_session,()->{SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.end("User ended");updateStatus();});
+        button(column,R.string.recovery_review,()->runtimeTask(r->r.review()));
+        button(column,R.string.acknowledge,()->runtimeTask(r->{r.acknowledgeInterrupted();return r.review();}));
+        button(column,R.string.protect_app,()->pick(true));
+        button(column,R.string.capability_matrix,()->runtimeTask(r->r.capabilityReport()));
+        button(column,R.string.live_safety,()->runtimeTask(r->{if(selected==null)return getString(R.string.choose_first);var snapshot=r.safety(selected.game());StringBuilder out=new StringBuilder();for(var item:snapshot.signals(SystemClock.elapsedRealtime()).entrySet())out.append(item.getKey()).append(": ").append(item.getValue().state()).append(" · ").append(item.getValue().source()).append('\n');return out.toString();}));
         button(column,R.string.inspect,this::local);
         button(column,R.string.connect,this::connect);
         var reason=new TextView(this);reason.setText(R.string.inventory_reason);column.addView(reason);
@@ -73,7 +86,10 @@ public final class MainActivity extends Activity {
         Shizuku.addBinderDeadListener(dead);Shizuku.addRequestPermissionResultListener(permission);
     }
     private void button(LinearLayout column,int text,Runnable action){var b=new Button(this);b.setText(text);b.setOnClickListener(v->action.run());column.addView(b);}
-    @Override protected void onStart(){super.onStart();started=true;try{power.addThermalStatusListener(getMainExecutor(),thermalListener);thermal=power.getCurrentThermalStatus();thermalKnown=true;}catch(RuntimeException e){thermalKnown=false;}}
+    @Override protected void onStart(){super.onStart();started=true;
+        var packages=new IntentFilter();packages.addAction(Intent.ACTION_PACKAGE_ADDED);packages.addAction(Intent.ACTION_PACKAGE_REMOVED);packages.addAction(Intent.ACTION_PACKAGE_CHANGED);packages.addAction(Intent.ACTION_PACKAGE_REPLACED);packages.addDataScheme("package");registerReceiver(changes,packages,Context.RECEIVER_NOT_EXPORTED);
+        var screen=new IntentFilter(Intent.ACTION_SCREEN_OFF);screen.addAction(Intent.ACTION_MANAGED_PROFILE_ADDED);screen.addAction(Intent.ACTION_MANAGED_PROFILE_REMOVED);registerReceiver(changes,screen,Context.RECEIVER_NOT_EXPORTED);receivers=true;
+        worker.submit(()->{try{SafetyRuntime r=((App)getApplication()).runtime();r.visible(started);updateStatus();}catch(Exception e){runOnUiThread(()->recoveryStatus.setText(getString(R.string.error_report,e.getClass().getSimpleName())));}});try{power.addThermalStatusListener(getMainExecutor(),thermalListener);thermal=power.getCurrentThermalStatus();thermalKnown=true;}catch(RuntimeException e){thermalKnown=false;}}
     private void inventory(){
         cancelWork();unbind();long expected=generation.incrementAndGet();
         task=worker.submit(()->{
@@ -83,16 +99,38 @@ public final class MainActivity extends Activity {
             }catch(Exception e){display(expected,getString(R.string.error_report,e.getClass().getSimpleName()));}
         });
     }
+    interface RuntimeAction {String run(SafetyRuntime runtime)throws Exception;}
+    private void runtimeTask(RuntimeAction action){
+        cancelWork();unbind();long expected=generation.incrementAndGet();
+        task=worker.submit(()->{try{SafetyRuntime r=((App)getApplication()).runtime();display(expected,action.run(r));updateStatus();}catch(Exception e){display(expected,getString(R.string.error_report,e.getClass().getSimpleName()));updateStatus();}});
+    }
+    private void updateStatus(){runOnUiThread(()->{SafetyRuntime r=((App)getApplication()).existingRuntime();if(recoveryStatus!=null&&r!=null&&!isDestroyed())recoveryStatus.setText(r.status());});}
+    private void pick(boolean protection){
+        cancelWork();unbind();long expected=generation.incrementAndGet();
+        task=worker.submit(()->{
+            try{
+                var list=AndroidInventory.collect(this).rows().stream().filter(row->row.identity().isPresent()&&!row.pkg().equals(BuildConfig.APPLICATION_ID)&&getPackageManager().getLaunchIntentForPackage(row.pkg())!=null).toArray(AndroidInventory.Row[]::new);
+                String[] labels=new String[list.length];for(int i=0;i<list.length;i++)labels[i]=list[i].pkg();
+                runOnUiThread(()->{if(!started||expected!=generation.get())return;new AlertDialog.Builder(this).setTitle(protection?R.string.protect_app:R.string.choose_game).setItems(labels,(dialog,index)->runtimeTask(r->{
+                    if(protection){r.protect(list[index].pkg());return getString(R.string.protected_saved,list[index].pkg());}
+                    selected=r.preview(list[index].pkg());return getString(R.string.game_selected,selected.game().pkg());
+                })).setNegativeButton(android.R.string.cancel,null).show();});
+            }catch(Exception e){display(expected,getString(R.string.error_report,e.getClass().getSimpleName()));}
+        });
+    }
+    private void startSession(){
+        if(selected==null){report.setText(R.string.choose_first);return;}
+        var preview=selected;
+        new AlertDialog.Builder(this).setTitle(R.string.start_session).setMessage(getString(R.string.confirm_session,preview.game().pkg())).setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(dialog,which)->runtimeTask(r->{r.beginReadOnly(preview);return r.status();})).show();
+    }
     private void local(){
         cancelWork();unbind();long expected=generation.incrementAndGet();
         task=worker.submit(()->{
             try{
                 var memory=new ActivityManager.MemoryInfo();getSystemService(ActivityManager.class).getMemoryInfo(memory);
-                File directory=new File(getNoBackupFilesDir(),"phase-a-journal");
-                boolean fresh=directory.mkdir();
-                var store=new Journal.Store(directory.toPath());if(fresh)store.initialize();
-                var recovery=RecoveryStartup.inspect(store);
-                String text=getString(R.string.local_report,Build.MODEL,Build.VERSION.SDK_INT,Boolean.toString(Process.myUid()/100000==0),memory.availMem/1048576,memory.totalMem/1048576,Boolean.toString(memory.lowMemory),thermalKnown?Integer.toString(thermal):"UNKNOWN",Boolean.toString(getSystemService(KeyguardManager.class).isKeyguardLocked()),recovery.status().name());
+                SafetyRuntime owner=((App)getApplication()).runtime();
+                String recovery=owner.status();
+                String text=getString(R.string.local_report,Build.MODEL,Build.VERSION.SDK_INT,Boolean.toString(Process.myUid()/100000==0),memory.availMem/1048576,memory.totalMem/1048576,Boolean.toString(memory.lowMemory),thermalKnown?Integer.toString(thermal):"UNKNOWN",Boolean.toString(getSystemService(KeyguardManager.class).isKeyguardLocked()),recovery);
                 display(expected,text);
             }catch(Exception e){display(expected,getString(R.string.error_report,e.getClass().getSimpleName()));}
         });
@@ -112,6 +150,6 @@ public final class MainActivity extends Activity {
         // Removing the service closes its lane; no Binder wait on the UI thread.
     }
     private void unbind(){ServiceConnection old=connection;connection=null;if(bound&&old!=null){bound=false;try{Shizuku.unbindUserService(serviceArgs,old,true);}catch(RuntimeException ignored){/* binder may be dead */}}remote=null;}
-    @Override protected void onStop(){started=false;cancelWork();unbind();try{power.removeThermalStatusListener(thermalListener);}catch(RuntimeException ignored){/* unavailable */}thermalKnown=false;super.onStop();}
+    @Override protected void onStop(){started=false;SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.visible(false);if(receivers){unregisterReceiver(changes);receivers=false;}cancelWork();unbind();try{power.removeThermalStatusListener(thermalListener);}catch(RuntimeException ignored){/* unavailable */}thermalKnown=false;super.onStop();}
     @Override protected void onDestroy(){Shizuku.removeBinderDeadListener(dead);Shizuku.removeRequestPermissionResultListener(permission);worker.shutdownNow();super.onDestroy();}
 }

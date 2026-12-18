@@ -18,6 +18,40 @@ import static org.junit.Assert.*;
 @RunWith(AndroidJUnit4.class)
 public final class DiagnosticsTest {
     private Context context(){return InstrumentationRegistry.getInstrumentation().getTargetContext();}
+    @Test public void capabilityMatrixAccountsForEverySource(){
+        var matrix=CapabilityMatrix.collect(context());assertEquals(Capabilities.Key.values().length,matrix.size());
+        for(var key:Capabilities.Key.values()){assertNotNull(matrix.get(key));assertFalse(matrix.get(key).reason().isBlank());assertTrue(matrix.get(key).at()>=0);}
+        assertEquals(Capabilities.Status.UNVERIFIED,matrix.get(Capabilities.Key.FOREGROUND).status());
+    }
+    @Test public void liveSafetyProtectsCoordinatorAndPreservesUnknowns()throws Exception {
+        var identity=AndroidIdentity.resolve(context(),context().getPackageName());
+        var snapshot=LiveSafety.collect(context(),identity,Set.of());
+        var evidence=snapshot.evidence(android.os.SystemClock.elapsedRealtime(),5000);
+        assertTrue(evidence.risks().contains(Protection.Risk.PERSONAL_EXCEPTION));assertFalse(evidence.complete());
+        assertEquals(Protection.Risk.values().length,snapshot.signals(android.os.SystemClock.elapsedRealtime()).size());
+    }
+    @Test public void runtimeHasNoMutationBackendAndRejectsSelfAsGame()throws Exception {
+        var runtime=((App)context().getApplicationContext()).runtime();
+        assertTrue(runtime.status().contains("Transaction write authority: DISABLED"));
+        try{runtime.preview(context().getPackageName());fail("Coordinator accepted as game");}catch(SecurityException expected){assertNotNull(expected.getMessage());}
+        assertTrue(runtime.review().contains("No restore mode can be supplied"));
+    }
+    @Test public void selectedGameIsIdentityBoundAndNoBinderEndsSession()throws Exception {
+        String fixture=InstrumentationRegistry.getInstrumentation().getContext().getPackageName();
+        var runtime=((App)context().getApplicationContext()).runtime();runtime.acknowledgeInterrupted();runtime.visible(true);
+        try{
+            var preview=runtime.preview(fixture);runtime.beginReadOnly(preview);
+            assertEquals(Session.State.IDLE,runtime.state());
+            assertTrue(runtime.permanent().stream().anyMatch(id->id.pkg().equals(fixture)));
+        }finally{runtime.visible(false);}
+    }
+    @Test public void interruptedMarkerNeedsExplicitAcknowledgement()throws Exception {
+        var prefs=context().getSharedPreferences("phase-a-checkpoints",Context.MODE_PRIVATE);
+        assertTrue(prefs.edit().putBoolean("active-read-only",true).commit());
+        var runtime=new SafetyRuntime(context());runtime.visible(false);
+        assertTrue(runtime.status().contains("Interrupted read-only session: true"));assertTrue(prefs.getBoolean("active-read-only",false));
+        runtime.acknowledgeInterrupted();assertFalse(prefs.getBoolean("active-read-only",true));
+    }
     @Test public void inventoryNeverInfersWriteApproval()throws Exception {
         var snapshot=AndroidInventory.collect(context());assertFalse(snapshot.rows().isEmpty());
         for(var row:snapshot.rows())assertTrue(row.reasons().contains("Live safety evidence incomplete: no intervention approved"));

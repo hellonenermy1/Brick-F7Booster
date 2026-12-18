@@ -1,0 +1,63 @@
+package com.brick.f7booster;
+
+import android.accessibilityservice.AccessibilityServiceInfo;
+import android.app.*;
+import android.app.admin.DevicePolicyManager;
+import android.content.*;
+import android.content.pm.*;
+import android.media.AudioManager;
+import android.media.session.MediaSessionManager;
+import android.os.SystemClock;
+import android.provider.Telephony;
+import android.telecom.TelecomManager;
+import android.view.accessibility.AccessibilityManager;
+import android.view.inputmethod.InputMethodManager;
+import f7.core.*;
+import java.util.*;
+
+/** Positive live protection signals. Missing visibility NEVER establishes safe inactivity. */
+public final class LiveSafety {
+    public static SafetySnapshot collect(Context context,Identity identity,Set<Identity> permanent)throws PackageManager.NameNotFoundException {
+        long now=SystemClock.elapsedRealtime();var safety=new SafetySnapshot(identity);
+        var current=AndroidIdentity.resolve(context,identity.pkg());
+        if(!identity.equals(current))return safety.record(Protection.Risk.DEPENDENCY,SafetySnapshot.State.PROTECTED,"Installation changed",now);
+        var pm=context.getPackageManager();var app=pm.getApplicationInfo(identity.pkg(),PackageManager.ApplicationInfoFlags.of(0));
+        flag(safety,Protection.Risk.SYSTEM,(app.flags&ApplicationInfo.FLAG_SYSTEM)!=0,"PackageManager flags",now);
+        flag(safety,Protection.Risk.UPDATED_SYSTEM,(app.flags&ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)!=0,"PackageManager flags",now);
+        flag(safety,Protection.Risk.PERSISTENT,(app.flags&ApplicationInfo.FLAG_PERSISTENT)!=0,"PackageManager flags",now);
+        String[] peers=pm.getPackagesForUid(identity.uid());
+        if(peers!=null)flag(safety,Protection.Risk.SHARED_UID,peers.length!=1,"UID package inventory",now);
+        flag(safety,Protection.Risk.ISOLATED_UID,false,"Validated ordinary primary-user UID",now);
+        if(app.category==ApplicationInfo.CATEGORY_GAME)safety.record(Protection.Risk.GAME,SafetySnapshot.State.PROTECTED,"Platform game category",now);
+        if(permanent.stream().anyMatch(i->i.pkg().equals(identity.pkg())))safety.record(Protection.Risk.PERSONAL_EXCEPTION,SafetySnapshot.State.PROTECTED,"Explicit package/certificate protection",now);
+        if(identity.pkg().equals(BuildConfig.APPLICATION_ID))safety.record(Protection.Risk.PERSONAL_EXCEPTION,SafetySnapshot.State.PROTECTED,"Owning coordinator",now);
+        try{
+            var home=pm.resolveActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY));
+            if(home!=null&&home.activityInfo!=null&&identity.pkg().equals(home.activityInfo.packageName))safety.record(Protection.Risk.LAUNCHER,SafetySnapshot.State.PROTECTED,"Resolved HOME",now);
+            for(var ime:context.getSystemService(InputMethodManager.class).getEnabledInputMethodList())if(identity.pkg().equals(ime.getPackageName()))safety.record(Protection.Risk.KEYBOARD,SafetySnapshot.State.PROTECTED,"Enabled input method",now);
+        }catch(RuntimeException unavailable){/* roles stay UNKNOWN */}
+        try{
+            String dialer=context.getSystemService(TelecomManager.class).getDefaultDialerPackage();
+            String sms=Telephony.Sms.getDefaultSmsPackage(context);
+            if(identity.pkg().equals(dialer)||identity.pkg().equals(sms))safety.record(Protection.Risk.PHONE_SMS,SafetySnapshot.State.PROTECTED,"Default dialer/SMS",now);
+        }catch(RuntimeException unavailable){/* no phone-state permission requested */}
+        try{
+            for(var service:context.getSystemService(AccessibilityManager.class).getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK))if(identity.pkg().equals(service.getResolveInfo().serviceInfo.packageName))safety.record(Protection.Risk.ACCESSIBILITY,SafetySnapshot.State.PROTECTED,"Enabled accessibility service",now);
+            var admins=context.getSystemService(DevicePolicyManager.class).getActiveAdmins();
+            if(admins!=null&&admins.stream().anyMatch(c->identity.pkg().equals(c.getPackageName())))safety.record(Protection.Risk.DEVICE_POLICY,SafetySnapshot.State.PROTECTED,"Active device admin",now);
+        }catch(RuntimeException unavailable){/* unavailable policy visibility remains UNKNOWN */}
+        try{
+            var sessions=context.getSystemService(MediaSessionManager.class).getActiveSessions(null);
+            // Package only: no titles, notification text, accounts or music metadata are read.
+            if(sessions.stream().anyMatch(c->identity.pkg().equals(c.getPackageName())))safety.record(Protection.Risk.MEDIA,SafetySnapshot.State.PROTECTED,"Active media session; idle/remote not assumed",now);
+        }catch(SecurityException denied){safety.record(Protection.Risk.MEDIA,SafetySnapshot.State.UNKNOWN,"Media visibility denied; protected fallback",now);}
+        if(context.getSystemService(AudioManager.class).isMusicActive())safety.record(Protection.Risk.MEDIA,SafetySnapshot.State.UNKNOWN,"System audio active; package attribution unknown",now);
+        var running=context.getSystemService(ActivityManager.class).getRunningAppProcesses();
+        if(running!=null)for(var process:running)if(process.uid==identity.uid()&&process.importance<=ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE)safety.record(Protection.Risk.VISIBLE,SafetySnapshot.State.PROTECTED,"Possibly visible UID",now);
+        // Vendor/privileged roles, calls/navigation/transfers/dependencies are not proven clear
+        // by these public APIs. The complete flag remains false and intervention is denied.
+        return safety;
+    }
+    private static void flag(SafetySnapshot s,Protection.Risk risk,boolean protectedValue,String source,long now){s.record(risk,protectedValue?SafetySnapshot.State.PROTECTED:SafetySnapshot.State.CLEAR,source,now);}
+    private LiveSafety(){}
+}

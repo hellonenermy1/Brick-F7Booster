@@ -7,8 +7,8 @@ android {
         applicationId 'com.brick.f7booster.diagnostics'
         minSdk 33
         targetSdk 35
-        versionCode 10004
-        versionName '1.0-phaseA4'
+        versionCode 10005
+        versionName '1.0-phaseA5'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
     buildFeatures { aidl true; buildConfig true }
