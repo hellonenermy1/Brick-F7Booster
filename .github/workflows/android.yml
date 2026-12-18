@@ -26,6 +26,9 @@ jobs:
           log-accepted-android-sdk-licenses: false
       - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - run: gradle --no-daemon :core:safetyTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Print lint findings
+        if: failure()
+        run: cat app/build/reports/lint-results-debug.txt
       - name: Verify package and certificate
         run: |
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk

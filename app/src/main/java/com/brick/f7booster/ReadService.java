@@ -44,10 +44,17 @@ public final class ReadService extends IReadService.Stub {
         authenticate();if(!current(value))throw new SecurityException("Expired diagnostics request");
         try(ReadExecutor lane=new ReadExecutor(SystemClock::elapsedRealtime,ReadExecutor.processes())){
             executor=lane;
-            var results=CapabilityDetector.inspect(lane,new Budget(SystemClock.elapsedRealtime()));
+            var snapshot=CapabilityDetector.collect(lane,new Budget(SystemClock.elapsedRealtime()));
+            var results=snapshot.capabilities();
             if(!current(value))return "Diagnostics canceled";
             StringBuilder out=new StringBuilder("Shizuku read-only sources\n");
             for(var key:Capabilities.Key.values())if(results.containsKey(key))out.append(key).append(": ").append(results.get(key).status()).append('\n');
+            snapshot.memory().ifPresent(m->out.append("Available memory: ").append(m.availableBytes()/1048576).append(" MiB / ").append(m.totalBytes()/1048576).append(" MiB (whole system, /proc/meminfo)\n"));
+            for(var query:ReadExecutor.Query.values())if(snapshot.pressure().containsKey(query)){
+                var psi=snapshot.pressure().get(query);
+                out.append(query).append(" some avg10: ").append(psi.some().avg10()).append("% stalled time, 10 s window (whole system, Linux PSI)\n");
+            }
+            out.append("Observed at monotonic ").append(SystemClock.elapsedRealtime()).append(" ms; one snapshot, no continuous sampling\nCPU package attribution, GPU and actual FPS: UNVERIFIED\nMutations: DISABLED");
             return out.toString();
         }finally{executor=null;}
     }

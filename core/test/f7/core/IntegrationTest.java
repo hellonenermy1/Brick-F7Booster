@@ -81,6 +81,17 @@ public final class IntegrationTest {
             var persisted=store.load();check(persisted.records().get(0).phase()==(step.ordinal()>=Journal.Step.AFTER_RENAME.ordinal()?phase:before.records().get(0).phase()));
             check(persisted.blocksSession());check(RecoveryStartup.inspect(store).status()==RecoveryStartup.Status.PENDING);delete(dir);
         }
+        // Real subprocess death: locks are released by the OS, no Java cleanup runs.
+        for(var step:Journal.Step.values()){
+            Path crashDir=Files.createTempDirectory("f7-hard-crash-");var disk=new Journal.Store(crashDir);disk.initialize();
+            Process child=new ProcessBuilder(Path.of(System.getProperty("java.home"),"bin","java").toString(),"-cp",System.getProperty("java.class.path"),"f7.core.JournalCrashProbe",crashDir.toString(),step.name()).redirectErrorStream(true).start();
+            try{
+                check(child.waitFor(5,java.util.concurrent.TimeUnit.SECONDS));check(child.exitValue()==73);
+                var reopened=new Journal.Store(crashDir).load();
+                boolean renamed=step.ordinal()>=Journal.Step.AFTER_RENAME.ordinal();
+                check(reopened.revision()==(renamed?1:0));check(reopened.blocksSession()==renamed);
+            }finally{child.destroyForcibly();delete(crashDir);}
+        }
         Path dir=Files.createTempDirectory("f7-coordinator-");var store=new Journal.Store(dir);store.initialize();var coordinator=new Coordinator(store);
         var token=coordinator.begin(1).orElseThrow();check(coordinator.begin(1).isEmpty());
         check(coordinator.arm(token,GAME,List.of(new Protection.Approval(APP,true,true)),Set.of(),2));

@@ -58,6 +58,7 @@ public final class MainActivity extends Activity {
         power=getSystemService(PowerManager.class);
         var column=new LinearLayout(this);column.setOrientation(LinearLayout.VERTICAL);
         int pad=(int)(16*getResources().getDisplayMetrics().density);column.setPadding(pad,pad,pad,pad);
+        column.setOnApplyWindowInsetsListener((view,insets)->{var bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());view.setPadding(pad+bars.left,pad+bars.top,pad+bars.right,pad+bars.bottom);return insets;});
         var title=new TextView(this);title.setText(R.string.title);title.setTextSize(24);column.addView(title);
         var scope=new TextView(this);scope.setText(R.string.scope);column.addView(scope);
         button(column,R.string.inspect,this::local);
