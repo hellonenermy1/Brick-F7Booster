@@ -8,8 +8,9 @@ public final class Capabilities {
     }
     private final EnumMap<Key,Observation> entries=new EnumMap<>(Key.class);
     private String epoch;
+    private final Set<String> usedEpochs=new HashSet<>();
     public Capabilities(String epoch) { invalidate(epoch); }
-    public synchronized void invalidate(String next) { if(next==null || next.isBlank() || next.equals(epoch)) throw new IllegalArgumentException(); epoch=next; entries.clear(); }
+    public synchronized void invalidate(String next) { if(next==null || next.isBlank() || usedEpochs.contains(next)||usedEpochs.size()>=1024) throw new IllegalArgumentException(); usedEpochs.add(next); epoch=next; entries.clear(); }
     public synchronized boolean put(String token,Key k,Observation o) {
         Objects.requireNonNull(k); Objects.requireNonNull(o);
         if(!epoch.equals(token)) return false;

@@ -31,7 +31,7 @@ public final class FoundationTest {
         check(!ReadContract.permits(c,10001,cert,2000,ReadContract.Query.MEMORY,budget,1,100));
         check(!ReadContract.permits(c,10002,cert,2000,ReadContract.Query.MEMORY,budget,4999,2));
         budget.cancel();check(!ReadContract.permits(c,10002,cert,2000,ReadContract.Query.MEMORY,budget,1,100));
-        var cap=new Capabilities("a");check(cap.put("a",Capabilities.Key.CPU,new Capabilities.Observation(Capabilities.Status.SUPPORTED,1,"fixture")));reject(()->cap.invalidate("a"));cap.invalidate("b");check(cap.status(Capabilities.Key.CPU,2,10)==Capabilities.Status.UNVERIFIED);
+        var cap=new Capabilities("a");check(cap.put("a",Capabilities.Key.CPU,new Capabilities.Observation(Capabilities.Status.SUPPORTED,1,"fixture")));reject(()->cap.invalidate("a"));cap.invalidate("b");reject(()->cap.invalidate("a"));check(cap.status(Capabilities.Key.CPU,2,10)==Capabilities.Status.UNVERIFIED);
         var o=new PresenceResolver.Observation(game,true,true,true,5);var obscured=new PresenceResolver.Observation(game,true,true,false,5);
         check(PresenceResolver.combine(game,o,o,true,Session.Thermal.NORMAL,6).exclusiveGame());
         check(!PresenceResolver.combine(game,o,obscured,true,Session.Thermal.NORMAL,6).exclusiveGame());
@@ -42,6 +42,14 @@ public final class FoundationTest {
         check(s.preview(t,new Protection.Evidence(app,Set.of(),true,7),7,10)==Protection.Verdict.PREVIEW_ONLY);
         check(s.preview(t,new Protection.Evidence(app,Set.of(),true,6000),6000,10)==Protection.Verdict.UNKNOWN);
         check(s.observe(t,PresenceResolver.combine(game,o,obscured,true,Session.Thermal.NORMAL,7),7));check(s.state()==Session.State.PAUSED);
+        // Replay cannot reactivate, and a missing observation is not an explicit lock.
+        check(s.observe(t,PresenceResolver.combine(game,o,o,true,Session.Thermal.NORMAL,8),8));check(s.state()==Session.State.PAUSED);
+        var fresh=new PresenceResolver.Observation(game,true,true,true,9);
+        check(s.observe(t,PresenceResolver.combine(game,fresh,fresh,true,Session.Thermal.NORMAL,9),9));check(s.state()==Session.State.ACTIVE);
+        check(s.tick(t,5010));check(s.state()==Session.State.PAUSED);
+        check(s.observe(t,PresenceResolver.combine(game,null,null,true,Session.Thermal.NORMAL,5011),5011));check(s.state()==Session.State.PAUSED);
+        check(s.tick(t,90009));check(s.state()==Session.State.RESTORING);
+        s.finishReadOnly();check(s.state()==Session.State.IDLE);
         var tx=new Recovery.Record(1,UUID.randomUUID(),UUID.randomUUID(),app,Recovery.Mode.ALLOW,Recovery.Mode.IGNORE,Recovery.Phase.APPLIED_VERIFIED,1);
         check(Recovery.assess(tx,app,Recovery.Mode.IGNORE,true,false,true)==Recovery.Decision.REVIEW_REQUIRED);
         check(Recovery.assess(tx,app,Recovery.Mode.IGNORE,true,false,false)==Recovery.Decision.RESTORE_CANDIDATE_DISABLED);
