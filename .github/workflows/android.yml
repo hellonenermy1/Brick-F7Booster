@@ -34,12 +34,19 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/debug/app-debug.apk
           python3 tools/verify_manifest.py app/build/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml
-          sha256sum app/build/outputs/apk/debug/app-debug.apk > app/build/outputs/apk/debug/SHA256SUMS
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/Brick-F7Booster-PhaseA-Diagnostics.apk
+          git archive --format=zip HEAD -o dist/PhaseA-Exact-Source.zip
+          git rev-parse HEAD > dist/SOURCE_COMMIT.txt
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs dist/Brick-F7Booster-PhaseA-Diagnostics.apk > dist/APK_SIGNATURE.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging dist/Brick-F7Booster-PhaseA-Diagnostics.apk > dist/APK_MANIFEST.txt
+          sha256sum dist/Brick-F7Booster-PhaseA-Diagnostics.apk dist/PhaseA-Exact-Source.zip > dist/SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: phase-a-diagnostics-and-reports
           path: |
+            dist/
             app/build/outputs/apk/debug/
             app/build/reports/
             app/build/intermediates/merged_manifests/debug/

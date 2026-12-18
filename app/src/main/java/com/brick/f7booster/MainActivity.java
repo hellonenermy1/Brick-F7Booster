@@ -16,6 +16,8 @@ import java.util.concurrent.atomic.AtomicLong;
 /** User-triggered, offline diagnostics; no FGS, boot receiver, overlay or polling. */
 public final class MainActivity extends Activity {
     private TextView report;
+    private AndroidInventory.Snapshot inventory;
+    private int inventoryOffset;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private final AtomicLong generation=new AtomicLong();
     private Future<?> task;
@@ -62,6 +64,9 @@ public final class MainActivity extends Activity {
         var scope=new TextView(this);scope.setText(R.string.scope);column.addView(scope);
         button(column,R.string.inspect,this::local);
         button(column,R.string.connect,this::connect);
+        var reason=new TextView(this);reason.setText(R.string.inventory_reason);column.addView(reason);
+        button(column,R.string.inventory,this::inventory);
+        button(column,R.string.next_page,()->{if(inventory!=null&&!inventory.rows().isEmpty()){cancelWork();unbind();inventoryOffset=(inventoryOffset+50>=inventory.rows().size())?0:inventoryOffset+50;report.setText(AndroidInventory.page(inventory,inventoryOffset));}});
         button(column,R.string.cancel,()->{cancelWork();unbind();report.setText(R.string.canceled);});
         report=new TextView(this);report.setText(R.string.initial);report.setTextIsSelectable(true);report.setTextSize(16);column.addView(report);
         var scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.addView(column);setContentView(scroll);
@@ -69,6 +74,15 @@ public final class MainActivity extends Activity {
     }
     private void button(LinearLayout column,int text,Runnable action){var b=new Button(this);b.setText(text);b.setOnClickListener(v->action.run());column.addView(b);}
     @Override protected void onStart(){super.onStart();started=true;try{power.addThermalStatusListener(getMainExecutor(),thermalListener);thermal=power.getCurrentThermalStatus();thermalKnown=true;}catch(RuntimeException e){thermalKnown=false;}}
+    private void inventory(){
+        cancelWork();unbind();long expected=generation.incrementAndGet();
+        task=worker.submit(()->{
+            try{
+                var snapshot=AndroidInventory.collect(this);
+                runOnUiThread(()->{if(expected==generation.get()&&started){inventory=snapshot;inventoryOffset=0;report.setText(AndroidInventory.page(snapshot,0));}});
+            }catch(Exception e){display(expected,getString(R.string.error_report,e.getClass().getSimpleName()));}
+        });
+    }
     private void local(){
         cancelWork();unbind();long expected=generation.incrementAndGet();
         task=worker.submit(()->{

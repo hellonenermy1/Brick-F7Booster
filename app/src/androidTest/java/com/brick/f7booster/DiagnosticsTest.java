@@ -18,6 +18,11 @@ import static org.junit.Assert.*;
 @RunWith(AndroidJUnit4.class)
 public final class DiagnosticsTest {
     private Context context(){return InstrumentationRegistry.getInstrumentation().getTargetContext();}
+    @Test public void inventoryNeverInfersWriteApproval()throws Exception {
+        var snapshot=AndroidInventory.collect(context());assertFalse(snapshot.rows().isEmpty());
+        for(var row:snapshot.rows())assertTrue(row.reasons().contains("Live safety evidence incomplete: no intervention approved"));
+        assertTrue(AndroidInventory.page(snapshot,0).contains("All entries blocked from intervention"));
+    }
     @Test public void ordinaryProcessCannotConstructPrivilegedService()throws Exception {
         try{new ReadService(context());fail("Non-shell process accepted");}catch(SecurityException expected){assertTrue(expected.getMessage().contains("2000"));}
     }

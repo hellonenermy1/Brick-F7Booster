@@ -4,6 +4,9 @@
     <string name="scope">Read-only build. Cleanup and restrictions are disabled. This separate diagnostics app does not inspect an older booster app’s recovery journal.</string>
     <string name="inspect">Refresh local diagnostics</string>
     <string name="connect">Inspect with Shizuku</string>
+    <string name="inventory">Review installed apps (read-only)</string>
+    <string name="next_page">Next inventory page</string>
+    <string name="inventory_reason">Package visibility is used only for your installed-app safety preview. Every app remains blocked from intervention.</string>
     <string name="cancel">Cancel diagnostics</string>
     <string name="initial">Tap Refresh to collect a single snapshot. No continuous scanning.</string>
     <string name="local_report">Model: %1$s\nAndroid API: %2$d\nPrimary user: %3$s\nAvailable memory: %4$d MiB / %5$d MiB\nSystem low-memory flag: %6$s\nThermal status: %7$s\nKeyguard locked: %8$s\nJournal: %9$s\n\nCPU attribution, GPU utilization, actual FPS, foreground exclusivity, media state and AppOps semantics: UNVERIFIED\nMutations: DISABLED</string>
