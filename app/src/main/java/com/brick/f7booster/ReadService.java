@@ -1,0 +1,60 @@
+package com.brick.f7booster;
+
+import android.content.Context;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.os.Binder;
+import android.os.Process;
+import android.os.SystemClock;
+import f7.core.*;
+import java.util.*;
+
+/** Shizuku shell process. Only fixed read-only queries are reachable over Binder. */
+public final class ReadService extends IReadService.Stub {
+    private final int clientUid;
+    private final Context context;
+    private final byte[] certificate;
+    private volatile String nonce;
+    private long openedAt;
+    private volatile ReadExecutor executor;
+    public ReadService(Context context) throws PackageManager.NameNotFoundException {
+        if(Process.myUid()!=2000)throw new SecurityException("Shell UID 2000 required");
+        this.context=context;
+        PackageInfo p=identity();
+        clientUid=p.applicationInfo.uid;
+        if(clientUid<10000||clientUid>19999||p.signingInfo==null||p.signingInfo.hasMultipleSigners())throw new SecurityException("Unsupported client identity");
+        certificate=p.signingInfo.getApkContentsSigners()[0].toByteArray();
+    }
+    private PackageInfo identity()throws PackageManager.NameNotFoundException {
+        return context.getPackageManager().getPackageInfo(BuildConfig.APPLICATION_ID,PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES));
+    }
+    private void authenticate(){
+        if(Binder.getCallingUid()!=clientUid||Process.myUid()!=2000)throw new SecurityException("Caller denied");
+        try{
+            PackageInfo p=identity();
+            String[] names=context.getPackageManager().getPackagesForUid(clientUid);
+            if(p.applicationInfo.uid!=clientUid||names==null||names.length!=1||!BuildConfig.APPLICATION_ID.equals(names[0])||p.signingInfo==null||p.signingInfo.hasMultipleSigners()||!Arrays.equals(certificate,p.signingInfo.getApkContentsSigners()[0].toByteArray()))throw new SecurityException("Identity changed");
+        }catch(PackageManager.NameNotFoundException e){throw new SecurityException("Identity unavailable",e);}
+    }
+    @Override public synchronized String open(){
+        authenticate();closeRead();nonce=UUID.randomUUID().toString();openedAt=SystemClock.elapsedRealtime();return nonce;
+    }
+    private boolean current(String value){return value!=null&&value.length()==36&&value.equals(nonce)&&SystemClock.elapsedRealtime()>=openedAt&&SystemClock.elapsedRealtime()-openedAt<60000;}
+    @Override public synchronized String snapshot(String value){
+        authenticate();if(!current(value))throw new SecurityException("Expired diagnostics request");
+        try(ReadExecutor lane=new ReadExecutor(SystemClock::elapsedRealtime,ReadExecutor.processes())){
+            executor=lane;
+            var results=CapabilityDetector.inspect(lane,new Budget(SystemClock.elapsedRealtime()));
+            if(!current(value))return "Diagnostics canceled";
+            StringBuilder out=new StringBuilder("Shizuku read-only sources\n");
+            for(var key:Capabilities.Key.values())if(results.containsKey(key))out.append(key).append(": ").append(results.get(key).status()).append('\n');
+            return out.toString();
+        }finally{executor=null;}
+    }
+    @Override public void cancel(String value){authenticate();if(current(value)){nonce=null;ReadExecutor lane=executor;if(lane!=null)lane.close();}}
+    private void closeRead(){nonce=null;ReadExecutor lane=executor;if(lane!=null)lane.close();}
+    @Override public void destroy(){
+        int caller=Binder.getCallingUid();if(caller!=2000&&caller!=clientUid)throw new SecurityException("Caller denied");
+        closeRead();System.exit(0);
+    }
+}

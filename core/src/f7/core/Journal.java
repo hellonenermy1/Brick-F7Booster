@@ -121,9 +121,14 @@ public final class Journal {
     /** Desktop fixture only. Missing state is an error unless explicitly initialized.
      * Directory must be private and preexisting. Lock is advisory; no shell trust claim.
      */
+    public enum Step { BEFORE_TEMP, AFTER_WRITE, AFTER_FILE_SYNC, BEFORE_RENAME, AFTER_RENAME, AFTER_DIRECTORY_SYNC, AFTER_READBACK }
+    @FunctionalInterface interface Fault { void at(Step step) throws IOException; }
     public static final class Store {
+        private final Fault fault;
         private final Path dir,file,lock;
-        public Store(Path directory)throws IOException{
+        public Store(Path directory)throws IOException{this(directory,step->{});}
+        Store(Path directory,Fault fault)throws IOException{
+            this.fault=Objects.requireNonNull(fault);
             dir=directory.toRealPath();
             if(!Files.isDirectory(dir))throw new IOException("not directory");
             file=dir.resolve("journal.bin");lock=dir.resolve("journal.lock");
@@ -166,17 +171,25 @@ public final class Journal {
         }
         private void saveUnlocked(Snapshot s)throws IOException{
             byte[] bytes=encode(s);
+            fault.at(Step.BEFORE_TEMP);
             Path tmp=Files.createTempFile(dir,"journal-",".tmp");
             try{
                 try(var ch=FileChannel.open(tmp,WRITE)){
                     var b=java.nio.ByteBuffer.wrap(bytes);
                     while(b.hasRemaining())ch.write(b);
+                    fault.at(Step.AFTER_WRITE);
                     ch.force(true);
+                    fault.at(Step.AFTER_FILE_SYNC);
                 }
+                fault.at(Step.BEFORE_RENAME);
                 Files.move(tmp,file,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+                fault.at(Step.AFTER_RENAME);
                 try(var d=FileChannel.open(dir,READ)){d.force(true);}
+                fault.at(Step.AFTER_DIRECTORY_SYNC);
                 if(!s.equals(loadUnlocked()))throw new IOException("readback mismatch");
+                fault.at(Step.AFTER_READBACK);
             }finally{Files.deleteIfExists(tmp);}
         }
     }
 }
+

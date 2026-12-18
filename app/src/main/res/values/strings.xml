@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Brick F7 Diagnostics</string>
+    <string name="title">Brick F7 · Phase A diagnostics</string>
+    <string name="scope">Read-only build. Cleanup and restrictions are disabled. This separate diagnostics app does not inspect an older booster app’s recovery journal.</string>
+    <string name="inspect">Refresh local diagnostics</string>
+    <string name="connect">Inspect with Shizuku</string>
+    <string name="cancel">Cancel diagnostics</string>
+    <string name="initial">Tap Refresh to collect a single snapshot. No continuous scanning.</string>
+    <string name="local_report">Model: %1$s\nAndroid API: %2$d\nPrimary user: %3$s\nAvailable memory: %4$d MiB / %5$d MiB\nSystem low-memory flag: %6$s\nThermal status: %7$s\nKeyguard locked: %8$s\nJournal: %9$s\n\nCPU attribution, GPU utilization, actual FPS, foreground exclusivity, media state and AppOps semantics: UNVERIFIED\nMutations: DISABLED</string>
+    <string name="error_report">Diagnostics unavailable: %1$s</string>
+    <string name="shizuku_unavailable">Shizuku is unavailable. Local read-only diagnostics still work.</string>
+    <string name="shizuku_denied">Shizuku permission is denied. Local diagnostics remain available.</string>
+    <string name="shizuku_root">Unsupported Shizuku identity. Shell UID 2000 and primary user are required.</string>
+    <string name="connecting">Connecting to read-only Shizuku service…</string>
+    <string name="canceled">Diagnostics canceled.</string>
+    <string name="disconnected">Shizuku disconnected. Previous privileged readings are stale.</string>
+</resources>

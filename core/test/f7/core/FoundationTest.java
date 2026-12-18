@@ -56,6 +56,8 @@ public final class FoundationTest {
         var w=new Metrics.Window();var sample=new Metrics.Sample("fixture",1,0,10,Metrics.Unit.PERCENT_ONE_CORE,8d,true,app);
         check(w.accept(sample,10,10,10,8,Metrics.Unit.PERCENT_ONE_CORE,app));check(!w.accept(sample,11,10,10,8,Metrics.Unit.PERCENT_ONE_CORE,app));check(w.count()==0);
         count+=JournalTest.run();
+        count+=IntegrationTest.run();
         System.out.println("PASS: "+count+" assertions");
     }
 }
+

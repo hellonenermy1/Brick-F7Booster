@@ -1,0 +1,22 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.brick.f7booster'
+    compileSdk 35
+    buildToolsVersion '35.0.0'
+    defaultConfig {
+        applicationId 'com.brick.f7booster.diagnostics'
+        minSdk 33
+        targetSdk 35
+        versionCode 10004
+        versionName '1.0-phaseA4'
+        testInstrumentationRunner 'android.test.InstrumentationTestRunner'
+    }
+    buildFeatures { aidl true; buildConfig true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { abortOnError true; warningsAsErrors true; disable 'GradleDependency', 'NewerVersionAvailable', 'AndroidGradlePluginVersion' }
+}
+dependencies {
+    implementation project(':core')
+    implementation 'dev.rikka.shizuku:api:13.1.5'
+    implementation 'dev.rikka.shizuku:provider:13.1.5'
+}
