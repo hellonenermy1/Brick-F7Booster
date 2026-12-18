@@ -1,18 +1,36 @@
 # F7 Game Booster V1
 
-Development repository. **Not a released Android application.**
+## Latest checkpoint — 19 December 2026 SGT
 
-## Latest checkpoint — 2026-12-19 SGT, Phase A4
-Read-only Android diagnostics, Shizuku read service, installed-package protection preview, typed command lane, recovery coordinator and hard-crash tests are implemented on the phase branch. JVM and manifest gates pass. Android assembly, strict lint, merged manifest, signature and downloaded-artifact verification pass. Emulator qualification is in progress; Phase A is not yet signed off.
+**Phase A4 diagnostics is built and verified. Full Phase A remains open.**
 
-- [A4 implementation, rationale and all 24 audit findings](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-a/docs/phase-a/2026-12-19-a4.md)
-- [Latest A4 source checkpoint](https://github.com/hellonenermy1/Brick-F7Booster/commit/86bcbdb358a43822b08a29b4ea9bd3afc4c64555)
-- [Verified JVM + manifest checks](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50342719274): 1822 JVM assertions, 5 manifest test methods.
-- [Android build and emulator run](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50342719300): build job 155299233183 PASS; initial emulator job 155300297181 failed before any tests due to ADB/DDMLib transport closure. [Revised direct-instrumentation run](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50343849255) is pending.
-- [Verified diagnostics APK, exact source, audit and reports](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50342719300/artifacts/17247123629): APK 214452 bytes; SHA-256 `5abb2a54a947ca9b57a29bab0bd93907515b1f9491ce966d1e4b544b4452e518`. Downloaded bytes and archive integrity verified. Debug signing, separate app ID, no mutations.
-- [Remaining device qualification](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-a/docs/phase-a/DEVICE_TESTS.md)
+- [Phase A source branch](https://github.com/hellonenermy1/Brick-F7Booster/tree/v1-phase-a) · [Draft PR #1](https://github.com/hellonenermy1/Brick-F7Booster/pull/1)
+- [Verified evidence and checksums](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-a/docs/phase-a/VERIFICATION.md)
+- [Changes, reasons and all 24 audit findings](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-a/docs/phase-a/2026-12-19-a4.md)
+- [Open Phase A acceptance work — issue #2](https://github.com/hellonenermy1/Brick-F7Booster/issues/2)
 
-A4 rationale: replace advisory policies with a real bounded read lane and Android diagnostics, test recovery across exception and hard-process-death boundaries, preserve unavailable measurements, and keep all package mutations disabled until their independent authority and device gates are proven. Separate diagnostics application ID preserves the existing app; it cannot restore a legacy app journal. No FPS or performance improvement claim.
+| Implemented | Purpose |
+| --- | --- |
+| Typed read-only executor | Fixed commands, bounded output/time, serialized execution and cancellation |
+| Validated memory/PSI adapters | Unknown stays unknown; report units/source/coverage without inventing FPS |
+| Android diagnostics and package preview | User-triggered local inspection, static identity/protection reasons, no automatic approvals |
+| Shizuku read-only AIDL service | Shell UID, caller UID/package/signer checks, nonce/replay/lifecycle guards |
+| Recovery journal/coordinator and crash tests | Preserve unresolved state, block sessions, exercise exception and hard-process-death boundaries |
+| Android build/manifest/signature/artifact pipeline | Strict lint, exact source and APK hashes, downloaded-byte verification, real emulator instrumentation |
+
+### Verified results
+
+Source `38454ead7de982f2eb916e661edae174ca70828e`; later documentation commit `3b777a4d0fc8d2e906e30eea83e9141ad1caef6a` changes no implementation.
+
+- [JVM and manifest run 50343849217](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50343849217): 1822 JVM assertions, 5 manifest test methods, PASS.
+- [Android run 50343849255](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50343849255): build/lint/manifest/signature PASS; emulator job 155304120232 actually executed four tests, `OK (4 tests)` at 01:01:37 SGT. Emulator job rebuilt the same source with its own debug key.
+- [APK, exact source and reports](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50343849255/artifacts/17248260814): downloaded, ZIP integrity/digest and source/APK checksums verified. APK 214452 bytes, SHA-256 `8865f14092dd6f6bbabf0cab8b21170a929f3bc96fa61d0fa81a203a1fb24615`.
+
+Earlier SDK/lint/dependency failures and the first emulator ADB transport failure are preserved in the audit; the failed emulator attempt ran zero tests. The corrected direct instrumentation run passed. No failed result is counted as a pass.
+
+This is a separate read-only diagnostics app (`com.brick.f7booster.diagnostics`), with an ephemeral CI debug key. It cannot clean up/restrict apps or restore a legacy booster journal. Live protection/session integration and independent executor-owned recovery remain open in issue #2. No real F7/Shizuku, gameplay, battery or combined-overhead qualification and no performance-gain claim. Source stays on the phase branch; main is the progress register.
+
+## Historical checkpoints
 
 Previous verified A3 checkpoint — 2026-12-19, 00:29 SGT:
 
