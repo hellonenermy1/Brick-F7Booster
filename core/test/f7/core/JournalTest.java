@@ -49,16 +49,24 @@ public final class JournalTest {
         try{
             var store=new Journal.Store(dir);
             reject(store::load);
+            var missingSession=new Session();
+            check(RecoveryStartup.enforce(missingSession,store).status()==RecoveryStartup.Status.UNAVAILABLE);
+            check(missingSession.state()==Session.State.RECOVERY_PENDING);reject(()->missingSession.begin(1));
             store.initialize();check(store.load().equals(empty));reject(store::initialize);
+            var clearSession=new Session();check(RecoveryStartup.enforce(clearSession,store).status()==RecoveryStartup.Status.EMPTY);
+            check(clearSession.state()==Session.State.IDLE);
             check(store.prepare(0,record).equals(one));
             reject(()->store.advance(0,tx,Recovery.Phase.APPLYING));
             var reopened=new Journal.Store(dir);
             check(reopened.load().equals(one));
+            var pendingSession=new Session();check(RecoveryStartup.enforce(pendingSession,reopened).status()==RecoveryStartup.Status.PENDING);
+            check(pendingSession.state()==Session.State.RECOVERY_PENDING);reject(()->pendingSession.begin(1));
             check(reopened.advance(1,tx,Recovery.Phase.APPLYING).equals(applying));
             try(var lock=java.nio.channels.FileChannel.open(dir.resolve("journal.lock"),StandardOpenOption.WRITE);
                 var held=lock.lock()){reject(reopened::load);}
             check(reopened.load().equals(applying));
             Files.write(dir.resolve("journal.bin"),new byte[]{1,2,3});
+            check(RecoveryStartup.inspect(reopened).status()==RecoveryStartup.Status.UNAVAILABLE);
             reject(reopened::load);reject(()->reopened.advance(2,tx,Recovery.Phase.APPLIED_VERIFIED));
             reject(reopened::initialize);
             Files.delete(dir.resolve("journal.bin"));reject(reopened::load);
