@@ -1,5 +1,7 @@
 # Phase A5 installation and recovery
 
+Install only the main diagnostics APK. `PhaseA5-AndroidTest.apk` is a CI test fixture, not the user application.
+
 This is a read-only development application, not the completed V1 booster. It has no cleanup, restriction or restore-setting command. Requires Android API 33+. F7/HyperOS qualification remains outstanding.
 
 1. Verify the APK and exact source archive against the bundled SHA256SUMS and SOURCE_COMMIT.txt. Inspect APK_SIGNATURE.txt. CI debug signing is not a permanent release identity.

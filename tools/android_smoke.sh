@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 mkdir -p app/build/outputs/androidTest-results/direct
+sha256sum app/build/outputs/apk/debug/app-debug.apk > app/build/outputs/androidTest-results/direct/installed-apk.sha256
 adb wait-for-device
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk

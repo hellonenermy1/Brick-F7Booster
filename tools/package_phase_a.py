@@ -28,7 +28,11 @@ with zipfile.ZipFile(build / 'PhaseA-Exact-Source.zip') as source:
 results = {}
 for api in (33, 35):
     reports = collected / f'phase-a-android-smoke-reports-api-{api}'
-    results[str(api)] = {}
+    installed = list(reports.rglob('installed-apk.sha256'))
+    assert len(installed) == 1
+    installed_digest = installed[0].read_text().split()[0]
+    assert installed_digest == hashlib.sha256((build / 'Brick-F7Booster-PhaseA-Diagnostics.apk').read_bytes()).hexdigest()
+    results[str(api)] = {'installed_apk_sha256': installed_digest}
     for name, count in [('diagnostics', 9), ('before-process-death', 1), ('after-process-death', 1)]:
         matches = list(reports.rglob(name + '.txt'))
         assert len(matches) == 1, (api, name, matches)
@@ -59,7 +63,7 @@ shutil.copytree(collected, output / 'ci-reports', dirs_exist_ok=True)
     'master_findings': 24,
     'master_source_paragraphs': 64,
     'android_instrumentation': results,
-    'same_source_not_same_debug_signer': True,
+    'same_apk_bytes_tested_on_both_emulators': True,
 }, indent=2) + '\n')
 hashes = []
 for file in sorted(output.rglob('*')):

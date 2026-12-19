@@ -19,6 +19,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@ac638b010cf58a27ee6c972d7336334ccaf61c96
         with:
           gradle-version: '8.11.1'
+          cache-read-only: ${{ github.event_name != 'push' }}
       - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
         with:
           cmdline-tools-version: '12266719'
@@ -42,11 +43,12 @@ jobs:
           mkdir -p dist
           cp phase-a-build.log dist/BUILD_LOG.txt
           cp app/build/outputs/apk/debug/app-debug.apk dist/Brick-F7Booster-PhaseA-Diagnostics.apk
+          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk dist/PhaseA5-AndroidTest.apk
           git archive --format=zip HEAD -o dist/PhaseA-Exact-Source.zip
           git rev-parse HEAD > dist/SOURCE_COMMIT.txt
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs dist/Brick-F7Booster-PhaseA-Diagnostics.apk > dist/APK_SIGNATURE.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging dist/Brick-F7Booster-PhaseA-Diagnostics.apk > dist/APK_MANIFEST.txt
-          sha256sum dist/Brick-F7Booster-PhaseA-Diagnostics.apk dist/PhaseA-Exact-Source.zip > dist/SHA256SUMS
+          sha256sum dist/Brick-F7Booster-PhaseA-Diagnostics.apk dist/PhaseA-Exact-Source.zip dist/PhaseA5-AndroidTest.apk > dist/SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -73,15 +75,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@ac638b010cf58a27ee6c972d7336334ccaf61c96
-        with:
-          gradle-version: '8.11.1'
       - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
         with:
           cmdline-tools-version: '12266719'
           packages: platform-tools
           log-accepted-android-sdk-licenses: false
-      - run: gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: phase-a-diagnostics-and-reports
+          path: prebuilt
+      - run: python3 tools/prepare_emulator_apks.py
       - name: Enable emulator KVM
         run: sudo chmod 666 /dev/kvm
       - uses: reactivecircus/android-emulator-runner@1dcd0090116d15e7c562f8db72807de5e036a4ed
