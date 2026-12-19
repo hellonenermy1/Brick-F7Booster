@@ -1,3 +1,39 @@
+# Phase A5 — verified read-only software completion
+
+Date: 19 December 2026 SGT. Final package gate passed at 21:12:58 SGT.
+
+**Phase A's read-only safety foundation is complete against master §17, with the §09/§13 frozen fallback enforced.** This is not V1 feature completion, production mutation/restore qualification, or a real-F7 performance release. Original P0 mutation-release gates remain tracked for B/C/F.
+
+Verified implementation/build source: `797ad4cfd5d2f7acf47a7104479e9b4195613a85`. Later documentation/progress commits change no implementation or build inputs.
+
+| Gate | Verified result |
+| --- | --- |
+| JVM/manifest/spec | [Run 50491172708](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50491172708): 1948 JVM assertions, five manifest test methods, exact master SHA and all 19 sections/24 findings/64 nonempty paragraphs retained |
+| Android build | [Run 50491172635](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50491172635), job 155793923866: strict lint, assembleDebug/test APK, package/signature and merged-manifest gates PASS |
+| API 33 | Job 155794421104: 9 diagnostic/runtime tests + 1 pre-death stage + 1 new-process recovery stage; actual successful instrumentation counts |
+| API 35 | Job 155794421156: same 9+1+1 stages; actual successful instrumentation counts |
+| Identical tested binary | Both emulator jobs installed the hash-verified build-job APK; installed APK digests equal the delivery APK SHA below. No rebuild/key difference between those jobs |
+| Post-test package | Job 155795323827: required both APIs, source/bytes/hash checks and raw reports; complete ZIP PASS |
+| Downloaded bytes | Actions artifact digest, nested ZIP integrity, every PACKAGE_SHA256SUMS/SHA256SUMS entry, exact source archive bytes/revision and both installed-APK digests verified locally |
+
+[Complete verified package and CI evidence](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50491172635/artifacts/17311227079). Actions retention is 14 days; source and audit stay in Git. This URL is not permanent release hosting.
+
+| File | SHA-256 |
+| --- | --- |
+| Main APK (276760 bytes) | `34116320d517c76c77530c4083ecf53af7499e7c70c76bb6491ed6eba02a3c42` |
+| Exact source ZIP | `bca71f684b85bba29761591eefa57451202c5babc0ebd583f03f627286a87136` |
+| Complete inner package ZIP | `d160e8e2dca0c6dd27ce1f2345695f142d8bb56227026de551d81499e95425f9` |
+| Actions artifact wrapper ZIP | `c24eba6c34fc014532f44a7e7bb718d793f4f7c69992ec658740b8ec6512f1a9` |
+| APK debug certificate | `d1ceee4e8b676518f5edaf064d07a4fff2b52005a35866105aa800891d392f34` |
+
+Package includes APK, exact source/master/trace, audit, tests and build/emulator reports, changelog, installation/recovery guide and checksums. The AndroidTest APK is a CI fixture, not the user application.
+
+Qualification limits: no real Shizuku manager/Binder transport on the F7, HyperOS fixtures, call/media/messaging availability, hardware power loss/OTA/reboot, production AppOps scope/ownership, gameplay/energy/combined-overhead measurements or stable production signing. No cleanup/restriction/restore-setting backend is connected. The authority model's success is not on-device recovery proof. Unknown protected/foreground evidence blocks intervention. The separate diagnostics application cannot restore an older booster's journal.
+
+[Master-aligned acceptance](PHASE_A_ACCEPTANCE.md) · [A5 audit](2026-12-19-a5.md) · [Full original master and trace](../spec/MASTER_TRACE.csv).
+
+## Historical A4 evidence
+
 # Phase A4 verified evidence
 
 Date: 19 December 2026, Asia/Singapore.

@@ -27,3 +27,7 @@ Master §17 defines Phase A as **freeze mutations; architecture/typed executor; 
 - The APK is a development diagnostics build, separate from the old booster. No claim of FPS gain, battery benefit, production signing, original-alpha migration or actual F7/Shizuku qualification is made.
 
 Phase A software sign-off requires the new JVM/manifest/traceability and Android build/runtime/process tests to pass. Results are recorded in the A5 report. Real firmware evidence remains required before enabling the affected features; it is never replaced by an emulator count.
+
+## Recorded decision
+
+COMPLETE — Phase A read-only software, verified source `797ad4cfd5d2f7acf47a7104479e9b4195613a85`. The final JVM/manifest/traceability, build/lint/signature, exact-APK API 33/35 runtime/process-death and post-test package gates passed. See VERIFICATION.md and generated VERIFIED_RESULTS.json for exact evidence. This decision does not enable or qualify any package mutation, real Shizuku/F7 backend, production signing or performance claim.
