@@ -1,4 +1,8 @@
 <resources>
+    <string name="review_candidate">Check one app for cleanup blockers</string>
+    <string name="invalidated">Device or app state changed. Refresh your snapshot.</string>
+    <string name="no_candidates">No supported installations found. No action taken.</string>
+    <string name="partial_list">%1$s · Partial list, scan limit reached</string>
     <string name="cleanup_check">Why is initial cleanup blocked?</string>
     <string name="app_name">Brick F7 Diagnostics</string>
     <string name="title">Brick F7 · Phase B diagnostics</string>

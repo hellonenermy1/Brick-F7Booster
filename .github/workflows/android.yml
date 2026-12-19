@@ -33,6 +33,9 @@ jobs:
           python3 tools/test_manifest.py 2>&1 | tee -a phase-b-build.log
           python3 tools/test_disposable.py 2>&1 | tee -a phase-b-build.log
           python3 tools/probe_faults.py 2>&1 | tee -a phase-b-build.log
+          mkdir -p build/probe-policy
+          javac --release 17 -Xlint:all -Werror -d build/probe-policy core/src/f7/core/*.java tools/FixturePolicy.java
+          python3 tools/test_fixture_policy.py build/probe-policy 2>&1 | tee -a phase-b-build.log
           gradle --no-daemon :core:safetyTest :core:cleanupRaceTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest 2>&1 | tee -a phase-b-build.log
       - name: Print lint findings
         if: failure()
@@ -46,12 +49,12 @@ jobs:
           cp phase-b-build.log dist/BUILD_LOG.txt
           gradle --no-daemon --offline :app:dependencies --configuration debugRuntimeClasspath > dist/RUNTIME_DEPENDENCIES.txt
           cp app/build/outputs/apk/debug/app-debug.apk dist/Brick-F7Booster-PhaseB-Diagnostics.apk
-          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk dist/PhaseB5-AndroidTest.apk
+          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk dist/PhaseB6-AndroidTest.apk
           git archive --format=zip HEAD -o dist/PhaseB-Exact-Source.zip
           git rev-parse HEAD > dist/SOURCE_COMMIT.txt
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs dist/Brick-F7Booster-PhaseB-Diagnostics.apk > dist/APK_SIGNATURE.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging dist/Brick-F7Booster-PhaseB-Diagnostics.apk > dist/APK_MANIFEST.txt
-          sha256sum dist/Brick-F7Booster-PhaseB-Diagnostics.apk dist/PhaseB-Exact-Source.zip dist/PhaseB5-AndroidTest.apk > dist/SHA256SUMS
+          sha256sum dist/Brick-F7Booster-PhaseB-Diagnostics.apk dist/PhaseB-Exact-Source.zip dist/PhaseB6-AndroidTest.apk > dist/SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -119,7 +122,7 @@ jobs:
       - run: python3 tools/package_phase_b.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: phase-b5-complete-verified-package
-          path: Brick-F7Booster-PhaseB5-Verified-Package.zip
+          name: phase-b6-complete-verified-package
+          path: Brick-F7Booster-PhaseB6-Verified-Package.zip
           if-no-files-found: error
           retention-days: 14

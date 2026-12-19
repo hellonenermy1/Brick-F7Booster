@@ -1,5 +1,11 @@
 # Phase B • Initial cleanup on a disposable process
 
+## B6 • 19 December 2026, 21:47 SGT
+
+Choose **Check one app for cleanup blockers** in the diagnostic app. Select a package to review its UID, signer prefix, observation time, explicit protection reasons and unverified signals. This local check does not save an approval, set a game, change a package or grant shell access. Unsupported identities stay blocked in the inventory. A partial inventory is labelled. Stale signals cannot clear a review.
+
+The picker pins installation identity and checks it again at selection, review and protection time. Package and profile changes dismiss the picker and invalidate old results. Permanent protections and the selected game remain exclusions. The report scrolls into view below the pinned recovery status. Three Android review tests cover stale data, game exclusions without enrollment and replacement identity rejection. The host policy suite adds a positive control, sixteen denials, one identity control and five invalid identity reports.
+
 ## B5 • 19 December 2026, 21:44 SGT
 
 The disposable probe now requires a decision from the real Java InitialCleanup class before the host can send its one background-only request. The previous host probe did not call that class. This is an integration experiment on CI only. The product API remains read-only.
@@ -10,7 +16,7 @@ The disposable probe now requires a decision from the real Java InitialCleanup c
 - Post-checks record elapsed time and inventory counts only. Both must find the original PID and test UID absent while the verified diagnostics UID remains present. A missing, partial or duplicate inventory invalidates the result. Neither causal attribution nor a performance gain follows.
 - Added Android coverage for actual focus loss and regain through a dialog and controller state on two local Android MediaSession objects, one configured with a remote volume provider. No device casting, playback audio, media metadata or notification content is required. Real F7/Shizuku and real multitasking and messaging qualification remain open.
 
-Install only the B5 diagnostics APK on a clean test environment. Do not bypass signing conflicts. See migration instructions below.
+Install only the B6 diagnostics APK on a clean test environment. Do not bypass signing conflicts. See migration instructions below.
 
 ## Historical baseline
 

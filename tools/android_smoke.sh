@@ -26,6 +26,7 @@ PYTEST
 run_test com.brick.f7booster.DiagnosticsTest 9 diagnostics
 run_test com.brick.f7booster.InterruptionTest 3 interruptions
 run_test com.brick.f7booster.BoundaryTest 4 boundary
+run_test com.brick.f7booster.CleanupReviewTest 3 review
 run_test 'com.brick.f7booster.AuthorityProcessTests#prepareBeforeProcessDeath' 1 before-process-death
 # CI-only termination of this disposable debug application, never a shipped command.
 adb shell am force-stop com.brick.f7booster.diagnostics

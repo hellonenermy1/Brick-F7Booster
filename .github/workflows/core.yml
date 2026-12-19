@@ -17,4 +17,8 @@ jobs:
       - run: python3 tools/test_manifest.py
       - run: python3 tools/test_disposable.py
       - run: python3 tools/probe_faults.py
+      - run: |
+          mkdir -p build/probe-policy
+          javac --release 17 -Xlint:all -Werror -d build/probe-policy core/src/f7/core/*.java tools/FixturePolicy.java
+          python3 tools/test_fixture_policy.py build/probe-policy
       - run: python3 tools/check_spec_traceability.py
