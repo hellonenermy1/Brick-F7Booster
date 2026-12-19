@@ -22,7 +22,7 @@ public final class MainActivity extends Activity {
     private final BroadcastReceiver changes=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent intent){SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Package/profile/screen changed");selected=null;updateStatus();}};
     private AndroidInventory.Snapshot inventory;
     private int inventoryOffset;
-    private final ExecutorService worker=Executors.newSingleThreadExecutor();
+    private final ThreadPoolExecutor worker=new ThreadPoolExecutor(1,1,0L,TimeUnit.MILLISECONDS,new ArrayBlockingQueue<>(8),r->new Thread(r,"f7-ui-worker"),new ThreadPoolExecutor.DiscardOldestPolicy());
     private final AtomicLong generation=new AtomicLong();
     private Future<?> task;
     private volatile IReadService remote;
@@ -63,10 +63,10 @@ public final class MainActivity extends Activity {
         power=getSystemService(PowerManager.class);
         var column=new LinearLayout(this);column.setOrientation(LinearLayout.VERTICAL);
         int pad=(int)(16*getResources().getDisplayMetrics().density);column.setPadding(pad,pad,pad,pad);
-        column.setOnApplyWindowInsetsListener((view,insets)->{var bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());view.setPadding(pad+bars.left,pad+bars.top,pad+bars.right,pad+bars.bottom);return insets;});
+        
         var title=new TextView(this);title.setText(R.string.title);title.setTextSize(24);column.addView(title);
         var scope=new TextView(this);scope.setText(R.string.scope);column.addView(scope);
-        recoveryStatus=new TextView(this);recoveryStatus.setText(R.string.recovery_checking);column.addView(recoveryStatus);
+        recoveryStatus=new TextView(this);recoveryStatus.setText(R.string.recovery_checking);
         button(column,R.string.choose_game,()->pick(false));
         button(column,R.string.start_session,this::startSession);
         button(column,R.string.end_session,()->{SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.end("User ended");updateStatus();});
@@ -82,7 +82,11 @@ public final class MainActivity extends Activity {
         button(column,R.string.next_page,()->{if(inventory!=null&&!inventory.rows().isEmpty()){cancelWork();unbind();inventoryOffset=(inventoryOffset+50>=inventory.rows().size())?0:inventoryOffset+50;report.setText(AndroidInventory.page(inventory,inventoryOffset));}});
         button(column,R.string.cancel,()->{cancelWork();unbind();report.setText(R.string.canceled);});
         report=new TextView(this);report.setText(R.string.initial);report.setTextIsSelectable(true);report.setTextSize(16);column.addView(report);
-        var scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.addView(column);setContentView(scroll);
+        var scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.addView(column);
+        var outer=new LinearLayout(this);outer.setOrientation(LinearLayout.VERTICAL);outer.setPadding(pad,pad,pad,pad);
+        outer.setOnApplyWindowInsetsListener((view,insets)->{var bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());view.setPadding(pad+bars.left,pad+bars.top,pad+bars.right,pad+bars.bottom);return insets;});
+        outer.addView(recoveryStatus,new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,LinearLayout.LayoutParams.WRAP_CONTENT));
+        outer.addView(scroll,new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,0,1f));setContentView(outer);
         Shizuku.addBinderDeadListener(dead);Shizuku.addRequestPermissionResultListener(permission);
     }
     private void button(LinearLayout column,int text,Runnable action){var b=new Button(this);b.setText(text);b.setOnClickListener(v->action.run());column.addView(b);}
@@ -146,7 +150,7 @@ public final class MainActivity extends Activity {
     }
     private void display(long expected,String text){runOnUiThread(()->{if(generation.get()==expected&&!isFinishing()&&!isDestroyed())report.setText(text);});}
     private void cancelWork(){
-        generation.incrementAndGet();if(task!=null)task.cancel(true);
+        generation.incrementAndGet();if(task!=null)task.cancel(true);worker.purge();
         // Removing the service closes its lane; no Binder wait on the UI thread.
     }
     private void unbind(){ServiceConnection old=connection;connection=null;if(bound&&old!=null){bound=false;try{Shizuku.unbindUserService(serviceArgs,old,true);}catch(RuntimeException ignored){/* binder may be dead */}}remote=null;}
