@@ -30,8 +30,8 @@ def run(fault):
             if fault=='timeout':raise TimeoutError
             return ''
         if cmd[0]=='ps':
-            if fault=='incomplete':return 'PID UID NAME'
-            return 'PID UID NAME\n222 10009 control\n'+'1 1 system\n'*10+{'still':'111 10010 test','replacement':'333 10010 test'}.get(fault,'')
+            if fault=='incomplete':return 'PID UID'
+            return 'PID UID\n222 10009\n'+'1 1\n'*10+{'still':'111 10010','replacement':'333 10010'}.get(fault,'')
         raise AssertionError(args)
     p.deadline=None
     with tempfile.TemporaryDirectory() as d,patch.dict(os.environ,dict(GITHUB_ACTIONS='true',F7_TEST_ONCE=p.TARGET)),patch.object(p,'REPORT',Path(d)/'report'),patch.object(p,'shell',side_effect=shell),patch.object(p,'adb',return_value=b'apk'),patch.object(Path,'read_bytes',return_value=b'wrong' if fault=='digest' else b'apk'),patch.object(p.time,'sleep'):

@@ -16,6 +16,7 @@ build_log = (build / 'BUILD_LOG.txt').read_text()
 assert 'PASS: 2188 assertions' in build_log
 assert build_log.count('Ran 5 tests')==2
 assert '11 host control-flow cases passed' in build_log
+assert 'PASS 500 rounds, 4000 competing submissions' in build_log
 assert '64 source paragraphs retained and explicitly scoped' in build_log
 for line in (build / 'SHA256SUMS').read_text().splitlines():
     digest, name = line.split(maxsplit=1)

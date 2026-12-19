@@ -33,7 +33,7 @@ jobs:
           python3 tools/test_manifest.py 2>&1 | tee -a phase-b-build.log
           python3 tools/test_disposable.py 2>&1 | tee -a phase-b-build.log
           python3 tools/probe_faults.py 2>&1 | tee -a phase-b-build.log
-          gradle --no-daemon :core:safetyTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest 2>&1 | tee -a phase-b-build.log
+          gradle --no-daemon :core:safetyTest :core:cleanupRaceTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest 2>&1 | tee -a phase-b-build.log
       - name: Print lint findings
         if: failure()
         run: cat app/build/reports/lint-results-debug.txt

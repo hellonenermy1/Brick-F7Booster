@@ -24,6 +24,9 @@ class ProbeTests(TestCase):
                     probe.main()
 
     def test_fail_closed_state(self):
+        self.assertTrue(probe.cached('18 (CACHED_RECENT)'))
+        self.assertFalse(probe.cached('18 (CACHED_EMPTY)'))
+        self.assertFalse(probe.cached('18 (CACHED_RECENT) trailing'))
         for value in ['', '2 (TOP)', '5 (FOREGROUND_SERVICE)', '16', '19 (TOP)',
                       '16 (CACHED_ACTIVITY)\n2 (TOP)', 'bad', '20 (NONEXISTENT)']:
             self.assertFalse(probe.cached(value))

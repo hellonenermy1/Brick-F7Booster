@@ -53,7 +53,8 @@ def state(uid):
     return value
 
 def cached(value):
-    return bool(re.fullmatch(r'(?:16 +\( *(?:PROCESS_STATE_)?(?:CACHED_ACTIVITY|CAC) *\)|19 +\( *(?:PROCESS_STATE_)?(?:CACHED_EMPTY|CEM) *\))', value))
+    # Exact number/label pairs only. Never accept a bare procState integer.
+    return value in {'16 (CACHED_ACTIVITY)', '18 (CACHED_RECENT)', '19 (CACHED_EMPTY)'}
 
 def main():
     global deadline
@@ -80,13 +81,14 @@ def main():
         require(cached(samples[-1]),'not cached')
         time.sleep(.12)
     require(installation()==(path,uid) and process()==before,'identity changed')
-    focus = shell('dumpsys','window','displays','|','grep','mCurrentFocus')
+    focus = shell('dumpsys','window','|','grep','mCurrentFocus')
     print('focus',focus,flush=True)
     require(focus.count('mCurrentFocus')==1 and APP+'/com.brick.f7booster.MainActivity' in focus,'focus changed')
-    require(cached(state(uid)),'last cache check')
+    final_state=state(uid)
+    require(cached(final_state),'last cache check')
     report = dict(attempted=True,accepted=None,effect='unknown',pid=before[0],
                   start_ticks=before[1],uid=uid,apk_sha256=digest,observations=samples,
-                  foreground_refused=True,benefit='unmeasured')
+                  foreground_refused=True,foreground_state=top,final_state=final_state,benefit='unmeasured')
     REPORT.write_text(json.dumps(report))
     # Background-only OS request. The shell never receives a PID or a user-selected target.
     require(shell('am','kill','--user','0',TARGET)=='','unexpected response')
@@ -94,12 +96,12 @@ def main():
     REPORT.write_text(json.dumps(report))
     for _ in range(2):
         time.sleep(.25)
-        rows = shell('ps','-A','-o','PID,UID,NAME').splitlines()
-        require(rows[0].split()==['PID','UID','NAME'] and len(rows)>10,'coverage')
+        rows = shell('ps','-A','-o','PID,UID').splitlines()
+        require(rows[0].split()==['PID','UID'] and len(rows)>10,'coverage')
         entries = [row.split() for row in rows[1:]]
         control=shell('pidof',APP)
         require(any(r[0]==control for r in entries),'control missing')
-        require(all(len(r)>=3 and r[0]!=str(before[0]) and r[1]!=uid and not r[2].startswith(TARGET)
+        require(all(len(r)==2 and r[0].isdigit() and r[1].isdigit() and r[0]!=str(before[0]) and r[1]!=uid
                     for r in entries),'surviving or replacement process')
     require(installation()==(path,uid) and time.monotonic()<deadline,'ambiguous effect')
     report.update(effect='original process absent twice',elapsed_ms=int((time.monotonic()-start)*1000))
