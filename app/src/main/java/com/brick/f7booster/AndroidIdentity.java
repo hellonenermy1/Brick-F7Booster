@@ -7,6 +7,9 @@ import java.security.*;
 
 /** Resolve installation identity from PackageManager, never a UI-supplied signer or UID. */
 public final class AndroidIdentity {
+    public static boolean primaryProfile(Context context){
+        try{var users=context.getSystemService(android.os.UserManager.class);return android.os.Process.myUid()/100000==0&&users!=null&&!users.isManagedProfile()&&users.getUserProfiles().size()==1;}catch(RuntimeException unavailable){return false;}
+    }
     public static Identity resolve(Context context,String pkg)throws PackageManager.NameNotFoundException {
         if(android.os.Process.myUid()/100000!=0)throw new SecurityException("Primary user required");
         var p=context.getPackageManager().getPackageInfo(pkg,PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES));

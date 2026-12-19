@@ -89,7 +89,7 @@ public final class MainActivity extends Activity {
     @Override protected void onStart(){super.onStart();started=true;
         var packages=new IntentFilter();packages.addAction(Intent.ACTION_PACKAGE_ADDED);packages.addAction(Intent.ACTION_PACKAGE_REMOVED);packages.addAction(Intent.ACTION_PACKAGE_CHANGED);packages.addAction(Intent.ACTION_PACKAGE_REPLACED);packages.addDataScheme("package");registerReceiver(changes,packages,Context.RECEIVER_NOT_EXPORTED);
         var screen=new IntentFilter(Intent.ACTION_SCREEN_OFF);screen.addAction(Intent.ACTION_MANAGED_PROFILE_ADDED);screen.addAction(Intent.ACTION_MANAGED_PROFILE_REMOVED);registerReceiver(changes,screen,Context.RECEIVER_NOT_EXPORTED);receivers=true;
-        worker.submit(()->{try{SafetyRuntime r=((App)getApplication()).runtime();r.visible(started);updateStatus();}catch(Exception e){runOnUiThread(()->recoveryStatus.setText(getString(R.string.error_report,e.getClass().getSimpleName())));}});try{power.addThermalStatusListener(getMainExecutor(),thermalListener);thermal=power.getCurrentThermalStatus();thermalKnown=true;}catch(RuntimeException e){thermalKnown=false;}}
+        worker.submit(()->{try{SafetyRuntime r=((App)getApplication()).runtime();r.observer(started?this::updateStatus:null);r.visible(started);updateStatus();}catch(Exception e){runOnUiThread(()->recoveryStatus.setText(getString(R.string.error_report,e.getClass().getSimpleName())));}});try{power.addThermalStatusListener(getMainExecutor(),thermalListener);thermal=power.getCurrentThermalStatus();thermalKnown=true;}catch(RuntimeException e){thermalKnown=false;}}
     private void inventory(){
         cancelWork();unbind();long expected=generation.incrementAndGet();
         task=worker.submit(()->{
@@ -150,6 +150,6 @@ public final class MainActivity extends Activity {
         // Removing the service closes its lane; no Binder wait on the UI thread.
     }
     private void unbind(){ServiceConnection old=connection;connection=null;if(bound&&old!=null){bound=false;try{Shizuku.unbindUserService(serviceArgs,old,true);}catch(RuntimeException ignored){/* binder may be dead */}}remote=null;}
-    @Override protected void onStop(){started=false;SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.visible(false);if(receivers){unregisterReceiver(changes);receivers=false;}cancelWork();unbind();try{power.removeThermalStatusListener(thermalListener);}catch(RuntimeException ignored){/* unavailable */}thermalKnown=false;super.onStop();}
+    @Override protected void onStop(){started=false;SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null){r.observer(null);r.visible(false);}if(receivers){unregisterReceiver(changes);receivers=false;}cancelWork();unbind();try{power.removeThermalStatusListener(thermalListener);}catch(RuntimeException ignored){/* unavailable */}thermalKnown=false;super.onStop();}
     @Override protected void onDestroy(){Shizuku.removeBinderDeadListener(dead);Shizuku.removeRequestPermissionResultListener(permission);worker.shutdownNow();super.onDestroy();}
 }

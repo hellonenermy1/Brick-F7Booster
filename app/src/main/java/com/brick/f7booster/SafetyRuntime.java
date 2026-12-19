@@ -24,9 +24,12 @@ public final class SafetyRuntime {
     private Identity game;
     private long started;
     private boolean interrupted,visible;
+    private Runnable observer;
+    public synchronized void observer(Runnable callback){observer=callback;}
+    private void changed(){Runnable callback=observer;if(callback!=null)expiry.post(callback);}
     private Set<Identity> permanent;
     private final Runnable deadline=this::deadlineTick;
-    private synchronized void deadlineTick(){if(token==null)return;coordinator.tick(SystemClock.elapsedRealtime());if(coordinator.state()==Session.State.IDLE)clearSession();else expiry.postDelayed(deadline,85000);}
+    private synchronized void deadlineTick(){if(token==null)return;coordinator.tick(SystemClock.elapsedRealtime());if(coordinator.state()==Session.State.IDLE)clearSession();else expiry.postDelayed(deadline,85000);changed();}
     public SafetyRuntime(Context context)throws IOException {
         this.context=context.getApplicationContext();
         File directory=new File(context.getNoBackupFilesDir(),"phase-a-journal");boolean fresh=directory.mkdir();
@@ -55,12 +58,12 @@ public final class SafetyRuntime {
     public synchronized Set<Identity> permanent(){return permanent;}
     public synchronized Preview preview(String pkg)throws Exception {
         Identity selected=AndroidIdentity.resolve(context,pkg);
-        if(pkg.equals(BuildConfig.APPLICATION_ID)||context.getPackageManager().getLaunchIntentForPackage(pkg)==null)throw new SecurityException("Select a verified launchable game");
+        if(!AndroidIdentity.primaryProfile(context)||pkg.equals(BuildConfig.APPLICATION_ID)||context.getPackageManager().getLaunchIntentForPackage(pkg)==null)throw new SecurityException("Select a verified launchable game");
         return new Preview(selected,SystemClock.elapsedRealtime());
     }
     public synchronized void beginReadOnly(Preview preview)throws Exception {
         long now=SystemClock.elapsedRealtime();
-        if(!visible||interrupted||preview==null||now<preview.at()||now-preview.at()>30000||!preview.game().equals(AndroidIdentity.resolve(context,preview.game().pkg())))throw new SecurityException("Stale game preview or pending recovery");
+        if(!AndroidIdentity.primaryProfile(context)||!visible||interrupted||preview==null||now<preview.at()||now-preview.at()>30000||!preview.game().equals(AndroidIdentity.resolve(context,preview.game().pkg())))throw new SecurityException("Stale game preview or pending recovery");
         if(coordinator.recovery().status()!=RecoveryStartup.Status.EMPTY)throw new IOException("Recovery blocks session");
         if(coordinator.state()!=Session.State.IDLE)throw new IllegalStateException("End the active session first");
         protect(preview.game().pkg());
@@ -68,7 +71,7 @@ public final class SafetyRuntime {
         if(!coordinator.arm(next,preview.game(),List.of(),permanent,now)){coordinator.disconnect(now);throw new IOException("Session preflight rejected");}
         if(!checkpoints.edit().putBoolean("active-read-only",true).commit()){coordinator.disconnect(now);throw new IOException("Cannot persist interrupted-session marker");}
         token=next;game=preview.game();started=now;foreground.invalidate();observe();
-        expiry.removeCallbacks(deadline);expiry.postDelayed(deadline,5001);
+        expiry.removeCallbacks(deadline);expiry.postDelayed(deadline,5001);changed();
     }
     public synchronized void observe(){
         if(token==null)return;
@@ -78,16 +81,16 @@ public final class SafetyRuntime {
         try{int status=context.getSystemService(PowerManager.class).getCurrentThermalStatus();thermal=status>=PowerManager.THERMAL_STATUS_SEVERE?Session.Thermal.SEVERE:status>=PowerManager.THERMAL_STATUS_MODERATE?Session.Thermal.MODERATE:Session.Thermal.NORMAL;}catch(RuntimeException unavailable){/* unknown */}
         if(!connected){end("Permission/binder unavailable");return;}
         coordinator.observe(token,foreground.observe(context,game,true,thermal),SystemClock.elapsedRealtime());
-        if(coordinator.state()==Session.State.IDLE)clearSession();
+        if(coordinator.state()==Session.State.IDLE)clearSession();changed();
     }
     public synchronized void visible(boolean value){visible=value;if(!value)end("Activity not visible");}
-    public synchronized void end(String reason){boolean active=token!=null;coordinator.disconnect(SystemClock.elapsedRealtime());expiry.removeCallbacks(deadline);if(active)clearSession();}
+    public synchronized void end(String reason){boolean active=token!=null;coordinator.disconnect(SystemClock.elapsedRealtime());expiry.removeCallbacks(deadline);if(active)clearSession();changed();}
     private void clearSession(){token=null;game=null;expiry.removeCallbacks(deadline);if(!checkpoints.edit().putBoolean("active-read-only",false).commit())interrupted=true;}
     public synchronized void invalidate(String reason){end(reason);foreground.invalidate();epoch=UUID.randomUUID().toString();capabilities.invalidate(epoch);}
     public synchronized void acknowledgeInterrupted()throws IOException {
         if(coordinator.recovery().status()!=RecoveryStartup.Status.EMPTY)throw new IOException("Journal unresolved; cannot acknowledge");
         if(!checkpoints.edit().putBoolean("active-read-only",false).commit())throw new IOException("Checkpoint persistence unavailable");
-        interrupted=false;coordinator.acknowledgeResolved();
+        interrupted=false;coordinator.acknowledgeResolved();changed();
     }
     public synchronized void refreshCapabilities(){epoch=UUID.randomUUID().toString();capabilities.invalidate(epoch);for(var item:CapabilityMatrix.collect(context).entrySet())capabilities.put(epoch,item.getKey(),item.getValue());}
     public synchronized String capabilityReport(){refreshCapabilities();StringBuilder out=new StringBuilder();for(var key:Capabilities.Key.values()){var o=capabilities.snapshot().get(key);out.append(key).append(": ").append(o.status()).append(" · ").append(o.reason()).append(" · ").append(o.at()).append(" ms\n");}return out.toString();}
