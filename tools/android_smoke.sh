@@ -2,6 +2,8 @@
 set -euo pipefail
 mkdir -p app/build/outputs/androidTest-results/direct
 sha256sum app/build/outputs/apk/debug/app-debug.apk > app/build/outputs/androidTest-results/direct/installed-apk.sha256
+mkdir -p build/probe-policy
+javac --release 17 -Xlint:all -Werror -d build/probe-policy core/src/f7/core/*.java tools/FixturePolicy.java
 adb wait-for-device
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
@@ -23,6 +25,7 @@ PYTEST
 }
 run_test com.brick.f7booster.DiagnosticsTest 9 diagnostics
 run_test com.brick.f7booster.InterruptionTest 3 interruptions
+run_test com.brick.f7booster.BoundaryTest 4 boundary
 run_test 'com.brick.f7booster.AuthorityProcessTests#prepareBeforeProcessDeath' 1 before-process-death
 # CI-only termination of this disposable debug application, never a shipped command.
 adb shell am force-stop com.brick.f7booster.diagnostics

@@ -56,6 +56,22 @@ def cached(value):
     # Exact number/label pairs only. Never accept a bare procState integer.
     return value in {'16 (CACHED_ACTIVITY)', '18 (CACHED_RECENT)', '19 (CACHED_EMPTY)'}
 
+def identities():
+    report = (REPORT.parent / 'boundary.txt').read_text()
+    matches = re.findall(r'^INSTRUMENTATION_STATUS: f7_fixture=(1[0-9]{4}),([1-9][0-9]*),(1[0-9]{4}),([1-9][0-9]*),([a-f0-9]{64})$',report,re.M)
+    require(len(matches)==1 and matches[0][0]!=matches[0][2],'fixture identity missing or ambiguous')
+    signer=Path('prebuilt/dist/APK_SIGNATURE.txt').read_text().splitlines()
+    require('Signer #1 certificate SHA-256 digest: '+matches[0][4] in signer,'unrecognized signer')
+    return matches[0]
+
+def policy(identity,uid,before,times,samples):
+    args=['java','-cp','build/probe-policy','f7.core.FixturePolicy',*identity,uid,
+          str(before[0]),str(before[1]),str(times[0]),str(times[1]),*samples,os.environ['F7_TEST_ONCE']]
+    remaining=deadline-time.monotonic()
+    require(remaining>0,'policy deadline')
+    result=subprocess.run(args,check=True,timeout=remaining,capture_output=True,text=True)
+    return result.stdout.strip()==f'FIXTURE_ONLY {uid} {before[0]} {before[1]}'
+
 def main():
     global deadline
     require(os.getenv('GITHUB_ACTIONS')=='true' and os.getenv('F7_TEST_ONCE')==TARGET,'explicit CI consent')
@@ -63,6 +79,8 @@ def main():
             and shell('am','get-current-user')=='0','emulator shell only')
     apk = Path('app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk')
     path,uid = installation()
+    identity=identities()
+    require(identity[2]==uid,'installation no longer approved')
     digest = hashlib.sha256(apk.read_bytes()).hexdigest()
     require(hashlib.sha256(adb('exec-out','cat',path)).hexdigest()==digest,'fixture APK mismatch')
     shell('am','start','-W','--user','0','-n',TARGET+'/com.brick.f7booster.CacheFixtureActivity')
@@ -75,36 +93,48 @@ def main():
     start = time.monotonic()
     deadline = start + 5
     samples = []
+    times = []
+    time.sleep(.11)
     for _ in range(2):
         require(process()==before,'process changed')
         samples.append(state(uid))
         require(cached(samples[-1]),'not cached')
-        time.sleep(.12)
+        times.append(int((time.monotonic()-start)*1000))
+        if len(times)==1: time.sleep(.12)
+    require(policy(identity,uid,before,times,samples),'policy blocked')
     require(installation()==(path,uid) and process()==before,'identity changed')
     focus = shell('dumpsys','window','|','grep','mCurrentFocus')
     print('focus',focus,flush=True)
     require(focus.count('mCurrentFocus')==1 and APP+'/com.brick.f7booster.MainActivity' in focus,'focus changed')
+    require(process()==before,'process changed after policy')
     final_state=state(uid)
     require(cached(final_state),'last cache check')
-    report = dict(attempted=True,accepted=None,effect='unknown',pid=before[0],
+    require(deadline-time.monotonic()>.6,'insufficient verification time')
+    report = dict(policy='InitialCleanup fixture only',sample_ms=times,
+                  simulated=['game','pressure','safety clearance','caller','memory','journal'],
+                  signer=identity[4],installed_ms=int(identity[3]),attempted=True,accepted=None,effect='unknown',pid=before[0],
                   start_ticks=before[1],uid=uid,apk_sha256=digest,observations=samples,
                   foreground_refused=True,foreground_state=top,final_state=final_state,benefit='unmeasured')
-    REPORT.write_text(json.dumps(report))
+    with REPORT.open('x') as out:
+        json.dump(report,out)
     # Background-only OS request. The shell never receives a PID or a user-selected target.
     require(shell('am','kill','--user','0',TARGET)=='','unexpected response')
     report['accepted']=True
     REPORT.write_text(json.dumps(report))
+    post=[]
     for _ in range(2):
         time.sleep(.25)
         rows = shell('ps','-A','-o','PID,UID').splitlines()
         require(rows[0].split()==['PID','UID'] and len(rows)>10,'coverage')
         entries = [row.split() for row in rows[1:]]
         control=shell('pidof',APP)
-        require(any(r[0]==control for r in entries),'control missing')
+        require(len({r[0] for r in entries})==len(entries),'duplicate process rows')
+        require(any(r==[control,identity[0]] for r in entries),'control missing')
         require(all(len(r)==2 and r[0].isdigit() and r[1].isdigit() and r[0]!=str(before[0]) and r[1]!=uid
                     for r in entries),'surviving or replacement process')
+        post.append(dict(at_ms=int((time.monotonic()-start)*1000),rows=len(entries),original_absent=True,uid_absent=True))
     require(installation()==(path,uid) and time.monotonic()<deadline,'ambiguous effect')
-    report.update(effect='original process absent twice',elapsed_ms=int((time.monotonic()-start)*1000))
+    report.update(post=post,effect='original process absent twice',elapsed_ms=int((time.monotonic()-start)*1000))
     REPORT.write_text(json.dumps(report,indent=2))
     print(report)
 

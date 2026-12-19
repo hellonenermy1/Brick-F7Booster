@@ -31,10 +31,10 @@ def run(fault):
             return ''
         if cmd[0]=='ps':
             if fault=='incomplete':return 'PID UID'
-            return 'PID UID\n222 10009\n'+'1 1\n'*10+{'still':'111 10010','replacement':'333 10010'}.get(fault,'')
+            return 'PID UID\n222 10009\n'+''.join(f'{i} 1\n' for i in range(1,11))+{'still':'111 10010','replacement':'333 10010'}.get(fault,'')
         raise AssertionError(args)
     p.deadline=None
-    with tempfile.TemporaryDirectory() as d,patch.dict(os.environ,dict(GITHUB_ACTIONS='true',F7_TEST_ONCE=p.TARGET)),patch.object(p,'REPORT',Path(d)/'report'),patch.object(p,'shell',side_effect=shell),patch.object(p,'adb',return_value=b'apk'),patch.object(Path,'read_bytes',return_value=b'wrong' if fault=='digest' else b'apk'),patch.object(p.time,'sleep'):
+    with tempfile.TemporaryDirectory() as d,patch.dict(os.environ,dict(GITHUB_ACTIONS='true',F7_TEST_ONCE=p.TARGET)),patch.object(p,'identities',return_value=('10009','2','10011' if fault=='install' else '10010','1','a'*64)),patch.object(p,'policy',return_value=fault!='policy'),patch.object(p,'REPORT',Path(d)/'report'),patch.object(p,'shell',side_effect=shell),patch.object(p,'adb',return_value=b'apk'),patch.object(Path,'read_bytes',return_value=b'wrong' if fault=='digest' else b'apk'),patch.object(p.time,'sleep'):
         try:p.main()
         except (RuntimeError,TimeoutError):assert fault
         else:assert not fault
@@ -43,5 +43,5 @@ def run(fault):
         if attempts:
             report=p.REPORT.read_text()
             assert ('original process absent twice' in report)==(not fault)
-for f in ['','shared','digest','last','second','reuse','focus','timeout','still','replacement','incomplete']:run(f)
-print('11 host control-flow cases passed')
+for f in ['','install','policy','shared','digest','last','second','reuse','focus','timeout','still','replacement','incomplete']:run(f)
+print('13 host control-flow cases passed')

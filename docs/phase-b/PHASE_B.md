@@ -1,5 +1,19 @@
 # Phase B • Initial cleanup on a disposable process
 
+## B5 • 19 December 2026, 21:44 SGT
+
+The disposable probe now requires a decision from the real Java InitialCleanup class before the host can send its one background-only request. The previous host probe did not call that class. This is an integration experiment on CI only. The product API remains read-only.
+
+- The Android runner resolves both installations with PackageManager. Require the pinned test package, separate non-shared test UID, primary profile and same signer. Compare the reported signer with the build certificate and hash the installed fixture APK. No arbitrary command or package parameter is exposed.
+- The host feeds two timed cache samples and the verified process identity to a test-only Java adapter. The adapter checks no consent, remote media, split screen, no target pressure and replay vetoes before returning a single positive control. Fresh package, PID, start ticks, focus and UID state checks follow that decision. Exclusive creation of the attempt record prevents a duplicate request in the same job workspace. Any timeout ends the probe.
+- The game, CPU load, aggregate safety clearance, caller, memory and journal inputs are synthetic. They are **not** measurements of a game or authorization to target a user application. CI approval is restricted to this digest-checked fixture on a new emulator. Product cleanup is disabled even when the fixture succeeds.
+- Post-checks record elapsed time and inventory counts only. Both must find the original PID and test UID absent while the verified diagnostics UID remains present. A missing, partial or duplicate inventory invalidates the result. Neither causal attribution nor a performance gain follows.
+- Added Android coverage for actual focus loss and regain through a dialog and controller state on two local Android MediaSession objects, one configured with a remote volume provider. No device casting, playback audio, media metadata or notification content is required. Real F7/Shizuku and real multitasking and messaging qualification remain open.
+
+Install only the B5 diagnostics APK on a clean test environment. Do not bypass signing conflicts. See migration instructions below.
+
+## Historical baseline
+
 19 December 2026, 21:24 SGT • Based on Phase A at 147ae58. Master revision 2, sections 01–06, 08, 11–13, 15 and 17. The master and its paragraph ledger remain in docs/spec. Check VERIFIED_RESULTS.json for actual run outcomes and the exact tested commit.
 
 ## What changed and why
@@ -10,7 +24,7 @@
 - A18. Remote playback, connecting, buffering, paused and unknown all block. Media controllers supply state only where authorized. No metadata, notifications or new permissions. Active audio or non-normal audio mode adds a veto. All chats, media and games remain outside actual attempts. No notification reliability claim.
 - A21/A24. No write Binder, new product component, privileged command or release permission. The app explains the blocked state. A separate test APK contains an empty disposable activity. The test runner controls one package only on a fresh Actions emulator. No arbitrary target parameter.
 
-## Two distinct experiments
+## B1–B4 experiments before integration
 
 1. The JVM model exercises a complete synthetic decision including negative cases. WOULD_ATTEMPT consumes a test slot only. Real caller proof, exclusive windows, verified per-app resource measurements and live safety clearance are still missing on the phone.
 2. The OS primitive experiment is isolated from that simulation. It checks the exact test APK, primary user, emulator, shell, unique UID, foreground control, repeated cached observations, PID and start ticks, focused diagnostics activity and a final cached check. One background-only request is permitted by the test job. A zero exit is acceptance only. Two subsequent process inventories must show absence with the control still alive and installation unchanged. The foreground control never receives the request. The OS can change state between checks, and disappearance does not prove causation or sustained benefit. No pressure or real-game workload is implied.
