@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Brick F7 Diagnostics</string>
-    <string name="title">Brick F7 · Phase A diagnostics</string>
+    <string name="title">Brick F7 · Phase B diagnostics</string>
     <string name="scope">Read-only build. Cleanup and restrictions are disabled. This separate diagnostics app does not inspect an older booster app’s recovery journal.</string>
     <string name="inspect">Refresh local diagnostics</string>
     <string name="connect">Inspect with Shizuku</string>
@@ -32,5 +32,5 @@
     <string name="confirm_session">Game: %1$s
 Profile: Diagnostics
 Approved write targets: none
-Cleanup, restriction and restoration writes are disabled. Independent exclusive-foreground evidence is unqualified, so the session pauses when that evidence is unknown. This visible-only Phase A session ends when you leave the diagnostics app. No game is launched automatically.</string>
+Cleanup, restriction and restoration writes are disabled. Independent exclusive-foreground evidence is unqualified, so the session pauses when that evidence is unknown. This visible-only Phase B session ends when you leave the diagnostics app. No game is launched automatically.</string>
 </resources>

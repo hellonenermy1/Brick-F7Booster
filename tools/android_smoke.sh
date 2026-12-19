@@ -21,6 +21,7 @@ assert 'INSTRUMENTATION_CODE: -1' in text,text
 print(f'PASS: {expected} Android instrumentation tests actually executed ({name})')
 PYTEST
 }
+F7_TEST_ONCE=com.brick.f7booster.diagnostics.test python3 tools/disposable_probe.py
 run_test com.brick.f7booster.DiagnosticsTest 9 diagnostics
 run_test 'com.brick.f7booster.AuthorityProcessTests#prepareBeforeProcessDeath' 1 before-process-death
 # CI-only termination of this disposable debug application, never a shipped command.
