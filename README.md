@@ -1,19 +1,41 @@
 # F7 Game Booster V1
 
-## Phase A5 — 19 December 2026 SGT
+## Phase A completed — read-only software foundation
 
-The read-only safety foundation is implemented at `5f56190804271fc714cbbf4904bc0ec4232c225c`. Final build is green; the post-test package gate and both emulator jobs are still being checked. No mutation release is claimed.
+19 December 2026 SGT; final package gate passed at **21:12:58 SGT**. Master §17 Phase A is complete, with §09/§13 frozen fallback enforced. This does not complete B–F, enable mutations, qualify a real F7/Shizuku backend or close every P0 mutation-release finding.
 
-- [Phase A source](https://github.com/hellonenermy1/Brick-F7Booster/tree/v1-phase-a) · [PR #1](https://github.com/hellonenermy1/Brick-F7Booster/pull/1)
-- [Master-aligned A acceptance](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-a/docs/phase-a/PHASE_A_ACCEPTANCE.md)
-- [A5 changes, reasons, audit and limits](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-a/docs/phase-a/2026-12-19-a5.md)
-- [Exact master and full paragraph trace](https://github.com/hellonenermy1/Brick-F7Booster/tree/v1-phase-a/docs/spec)
-- [JVM/manifest/traceability run](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50490511405): 1948 JVM assertions, five manifest methods, exact master SHA and all 19 sections/24 findings/64 paragraphs checked.
-- [Android/API 33+35/package run](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50490511407): final build, lint, signature and manifest passed; remaining job results pending.
+Verified source: `797ad4cfd5d2f7acf47a7104479e9b4195613a85`. Final evidence documentation: `7d1a319a131f568538a60691adc58fa2be50fb74`; documentation follow-ups change no implementation/build inputs.
 
-A5 adds one app-owned coordinator/recovery lifetime; persistent interrupted-session acknowledgement; pinned recovery UI; per-category live positive protection with unknown fallback; permanent install-identity selection; 23-key capability matrix; incremental advisory foreground tracker; profile guards; transaction authority model and no-caller-mode recovery review; verified-only archival; production caller/lease checks; bounded manual queue; process-death tests and complete post-test packaging. Every change has a reason and release boundary in the audit.
+- [Phase A branch](https://github.com/hellonenermy1/Brick-F7Booster/tree/v1-phase-a) · [Draft integration PR #1](https://github.com/hellonenermy1/Brick-F7Booster/pull/1)
+- [Master-aligned acceptance](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-a/docs/phase-a/PHASE_A_ACCEPTANCE.md)
+- [Verified results, hashes and limits](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-a/docs/phase-a/VERIFICATION.md)
+- [A5 work, rationale, audit and failures](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-a/docs/phase-a/2026-12-19-a5.md)
+- [Exact master and full trace](https://github.com/hellonenermy1/Brick-F7Booster/tree/v1-phase-a/docs/spec): 19 sections, 24 findings and all 64 nonempty content paragraphs, original SHA/order verified
 
-Master §17 defines A as the read-only foundation, with §09/§13 mandatory frozen fallback. Real cleanup is B, actual temporary restriction/restore backend is C, adaptation/benchmarking is D, complete UX/personalization/signing is E, and F7 field qualification is F. The model backend is test-only; production writes remain disconnected, unknown foreground/media/call/transfer/dependency evidence blocks intervention, and original P0 mutation-release findings are not falsely closed. No FPS/energy/overhead benefit, real Shizuku/F7 qualification, production signing or legacy-app restore claim.
+| Phase A deliverable | Implemented and verified scope |
+| --- | --- |
+| Frozen mutations | No cleanup/restriction/restore-setting command or IPC; production transaction backend disconnected |
+| Owned architecture | Application runtime, serialized coordinator, typed caller/nonce checks and fixed read executor |
+| Identity/protection | Install/signer binding, manual permanent protection, positive live roles/services/media/visible signals; every unsupported category remains unknown and blocks action |
+| Recovery foundation | Durable original-state journal, authority model, original-mode-free review, conflict/uncertainty readback, verified-only bounded archival, private-file/process-death checks |
+| Capability matrix | All 23 keys with status/time/reason; profile, firmware, permission, package and binder invalidation; unqualified sources explicit |
+| State machine | Verified game preview, explicit read-only confirmation, interruption marker/acknowledgement, expiry/visibility/thermal/lock/binder paths and pinned recovery status |
+| Tests/build/package | Actual results below; final package is gated on both emulator versions and exact installed/delivery APK equality |
+| Read-only diagnostics | Manual inspection, package pagination, full safety/capability review, bounded work queue, no network/FGS/boot auto-start/overlay |
+
+### Verified evidence
+
+- [JVM/manifest/trace run 50491172708](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50491172708): **1948 JVM assertions**, five manifest test methods, exact master integrity/coverage PASS.
+- [Android run 50491172635](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50491172635): build/lint/manifest/signature PASS; **9+1+1 executed tests on API 33 and API 35**; both used the identical delivery APK. Package job 155795323827 PASS.
+- [Complete verified package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50491172635/artifacts/17311227079): APK, exact source, master/trace, audit, tests/raw CI reports, changelog, install/recovery guide and checksums. Downloaded bytes, nested ZIPs, all hashes and source/installed APK equality independently checked locally.
+- APK 276760 bytes, SHA-256 `34116320d517c76c77530c4083ecf53af7499e7c70c76bb6491ed6eba02a3c42`.
+- Complete package ZIP SHA-256 `d160e8e2dca0c6dd27ce1f2345695f142d8bb56227026de551d81499e95425f9`.
+
+Earlier lint, SDK, dependency and zero-test ADB failures remain documented. A later API 35 prebuild received Maven HTTP 429 before tests; emulator jobs now reuse the verified APK/test APK instead of rebuilding dependencies. No failed attempt is counted as a pass. GitHub artifacts expire after 14 days; source/evidence remain in Git.
+
+### Remaining release gates
+
+[Issue #2](https://github.com/hellonenermy1/Brick-F7Booster/issues/2) tracks B/C/F qualification: independent exclusive foreground and protected-state proof; real executor-owned durable production authority; actual Shizuku/permissions/recovery/AppOps ownership and scope; device failures, communications/media availability and F7 measurements. The current authority backend is a tested model, not a real settings writer. No FPS, battery, combined-overhead, HyperOS compatibility, stable signing or legacy-app restore guarantee. Source stays on the phase branch; main records progress and no unverified privileged integration is merged here.
 
 ## Historical A4 record
 
