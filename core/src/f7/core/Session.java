@@ -53,7 +53,7 @@ public final class Session {
         last=now;
         if(now-start>=7200000){stopInternal();return true;}
         if(lastPresenceAt<0||now-lastPresenceAt>PRESENCE_FRESHNESS_MS){
-            if(absentSince<0)absentSince=lastPresenceAt<0?now:lastPresenceAt;
+            if(absentSince<0)absentSince=lastPresenceAt<0?start:lastPresenceAt;
             if(now-absentSince>=90000){stopInternal();return true;}
             state=State.PAUSED;
         }

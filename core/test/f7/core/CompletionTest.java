@@ -74,6 +74,20 @@ public final class CompletionTest {
             check(authority.restore(tx.transaction())==TransactionAuthority.Outcome.REVIEW_REQUIRED);check(backend.writes==0);
             var coordinator=new Coordinator(store);check(coordinator.begin(1).isEmpty());check(!coordinator.acknowledgeResolved());
         }finally{delete(dir);}
+        // Absence and absolute deadlines must expire even when the first tick is late.
+        for(long end:List.of(90000L,7200000L)){
+            var session=new Session();var t=session.begin(0);
+            var game=new Identity("test.game",0,10013,1,"a".repeat(64));
+            check(session.arm(t,game,List.of(),Set.of(),1));check(session.tick(t,end));check(session.state()==Session.State.RESTORING);session.finishReadOnly();check(session.state()==Session.State.IDLE);
+        }
+        var guard=new CallerGuard.Lease();String issued=guard.open(10);check(guard.current(issued,20));check(!guard.current(issued,19));check(guard.cancel(issued,21));rejects(()->guard.open(20));
+        var session=new Session();var sessionToken=session.begin(0);var game=new Identity("test.game",0,10013,1,"a".repeat(64));
+        check(session.arm(sessionToken,game,List.of(),Set.of(),1));
+        check(session.observe(sessionToken,new Session.Presence(game,2,true,true,true,true,true,Session.Thermal.NORMAL),2));check(session.state()==Session.State.ACTIVE);
+        check(session.preview(sessionToken,new Protection.Evidence(APP,Set.of(),true,4),4,5000)==Protection.Verdict.NOT_APPROVED);
+        check(!session.tick(sessionToken,3));
+        check(session.observe(sessionToken,new Session.Presence(game,5,false,true,true,true,false,Session.Thermal.UNKNOWN),5));check(session.state()==Session.State.PAUSED);
+        check(session.observe(sessionToken,new Session.Presence(game,6,false,true,false,true,false,Session.Thermal.UNKNOWN),6));check(session.state()==Session.State.RESTORING);
         return count;
     }
     private static void delete(Path directory)throws IOException {try(var entries=Files.list(directory)){for(Path entry:entries.toList())Files.delete(entry);}Files.delete(directory);}

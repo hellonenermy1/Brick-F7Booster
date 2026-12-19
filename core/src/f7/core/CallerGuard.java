@@ -16,10 +16,10 @@ public final class CallerGuard {
         private UUID nonce;
         private long start,last;
         private boolean consumed;
-        public synchronized String open(long now){if(now<0||nonce!=null&&now<last)throw new IllegalArgumentException();start=last=now;consumed=false;nonce=UUID.randomUUID();return nonce.toString();}
-        public synchronized boolean current(String token,long now){return token!=null&&token.length()==36&&nonce!=null&&token.equals(nonce.toString())&&now>=last&&now>=start&&now-start<60000;}
+        public synchronized String open(long now){if(now<0||now<last)throw new IllegalArgumentException();start=last=now;consumed=false;nonce=UUID.randomUUID();return nonce.toString();}
+        public synchronized boolean current(String token,long now){boolean valid=token!=null&&token.length()==36&&nonce!=null&&token.equals(nonce.toString())&&now>=last&&now>=start&&now-start<60000;if(valid)last=now;return valid;}
         public synchronized boolean consume(String token,long now){if(!current(token,now)||consumed)return false;last=now;consumed=true;return true;}
-        public synchronized boolean cancel(String token,long now){if(!current(token,now))return false;invalidate();return true;}
+        public synchronized boolean cancel(String token,long now){if(!current(token,now))return false;last=now;invalidate();return true;}
         public synchronized void invalidate(){nonce=null;consumed=true;}
     }
     private CallerGuard(){}
