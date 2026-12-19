@@ -1,5 +1,22 @@
 # F7 Game Booster V1
 
+## Phase A5 — 19 December 2026 SGT
+
+The read-only safety foundation is implemented at `5f56190804271fc714cbbf4904bc0ec4232c225c`. Final build is green; the post-test package gate and both emulator jobs are still being checked. No mutation release is claimed.
+
+- [Phase A source](https://github.com/hellonenermy1/Brick-F7Booster/tree/v1-phase-a) · [PR #1](https://github.com/hellonenermy1/Brick-F7Booster/pull/1)
+- [Master-aligned A acceptance](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-a/docs/phase-a/PHASE_A_ACCEPTANCE.md)
+- [A5 changes, reasons, audit and limits](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-a/docs/phase-a/2026-12-19-a5.md)
+- [Exact master and full paragraph trace](https://github.com/hellonenermy1/Brick-F7Booster/tree/v1-phase-a/docs/spec)
+- [JVM/manifest/traceability run](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50490511405): 1948 JVM assertions, five manifest methods, exact master SHA and all 19 sections/24 findings/64 paragraphs checked.
+- [Android/API 33+35/package run](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50490511407): final build, lint, signature and manifest passed; remaining job results pending.
+
+A5 adds one app-owned coordinator/recovery lifetime; persistent interrupted-session acknowledgement; pinned recovery UI; per-category live positive protection with unknown fallback; permanent install-identity selection; 23-key capability matrix; incremental advisory foreground tracker; profile guards; transaction authority model and no-caller-mode recovery review; verified-only archival; production caller/lease checks; bounded manual queue; process-death tests and complete post-test packaging. Every change has a reason and release boundary in the audit.
+
+Master §17 defines A as the read-only foundation, with §09/§13 mandatory frozen fallback. Real cleanup is B, actual temporary restriction/restore backend is C, adaptation/benchmarking is D, complete UX/personalization/signing is E, and F7 field qualification is F. The model backend is test-only; production writes remain disconnected, unknown foreground/media/call/transfer/dependency evidence blocks intervention, and original P0 mutation-release findings are not falsely closed. No FPS/energy/overhead benefit, real Shizuku/F7 qualification, production signing or legacy-app restore claim.
+
+## Historical A4 record
+
 ## Latest checkpoint — 19 December 2026 SGT
 
 **Phase A4 diagnostics is built and verified. Full Phase A remains open.**
