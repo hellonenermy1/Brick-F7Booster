@@ -1,0 +1,28 @@
+#!/bin/bash
+set -euo pipefail
+mkdir -p app/build/outputs/androidTest-results/direct
+sha256sum app/build/outputs/apk/debug/app-debug.apk > app/build/outputs/androidTest-results/direct/installed-apk.sha256
+adb wait-for-device
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+run_test() {
+  local selection="$1"
+  local expected="$2"
+  local name="$3"
+  adb shell am instrument -w -r -e class "$selection" com.brick.f7booster.diagnostics.test/androidx.test.runner.AndroidJUnitRunner | tee "app/build/outputs/androidTest-results/direct/$name.txt"
+  python3 - "$expected" "$name" <<'PYTEST'
+from pathlib import Path
+import re,sys
+expected=int(sys.argv[1]); name=sys.argv[2]
+text=Path(f'app/build/outputs/androidTest-results/direct/{name}.txt').read_text()
+assert 'FAILURES!!!' not in text and 'INSTRUMENTATION_FAILED' not in text, text
+assert re.search(r'OK \('+str(expected)+r' tests?\)',text),text
+assert 'INSTRUMENTATION_CODE: -1' in text,text
+print(f'PASS: {expected} Android instrumentation tests actually executed ({name})')
+PYTEST
+}
+run_test com.brick.f7booster.DiagnosticsTest 9 diagnostics
+run_test 'com.brick.f7booster.AuthorityProcessTests#prepareBeforeProcessDeath' 1 before-process-death
+# CI-only termination of this disposable debug application, never a shipped command.
+adb shell am force-stop com.brick.f7booster.diagnostics
+run_test 'com.brick.f7booster.AuthorityProcessTests#recoverInNewProcess' 1 after-process-death

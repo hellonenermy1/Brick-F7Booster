@@ -1,0 +1,36 @@
+<resources>
+    <string name="app_name">Brick F7 Diagnostics</string>
+    <string name="title">Brick F7 · Phase A diagnostics</string>
+    <string name="scope">Read-only build. Cleanup and restrictions are disabled. This separate diagnostics app does not inspect an older booster app’s recovery journal.</string>
+    <string name="inspect">Refresh local diagnostics</string>
+    <string name="connect">Inspect with Shizuku</string>
+    <string name="inventory">Review installed apps (read-only)</string>
+    <string name="next_page">Next inventory page</string>
+    <string name="inventory_reason">Package visibility is used only for your installed-app safety preview. Every app remains blocked from intervention.</string>
+    <string name="cancel">Cancel diagnostics</string>
+    <string name="initial">Tap Refresh to collect a single snapshot. No continuous scanning.</string>
+    <string name="local_report">Model: %1$s\nAndroid API: %2$d\nPrimary user: %3$s\nAvailable memory: %4$d MiB / %5$d MiB\nSystem low-memory flag: %6$s\nThermal status: %7$s\nKeyguard locked: %8$s\nJournal: %9$s\n\nCPU attribution, GPU utilization, actual FPS, foreground exclusivity, media state and AppOps semantics: UNVERIFIED\nMutations: DISABLED</string>
+    <string name="error_report">Diagnostics unavailable: %1$s</string>
+    <string name="shizuku_unavailable">Shizuku is unavailable. Local read-only diagnostics still work.</string>
+    <string name="shizuku_denied">Shizuku permission is denied. Local diagnostics remain available.</string>
+    <string name="shizuku_root">Unsupported Shizuku identity. Shell UID 2000 and primary user are required.</string>
+    <string name="connecting">Connecting to read-only Shizuku service…</string>
+    <string name="canceled">Diagnostics canceled.</string>
+    <string name="disconnected">Shizuku disconnected. Previous privileged readings are stale.</string>
+    <string name="recovery_checking">Checking recovery status…</string>
+    <string name="choose_game">Choose verified game</string>
+    <string name="start_session">Start read-only session</string>
+    <string name="end_session">End session</string>
+    <string name="recovery_review">Review recovery</string>
+    <string name="acknowledge">Acknowledge interrupted read-only session</string>
+    <string name="protect_app">Permanently protect an app</string>
+    <string name="capability_matrix">Review all capabilities</string>
+    <string name="live_safety">Review selected app protections</string>
+    <string name="choose_first">Choose a verified game first.</string>
+    <string name="protected_saved">Protection saved for %1$s. App selection is bound to its package and certificate. Hush, AdGuard, App Finder, Truecaller and custom chats can be selected here; no name matching is used.</string>
+    <string name="game_selected">Selected %1$s. Review the session confirmation before starting.</string>
+    <string name="confirm_session">Game: %1$s
+Profile: Diagnostics
+Approved write targets: none
+Cleanup, restriction and restoration writes are disabled. Independent exclusive-foreground evidence is unqualified, so the session pauses when that evidence is unknown. This visible-only Phase A session ends when you leave the diagnostics app. No game is launched automatically.</string>
+</resources>

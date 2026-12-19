@@ -1,0 +1,90 @@
+package com.brick.f7booster;
+
+import android.content.Context;
+import android.view.*;
+import android.widget.*;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import f7.core.*;
+import org.junit.*;
+import org.junit.runner.RunWith;
+import java.io.File;
+import java.nio.file.*;
+import java.util.*;
+import static org.junit.Assert.*;
+
+/** Android lifecycle and filesystem smoke tests; emulator is not HyperOS qualification. */
+@RunWith(AndroidJUnit4.class)
+public final class DiagnosticsTest {
+    private Context context(){return InstrumentationRegistry.getInstrumentation().getTargetContext();}
+    @Test public void capabilityMatrixAccountsForEverySource(){
+        var matrix=CapabilityMatrix.collect(context());assertEquals(Capabilities.Key.values().length,matrix.size());
+        for(var key:Capabilities.Key.values()){assertNotNull(matrix.get(key));assertFalse(matrix.get(key).reason().isBlank());assertTrue(matrix.get(key).at()>=0);}
+        assertEquals(Capabilities.Status.UNVERIFIED,matrix.get(Capabilities.Key.FOREGROUND).status());
+    }
+    @Test public void liveSafetyProtectsCoordinatorAndPreservesUnknowns()throws Exception {
+        var identity=AndroidIdentity.resolve(context(),context().getPackageName());
+        var snapshot=LiveSafety.collect(context(),identity,Set.of());
+        var evidence=snapshot.evidence(android.os.SystemClock.elapsedRealtime(),5000);
+        assertTrue(evidence.risks().contains(Protection.Risk.PERSONAL_EXCEPTION));assertFalse(evidence.complete());
+        assertEquals(Protection.Risk.values().length,snapshot.signals(android.os.SystemClock.elapsedRealtime()).size());
+    }
+    @Test public void runtimeHasNoMutationBackendAndRejectsSelfAsGame()throws Exception {
+        var runtime=((App)context().getApplicationContext()).runtime();
+        assertTrue(runtime.status().contains("Transaction write authority: DISABLED"));
+        try{runtime.preview(context().getPackageName());fail("Coordinator accepted as game");}catch(SecurityException expected){assertNotNull(expected.getMessage());}
+        assertTrue(runtime.review().contains("No restore mode can be supplied"));
+    }
+    @Test public void selectedGameIsIdentityBoundAndNoBinderEndsSession()throws Exception {
+        String fixture=InstrumentationRegistry.getInstrumentation().getContext().getPackageName();
+        var runtime=((App)context().getApplicationContext()).runtime();runtime.acknowledgeInterrupted();runtime.visible(true);
+        try{
+            var preview=runtime.preview(fixture);runtime.beginReadOnly(preview);
+            assertEquals(Session.State.IDLE,runtime.state());
+            assertTrue(runtime.permanent().stream().anyMatch(id->id.pkg().equals(fixture)));
+        }finally{runtime.visible(false);}
+    }
+    @Test public void interruptedMarkerNeedsExplicitAcknowledgement()throws Exception {
+        var prefs=context().getSharedPreferences("phase-a-checkpoints",Context.MODE_PRIVATE);
+        assertTrue(prefs.edit().putBoolean("active-read-only",true).commit());
+        var runtime=new SafetyRuntime(context());runtime.visible(false);
+        assertTrue(runtime.status().contains("Interrupted read-only session: true"));assertTrue(prefs.getBoolean("active-read-only",false));
+        runtime.acknowledgeInterrupted();assertFalse(prefs.getBoolean("active-read-only",true));
+    }
+    @Test public void inventoryNeverInfersWriteApproval()throws Exception {
+        var snapshot=AndroidInventory.collect(context());assertFalse(snapshot.rows().isEmpty());
+        for(var row:snapshot.rows())assertTrue(row.reasons().contains("Live safety evidence incomplete: no intervention approved"));
+        assertTrue(AndroidInventory.page(snapshot,0).contains("All entries blocked from intervention"));
+    }
+    @Test public void ordinaryProcessCannotConstructPrivilegedService()throws Exception {
+        try{new ReadService(context());fail("Non-shell process accepted");}catch(SecurityException expected){assertTrue(expected.getMessage().contains("2000"));}
+    }
+    @Test public void journalSurvivesReopenAndBlocksCoordinator()throws Exception {
+        Path dir=Files.createTempDirectory(context().getNoBackupFilesDir().toPath(),"android-journal-");
+        try{
+            var store=new Journal.Store(dir);store.initialize();assertEquals(RecoveryStartup.Status.EMPTY,RecoveryStartup.inspect(store).status());
+            var id=new Identity("test.disposable",0,10001,1,"a".repeat(64));
+            var tx=new Recovery.Record(1,UUID.randomUUID(),UUID.randomUUID(),id,Recovery.Mode.DEFAULT,Recovery.Mode.IGNORE,Recovery.Phase.PREPARED,1);
+            store.prepare(0,tx);assertEquals(tx,new Journal.Store(dir).load().records().get(0));
+            assertTrue(new Coordinator(new Journal.Store(dir)).begin(1).isEmpty());
+            Files.write(dir.resolve("journal.bin"),new byte[]{1,2,3});assertEquals(RecoveryStartup.Status.UNAVAILABLE,RecoveryStartup.inspect(store).status());
+        }finally{try(var files=Files.list(dir)){for(Path p:files.toArray(Path[]::new))Files.delete(p);}Files.delete(dir);}
+    }
+    @Test public void diagnosticsAndRecreationWorkWithoutShizuku()throws Exception {
+        try(ActivityScenario<MainActivity> activity=ActivityScenario.launch(MainActivity.class)){
+            activity.onActivity(a->{View button=find(a.getWindow().getDecorView(),a.getString(R.string.inspect));assertNotNull(button);button.performClick();});
+            long end=android.os.SystemClock.elapsedRealtime()+10000;boolean[] completed={false};
+            while(android.os.SystemClock.elapsedRealtime()<end&&!completed[0]){
+                activity.onActivity(a->{String text=allText(a.getWindow().getDecorView());completed[0]=text.contains("Mutations: DISABLED");});
+                if(!completed[0])Thread.sleep(100);
+            }
+            assertTrue("Local snapshot must complete on Android",completed[0]);
+            activity.recreate();
+            activity.onActivity(a->{View b=find(a.getWindow().getDecorView(),a.getString(R.string.connect));assertNotNull(b);b.performClick();assertTrue(allText(a.getWindow().getDecorView()).contains(a.getString(R.string.shizuku_unavailable)));});
+            activity.onActivity(a->find(a.getWindow().getDecorView(),a.getString(R.string.cancel)).performClick());
+        }
+    }
+    private static View find(View v,String text){if(v instanceof Button b&&text.contentEquals(b.getText()))return b;if(v instanceof ViewGroup group)for(int i=0;i<group.getChildCount();i++){View found=find(group.getChildAt(i),text);if(found!=null)return found;}return null;}
+    private static String allText(View v){StringBuilder out=new StringBuilder();if(v instanceof TextView text)out.append(text.getText());if(v instanceof ViewGroup group)for(int i=0;i<group.getChildCount();i++)out.append(allText(group.getChildAt(i)));return out.toString();}
+}
