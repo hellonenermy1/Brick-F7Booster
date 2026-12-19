@@ -31,6 +31,7 @@ jobs:
           set -eo pipefail
           python3 tools/check_spec_traceability.py 2>&1 | tee phase-b-build.log
           python3 tools/test_manifest.py 2>&1 | tee -a phase-b-build.log
+          python3 tools/test_disposable.py 2>&1 | tee -a phase-b-build.log
           gradle --no-daemon :core:safetyTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest 2>&1 | tee -a phase-b-build.log
       - name: Print lint findings
         if: failure()
@@ -42,6 +43,7 @@ jobs:
           python3 tools/verify_manifest.py app/build/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml
           mkdir -p dist
           cp phase-b-build.log dist/BUILD_LOG.txt
+          gradle --no-daemon --offline :app:dependencies --configuration debugRuntimeClasspath > dist/RUNTIME_DEPENDENCIES.txt
           cp app/build/outputs/apk/debug/app-debug.apk dist/Brick-F7Booster-PhaseB-Diagnostics.apk
           cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk dist/PhaseB1-AndroidTest.apk
           git archive --format=zip HEAD -o dist/PhaseB-Exact-Source.zip

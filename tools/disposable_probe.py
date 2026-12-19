@@ -33,7 +33,7 @@ def installation():
     uid = shell('run-as',TARGET,'id','-u')
     require(re.fullmatch('1[0-9]{4}',uid), 'ordinary UID')
     peers = shell('pm','list','packages','--uid',uid)
-    require(peers == 'package:'+TARGET,'shared UID')
+    require(peers in ('package:'+TARGET, 'package:'+TARGET+' uid:'+uid),'UID ambiguity '+repr(peers))
     return path[8:],uid
 
 def process():
@@ -41,7 +41,9 @@ def process():
     require(re.fullmatch('[1-9][0-9]*',pid),'single fixture PID')
     stat = shell('run-as',TARGET,'cat','/proc/'+pid+'/stat')
     require(stat.startswith(pid+' (') and ')' in stat,'stat')
-    ticks = int(stat.rsplit(')',1)[1].split()[19])
+    fields=stat.rsplit(')',1)[1].split()
+    require(len(fields)>=20,'truncated stat')
+    ticks=int(fields[19])
     require(ticks > 0,'start ticks')
     return int(pid),ticks
 
@@ -51,7 +53,7 @@ def state(uid):
     return value
 
 def cached(value):
-    return bool(re.fullmatch(r'(?:16|17|18|19)\s+\((?:CACHED_ACTIVITY|CACHED_ACTIVITY_CLIENT|CACHED_RECENT|CACHED_EMPTY|CAC|CACC|CRE|CEM)\)', value))
+    return bool(re.fullmatch(r'(?:16 +\( *(?:PROCESS_STATE_)?(?:CACHED_ACTIVITY|CAC) *\)|19 +\( *(?:PROCESS_STATE_)?(?:CACHED_EMPTY|CEM) *\))', value))
 
 def main():
     global deadline
@@ -63,7 +65,8 @@ def main():
     digest = hashlib.sha256(apk.read_bytes()).hexdigest()
     require(hashlib.sha256(adb('exec-out','cat',path)).hexdigest()==digest,'fixture APK mismatch')
     shell('am','start','-W','--user','0','-n',TARGET+'/com.brick.f7booster.CacheFixtureActivity')
-    require(state(uid).startswith('2 ('),'negative control must be top')
+    top = state(uid)
+    require(re.fullmatch(r'2 +\( *(?:PROCESS_STATE_)?TOP *\)',top) and not cached(top),'foreground refusal')
     before = process()
     shell('am','start','-W','--user','0','-n',APP+'/com.brick.f7booster.MainActivity')
     # Wait for lifecycle transitions outside the bounded observation/attempt window.
@@ -77,7 +80,8 @@ def main():
         require(cached(samples[-1]),'not cached')
         time.sleep(.12)
     require(installation()==(path,uid) and process()==before,'identity changed')
-    focus = shell('dumpsys','window','windows','|','grep','mCurrentFocus')
+    focus = shell('dumpsys','window','displays','|','grep','mCurrentFocus')
+    print('focus',focus,flush=True)
     require(focus.count('mCurrentFocus')==1 and APP+'/com.brick.f7booster.MainActivity' in focus,'focus changed')
     require(cached(state(uid)),'last cache check')
     report = dict(attempted=True,accepted=None,effect='unknown',pid=before[0],
@@ -93,8 +97,9 @@ def main():
         rows = shell('ps','-A','-o','PID,UID,NAME').splitlines()
         require(rows[0].split()==['PID','UID','NAME'] and len(rows)>10,'coverage')
         entries = [row.split() for row in rows[1:]]
-        require(any(r[-1]==APP for r in entries),'control missing')
-        require(all(len(r)==3 and r[0]!=str(before[0]) and r[1]!=uid and r[-1]!=TARGET
+        control=shell('pidof',APP)
+        require(any(r[0]==control for r in entries),'control missing')
+        require(all(len(r)>=3 and r[0]!=str(before[0]) and r[1]!=uid and not r[2].startswith(TARGET)
                     for r in entries),'surviving or replacement process')
     require(installation()==(path,uid) and time.monotonic()<deadline,'ambiguous effect')
     report.update(effect='original process absent twice',elapsed_ms=int((time.monotonic()-start)*1000))

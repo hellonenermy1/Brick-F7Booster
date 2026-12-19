@@ -1,2 +1,28 @@
-# Phase B • 19 December 2026 SGT
-B1 qualifies one background-only Android request against the exact AndroidTest APK on an ephemeral emulator. The diagnostics APK remains offline and read-only. No production cleanup, performance, Shizuku or HyperOS claims. See Phase A installation and recovery guidance. Do not install the test APK on a phone.
+# Phase B • Initial cleanup on a disposable process
+
+19 December 2026, 21:24 SGT • Based on Phase A at 147ae58. Master revision 2, sections 01–06, 08, 11–13, 15 and 17. The master and its paragraph ledger remain in docs/spec. Check VERIFIED_RESULTS.json for actual run outcomes and the exact tested commit.
+
+## What changed and why
+
+- A01/A05. InitialCleanup owns a one-use simulation for each explicitly approved install. A restriction-only approval gives no cleanup rights. Package exceptions, UID conflicts, game and coordinator identities block admission. Three slots at most in the opening five seconds, then no ongoing action. Ending the simulation on any failed check is deliberately conservative.
+- A03/A04/A06. Require fresh independent presence, a clear safety snapshot, permissions, recovery clearance, normal thermal state and cached-only evidence at both observations. Split screen, PiP, shade, overlay, other or unknown windows veto. Focus loss and multi-window callbacks invalidate the visible diagnostics session. Android focus cannot prove global window exclusivity.
+- A11–A13/A16. The CPU simulation needs two complete, synchronized windows of at least 100 ms each, one-core target at least 8%, normalized system at least 75%, increasing IDs and unchanged process identity. These are experimental boundaries. Memory-only action stays off. PID reuse and incomplete observations never prove an exit. No estimate of RAM, CPU, battery or FPS improvement.
+- A18. Remote playback, connecting, buffering, paused and unknown all block. Media controllers supply state only where authorized. No metadata, notifications or new permissions. Active audio or non-normal audio mode adds a veto. All chats, media and games remain outside actual attempts. No notification reliability claim.
+- A21/A24. No write Binder, new product component, privileged command or release permission. The app explains the blocked state. A separate test APK contains an empty disposable activity. The test runner controls one package only on a fresh Actions emulator. No arbitrary target parameter.
+
+## Two distinct experiments
+
+1. The JVM model exercises a complete synthetic decision including negative cases. WOULD_ATTEMPT consumes a test slot only. Real caller proof, exclusive windows, verified per-app resource measurements and live safety clearance are still missing on the phone.
+2. The OS primitive experiment is isolated from that simulation. It checks the exact test APK, primary user, emulator, shell, unique UID, foreground control, repeated cached observations, PID and start ticks, focused diagnostics activity and a final cached check. One background-only request is permitted by the test job. A zero exit is acceptance only. Two subsequent process inventories must show absence with the control still alive and installation unchanged. The foreground control never receives the request. The OS can change state between checks, and disappearance does not prove causation or sustained benefit. No pressure or real-game workload is implied.
+
+## Install and recovery
+
+Only Brick-F7Booster-PhaseB-Diagnostics.apk is intended for manual diagnostics. Verify SHA256SUMS and APK_SIGNATURE.txt first. Android API 33 or later. The CI debug signer may change. Do not bypass a signature mismatch, delete an existing installation or clear data to upgrade. End prior sessions, verify restoration in the owning version and back up its journal before migration. Keep the existing installation if recovery is unclear. A separate clean test device avoids conflicts. The app cannot restore a different application's settings. The test APK belongs on disposable CI emulators only.
+
+## Acceptance limits
+
+Run sh core/run-tests.sh, python3 tools/test_manifest.py and python3 tools/check_spec_traceability.py. The push workflow builds once and reuses the same bytes on API 33 and 35. See ci-reports for raw instrumentation and disposable evidence. These checks do not close issue #2. Keep all product mutations disabled until independent authority, real F7 shell and foreground validation, communication delivery, Hush/AdGuard continuity, local and cast playback, notification, recovery and failure tests pass. No production signing or dependency advisory clearance is claimed.
+
+## Build history
+
+The first run 50492537580 stopped on both emulators before any cleanup. The UID inventory equality check rejected the response and did not retain it, so the cause was ambiguous. B2 checks both exact package-only and exact package plus matching UID forms, rejects multiple lines, and places the probe after instrumentation so a failed check cannot obscure the other tests.

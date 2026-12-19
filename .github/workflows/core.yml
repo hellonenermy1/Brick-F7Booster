@@ -15,4 +15,5 @@ jobs:
       - run: javac -version
       - run: sh core/run-tests.sh
       - run: python3 tools/test_manifest.py
+      - run: python3 tools/test_disposable.py
       - run: python3 tools/check_spec_traceability.py

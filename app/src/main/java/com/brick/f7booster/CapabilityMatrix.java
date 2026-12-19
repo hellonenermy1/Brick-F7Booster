@@ -15,7 +15,7 @@ public final class CapabilityMatrix {
         for(var key:Capabilities.Key.values())put(out,key,Capabilities.Status.UNVERIFIED,"No qualified adapter; no intervention authorized",now);
         put(out,Capabilities.Key.MODEL,Capabilities.Status.SUPPORTED,Build.MODEL,now);
         put(out,Capabilities.Key.BUILD,Capabilities.Status.SUPPORTED,"Build fingerprint available locally; refresh invalidates old evidence",now);
-        put(out,Capabilities.Key.API,Capabilities.Status.SUPPORTED,"API "+Build.VERSION.SDK_INT+"; Phase A min API 33",now);
+        put(out,Capabilities.Key.API,Capabilities.Status.SUPPORTED,"API "+Build.VERSION.SDK_INT+"; Phase B min API 33",now);
         boolean primary=AndroidIdentity.primaryProfile(context);
         put(out,Capabilities.Key.PRIMARY_USER,primary?Capabilities.Status.SUPPORTED:Capabilities.Status.DENIED,"Primary user with one visible profile required; hidden/dual-space semantics unqualified",now);
         put(out,Capabilities.Key.INVENTORY,context.checkSelfPermission("android.permission.QUERY_ALL_PACKAGES")==PackageManager.PERMISSION_GRANTED?Capabilities.Status.SUPPORTED:Capabilities.Status.DENIED,"Installed-package visibility; live roles remain separate",now);

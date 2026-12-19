@@ -1,4 +1,5 @@
 <resources>
+    <string name="cleanup_check">Why is initial cleanup blocked?</string>
     <string name="app_name">Brick F7 Diagnostics</string>
     <string name="title">Brick F7 · Phase B diagnostics</string>
     <string name="scope">Read-only build. Cleanup and restrictions are disabled. This separate diagnostics app does not inspect an older booster app’s recovery journal.</string>

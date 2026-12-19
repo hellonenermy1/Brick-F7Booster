@@ -67,6 +67,7 @@ public final class MainActivity extends Activity {
         var title=new TextView(this);title.setText(R.string.title);title.setTextSize(24);column.addView(title);
         var scope=new TextView(this);scope.setText(R.string.scope);column.addView(scope);
         recoveryStatus=new TextView(this);recoveryStatus.setText(R.string.recovery_checking);
+        button(column,R.string.cleanup_check,()->{var window=InterruptionGuard.window(this);runtimeTask(r->InterruptionGuard.report(this,window));});
         button(column,R.string.choose_game,()->pick(false));
         button(column,R.string.start_session,this::startSession);
         button(column,R.string.end_session,()->{SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.end("User ended");updateStatus();});
@@ -154,6 +155,10 @@ public final class MainActivity extends Activity {
         // Removing the service closes its lane; no Binder wait on the UI thread.
     }
     private void unbind(){ServiceConnection old=connection;connection=null;if(bound&&old!=null){bound=false;try{Shizuku.unbindUserService(serviceArgs,old,true);}catch(RuntimeException ignored){/* binder may be dead */}}remote=null;}
+    @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(!focus)interruptSession();}
+    @Override public void onMultiWindowModeChanged(boolean active,android.content.res.Configuration config){super.onMultiWindowModeChanged(active,config);if(active)interruptSession();}
+    @Override public void onPictureInPictureModeChanged(boolean active,android.content.res.Configuration config){super.onPictureInPictureModeChanged(active,config);if(active)interruptSession();}
+    private void interruptSession(){SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Window interrupted");}
     @Override protected void onStop(){started=false;SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null){r.observer(null);r.visible(false);}if(receivers){unregisterReceiver(changes);receivers=false;}cancelWork();unbind();try{power.removeThermalStatusListener(thermalListener);}catch(RuntimeException ignored){/* unavailable */}thermalKnown=false;super.onStop();}
     @Override protected void onDestroy(){Shizuku.removeBinderDeadListener(dead);Shizuku.removeRequestPermissionResultListener(permission);worker.shutdownNow();super.onDestroy();}
 }

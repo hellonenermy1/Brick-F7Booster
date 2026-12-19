@@ -13,8 +13,8 @@ build = collected / 'phase-b-diagnostics-and-reports' / 'dist'
 expected = os.environ['GITHUB_SHA']
 assert (build / 'SOURCE_COMMIT.txt').read_text().strip() == expected
 build_log = (build / 'BUILD_LOG.txt').read_text()
-assert 'PASS: 1948 assertions' in build_log
-assert 'Ran 5 tests' in build_log
+assert 'PASS: 2188 assertions' in build_log
+assert build_log.count('Ran 5 tests')==2
 assert '64 source paragraphs retained and explicitly scoped' in build_log
 for line in (build / 'SHA256SUMS').read_text().splitlines():
     digest, name = line.split(maxsplit=1)
@@ -37,7 +37,7 @@ for api in (33, 35):
     assert probe["attempted"] and probe["accepted"] and probe["foreground_refused"] and probe["elapsed_ms"]<5000
     assert probe["effect"]=="original process absent twice" and probe["apk_sha256"]==hashlib.sha256((build/"PhaseB1-AndroidTest.apk").read_bytes()).hexdigest()
     results[str(api)]["disposable"]=probe
-    for name, count in [('diagnostics', 9), ('before-process-death', 1), ('after-process-death', 1)]:
+    for name, count in [('diagnostics', 9), ('interruptions', 3), ('before-process-death', 1), ('after-process-death', 1)]:
         matches = list(reports.rglob(name + '.txt'))
         assert len(matches) == 1, (api, name, matches)
         text = matches[0].read_text()
@@ -61,8 +61,9 @@ shutil.copytree(collected, output / 'ci-reports', dirs_exist_ok=True)
     'source_commit': expected,
     'workflow_run': os.environ['GITHUB_RUN_ID'],
     'scope': 'Phase B disposable emulator experiment; no real F7/Shizuku qualification or enabled mutations',
-    'jvm_assertions': 1948,
+    'jvm_assertions': 2188,
     'manifest_test_methods': 5,
+    'probe_test_methods': 5,
     'master_sections': 19,
     'master_findings': 24,
     'master_source_paragraphs': 64,
@@ -81,5 +82,5 @@ with zipfile.ZipFile(bundle, 'w', zipfile.ZIP_DEFLATED) as archive:
             archive.write(file, file.relative_to(output))
 with zipfile.ZipFile(bundle) as archive:
     assert archive.testzip() is None
-print('PASS: exact source/APK hashes, 9+1+1 executed tests on each API 33/35 and complete final ZIP')
+print('PASS: exact source/APK hashes, 9+3+1+1 executed tests on each API 33/35 and complete final ZIP')
 print('SHA256', hashlib.sha256(bundle.read_bytes()).hexdigest())
