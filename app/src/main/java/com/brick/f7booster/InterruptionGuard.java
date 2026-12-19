@@ -26,6 +26,9 @@ final class InterruptionGuard {
             case PlaybackState.STATE_PLAYING, PlaybackState.STATE_FAST_FORWARDING,
                  PlaybackState.STATE_REWINDING -> Media.PLAYING;
             case PlaybackState.STATE_PAUSED -> Media.PAUSED;
+            case PlaybackState.STATE_ERROR, PlaybackState.STATE_NONE, PlaybackState.STATE_STOPPED,
+                 PlaybackState.STATE_SKIPPING_TO_NEXT, PlaybackState.STATE_SKIPPING_TO_PREVIOUS,
+                 PlaybackState.STATE_SKIPPING_TO_QUEUE_ITEM -> Media.UNKNOWN;
             default -> Media.UNKNOWN;
         };
     }

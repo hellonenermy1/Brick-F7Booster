@@ -26,3 +26,5 @@ Run sh core/run-tests.sh, python3 tools/test_manifest.py and python3 tools/check
 ## Build history
 
 The first run 50492537580 stopped on both emulators before any cleanup. The UID inventory equality check rejected the response and did not retain it, so the cause was ambiguous. B2 checks both exact package-only and exact package plus matching UID forms, rejects multiple lines, and places the probe after instrumentation so a failed check cannot obscure the other tests.
+
+Run 50492975431 failed strict Android lint (SwitchIntDef). Six named states previously reached the unknown default. B3 lists them explicitly and extends instrumentation for missing states. No suppression. Eleven mocked probe paths check shared UID, APK mismatch, second/final state vetoes, PID reuse, focus change, timeout, incomplete coverage, survival, replacement and positive control. These mocks do not count as Android results.

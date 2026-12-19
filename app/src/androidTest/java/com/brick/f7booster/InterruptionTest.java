@@ -18,8 +18,8 @@ public final class InterruptionTest {
     }
     @Test public void localSessionsNeverProveIdle(){
         int[] states={PlaybackState.STATE_CONNECTING,PlaybackState.STATE_BUFFERING,PlaybackState.STATE_PLAYING,
-                PlaybackState.STATE_PAUSED,PlaybackState.STATE_STOPPED,PlaybackState.STATE_ERROR};
-        Media[] expected={Media.CONNECTING,Media.BUFFERING,Media.PLAYING,Media.PAUSED,Media.UNKNOWN,Media.UNKNOWN};
+                PlaybackState.STATE_PAUSED,PlaybackState.STATE_STOPPED,PlaybackState.STATE_ERROR,PlaybackState.STATE_NONE,PlaybackState.STATE_SKIPPING_TO_NEXT,PlaybackState.STATE_SKIPPING_TO_PREVIOUS,PlaybackState.STATE_SKIPPING_TO_QUEUE_ITEM};
+        Media[] expected={Media.CONNECTING,Media.BUFFERING,Media.PLAYING,Media.PAUSED,Media.UNKNOWN,Media.UNKNOWN,Media.UNKNOWN,Media.UNKNOWN,Media.UNKNOWN,Media.UNKNOWN};
         for(int i=0;i<states.length;i++){
             var playback=new PlaybackState.Builder().setState(states[i],0,1).build();
             assertEquals(expected[i],InterruptionGuard.playback(PlaybackInfo.PLAYBACK_TYPE_LOCAL,playback));
