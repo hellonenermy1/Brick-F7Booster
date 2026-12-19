@@ -1,5 +1,14 @@
 # F7 Game Booster V1
 
+## Phase B • Disposable emulator results
+
+19 December 2026, 21:37 SGT. One background-only request on the dedicated test package per emulator. Each original process was absent on two follow-up checks. **The diagnostics app remains read-only.** The approval policy and Android primitive were tested separately. Real-game integration, device verification and performance remain open under [#2](https://github.com/hellonenermy1/Brick-F7Booster/issues/2).
+
+- [Phase B branch](https://github.com/hellonenermy1/Brick-F7Booster/tree/v1-phase-b) · [Draft PR #3](https://github.com/hellonenermy1/Brick-F7Booster/pull/3) · [Audit and hashes](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-b/docs/phase-b/VERIFICATION.md)
+- [Source 3100c5de52](https://github.com/hellonenermy1/Brick-F7Booster/commit/3100c5de52131ff8db6def44fc0e81321f0e110b) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50493553710) · [Build, API 33 and 35, package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50493553702) · [Temporary artifact](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50493553702/artifacts/17312002660)
+- 2,188 JVM assertions, 500 concurrency rounds, five manifest tests, five probe tests, eleven mocked host scenarios and fourteen Android test executions per API. Phase A history follows below.
+- APK SHA-256 `61fbf76b9b86ddcc4c7af4a9da4d0cca4bf50eba58c523795b7a6d6e0b79ecaa`. The CI certificate differs from A5. Preserve existing data and use a clean test environment.
+
 ## Phase A completed — read-only software foundation
 
 19 December 2026 SGT; final package gate passed at **21:12:58 SGT**. Master §17 Phase A is complete, with §09/§13 frozen fallback enforced. This does not complete B–F, enable mutations, qualify a real F7/Shizuku backend or close every P0 mutation-release finding.
