@@ -64,12 +64,24 @@ def identities():
     require('Signer #1 certificate SHA-256 digest: '+matches[0][4] in signer,'unrecognized signer')
     return matches[0]
 
-def policy(identity,uid,before,times,samples):
+def reading(kind):
+    line=shell('run-as',TARGET,'cat','files/'+kind)
+    require(re.fullmatch(r'[0-9]+(?: [0-9]+){7}',line),'invalid fixture counters')
+    print(kind,line,flush=True)
+    return line
+
+def policy(identity,uid,before,times,samples,readings,idle):
+    uptime=shell('cat','/proc/uptime').split()[0]
+    require(re.fullmatch(r'[0-9]+[.][0-9]+',uptime),'uptime')
+    now=int(float(uptime)*1000)
+
     args=['java','-cp','build/probe-policy','f7.core.FixturePolicy',*identity,uid,
-          str(before[0]),str(before[1]),str(times[0]),str(times[1]),*samples,os.environ['F7_TEST_ONCE']]
+          str(before[0]),str(before[1]),str(times[0]),str(times[1]),*samples,os.environ['F7_TEST_ONCE'],*readings,str(now)]
     remaining=deadline-time.monotonic()
     require(remaining>0,'policy deadline')
     result=subprocess.run(args,check=True,timeout=remaining,capture_output=True,text=True)
+    if idle:
+        return result.stdout.strip()=='IDLE_BLOCKED'
     return result.stdout.strip()==f'FIXTURE_ONLY {uid} {before[0]} {before[1]}'
 
 def main():
@@ -83,25 +95,33 @@ def main():
     require(identity[2]==uid,'installation no longer approved')
     digest = hashlib.sha256(apk.read_bytes()).hexdigest()
     require(hashlib.sha256(adb('exec-out','cat',path)).hexdigest()==digest,'fixture APK mismatch')
-    shell('am','start','-W','--user','0','-n',TARGET+'/com.brick.f7booster.CacheFixtureActivity')
-    top = state(uid)
-    require(re.fullmatch(r'2 +\( *(?:PROCESS_STATE_)?TOP *\)',top) and not cached(top),'foreground refusal')
-    before = process()
-    shell('am','start','-W','--user','0','-n',APP+'/com.brick.f7booster.MainActivity')
-    # Wait for lifecycle transitions outside the bounded observation/attempt window.
-    time.sleep(3)
-    start = time.monotonic()
-    deadline = start + 5
-    samples = []
-    times = []
-    time.sleep(.11)
-    for _ in range(2):
-        require(process()==before,'process changed')
-        samples.append(state(uid))
-        require(cached(samples[-1]),'not cached')
-        times.append(int((time.monotonic()-start)*1000))
-        if len(times)==1: time.sleep(.12)
-    require(policy(identity,uid,before,times,samples),'policy blocked')
+    idle_control=None
+    for kind in ('idle','load'):
+        deadline=None
+        shell('am','start','-W','--user','0','-n',TARGET+'/com.brick.f7booster.CacheFixtureActivity',
+              '--ez','load','true' if kind=='load' else 'false')
+        top=state(uid)
+        require(re.fullmatch(r'2 +\( *(?:PROCESS_STATE_)?TOP *\)',top) and not cached(top),'foreground refusal')
+        before=process()
+        shell('am','start','-W','--user','0','-n',APP+'/com.brick.f7booster.MainActivity')
+        time.sleep(2)
+        start=time.monotonic()
+        deadline=start+5
+        samples,times,readings=[],[],[]
+        for _ in range(2):
+            require(process()==before,'process changed')
+            samples.append(state(uid))
+            require(cached(samples[-1]),'not cached')
+            readings.append(reading(kind))
+            times.append(int((time.monotonic()-start)*1000))
+            if len(times)==1:time.sleep(.34)
+        require(policy(identity,uid,before,times,samples,readings,kind=='idle'),'policy blocked')
+        if kind=='idle':
+            require(process()==before and cached(state(uid)),'idle process changed')
+            idle_control=dict(attempted=False,decision='IDLE_BLOCKED',readings=readings,pid=before[0])
+            # Allow the bounded idle worker to terminate before the second experiment.
+            time.sleep(6)
+    require(idle_control is not None,'missing control')
     require(installation()==(path,uid) and process()==before,'identity changed')
     focus = shell('dumpsys','window','|','grep','mCurrentFocus')
     print('focus',focus,flush=True)
@@ -111,7 +131,8 @@ def main():
     require(cached(final_state),'last cache check')
     require(deadline-time.monotonic()>.6,'insufficient verification time')
     report = dict(policy='InitialCleanup fixture only',sample_ms=times,
-                  simulated=['game','pressure','safety clearance','caller','memory','journal'],
+                  simulated=['game','safety clearance','caller','journal'],
+                  idle=idle_control,readings=readings,
                   signer=identity[4],installed_ms=int(identity[3]),attempted=True,accepted=None,effect='unknown',pid=before[0],
                   start_ticks=before[1],uid=uid,apk_sha256=digest,observations=samples,
                   foreground_refused=True,foreground_state=top,final_state=final_state,benefit='unmeasured')

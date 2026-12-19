@@ -1,5 +1,11 @@
 # Phase B • Initial cleanup on a disposable process
 
+## B7 • 19 December 2026, 22:02 SGT
+
+The CI experiment uses a separate idle control followed by two measured process CPU windows on a two-vCPU emulator. The test package runs a bounded workload only on the x86_64 ranchu emulator and the test activity requires the platform DUMP permission. The lab activity, sampler and command are excluded from the diagnostics APK. The first run must retain the idle process without an attempt. The second requires observed cached UID state, matching PID/start ticks, audio and thermal vetoes clear and platform memory above the critical floor.
+
+Each row contains PID, monotonic start and end in ms, process CPU ms, configured cores, available bytes, audio check and thermal check. Subtract 20 ms for counter resolution. Divide the remaining CPU time by wall time for one-core units and again by configured cores for a lower bound on system utilization. Both lower bounds must meet the master thresholds. No extrapolation to the F7. Game/client roles, comprehensive safety clearance and journal context are test assumptions. Actual shell identity, target installation, process, control window and post-checks are still required. ReleaseGate is unchanged.
+
 ## B6 • 19 December 2026, 21:47 SGT
 
 Choose **Check one app for cleanup blockers** in the diagnostic app. Select a package to review its UID, signer prefix, observation time, explicit protection reasons and unverified signals. This local check does not save an approval, set a game, change a package or grant shell access. Unsupported identities stay blocked in the inventory. A partial inventory is labelled. Stale signals cannot clear a review.
@@ -16,7 +22,7 @@ The disposable probe now requires a decision from the real Java InitialCleanup c
 - Post-checks record elapsed time and inventory counts only. Both must find the original PID and test UID absent while the verified diagnostics UID remains present. A missing, partial or duplicate inventory invalidates the result. Neither causal attribution nor a performance gain follows.
 - Added Android coverage for actual focus loss and regain through a dialog and controller state on two local Android MediaSession objects, one configured with a remote volume provider. No device casting, playback audio, media metadata or notification content is required. Real F7/Shizuku and real multitasking and messaging qualification remain open.
 
-Install only the B6 diagnostics APK on a clean test environment. Do not bypass signing conflicts. See migration instructions below.
+Install only the matching diagnostics APK on a clean test environment. Do not bypass signing conflicts. See migration instructions below.
 
 ## Historical baseline
 

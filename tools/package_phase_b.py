@@ -16,6 +16,7 @@ build_log = (build / 'BUILD_LOG.txt').read_text()
 assert 'PASS: 2188 assertions' in build_log
 assert build_log.count('Ran 5 tests')==2
 assert '13 host control-flow cases passed' in build_log
+assert 'PASS nine counter denials and idle control' in build_log
 assert 'PASS 1 positive and 16 Java bridge denials' in build_log
 assert 'PASS 1 identity control and 5 malformed or inconsistent inputs' in build_log
 assert 'PASS 500 rounds, 4000 competing submissions' in build_log
@@ -39,8 +40,14 @@ for api in (33, 35):
     results[str(api)] = {'installed_apk_sha256': installed_digest}
     probe=json.loads(next(reports.rglob("disposable.json")).read_text())
     assert probe["attempted"] and probe["accepted"] and probe["foreground_refused"] and probe["elapsed_ms"]<5000
-    assert probe["effect"]=="original process absent twice" and probe["apk_sha256"]==hashlib.sha256((build/"PhaseB6-AndroidTest.apk").read_bytes()).hexdigest()
-    assert probe["policy"]=="InitialCleanup fixture only" and "pressure" in probe["simulated"]
+    assert probe["effect"]=="original process absent twice" and probe["apk_sha256"]==hashlib.sha256((build/"PhaseB7-AndroidTest.apk").read_bytes()).hexdigest()
+    assert probe["policy"]=="InitialCleanup fixture only" and "pressure" not in probe["simulated"]
+    assert not probe['idle']['attempted'] and probe['idle']['decision']=='IDLE_BLOCKED'
+    assert len(probe['readings'])==len(probe['idle']['readings'])==2
+    for line in probe['readings']:
+        pid,start,end,cpu,cores,free,quiet,safe=map(int,line.split())
+        assert pid==probe['pid'] and cores==2 and quiet==safe==1 and free>=858993460
+        assert 250<=end-start<=750 and (cpu-20)*100/(cores*(end-start))>=75
     assert probe["sample_ms"][1]-probe["sample_ms"][0]>=100 and probe["sample_ms"][0]>=100
     assert len(probe["post"])==2 and probe["post"][0]["at_ms"]<probe["post"][1]["at_ms"]<=probe["elapsed_ms"]
     assert all(x["rows"]>=10 and x["original_absent"] and x["uid_absent"] for x in probe["post"])
@@ -69,7 +76,7 @@ shutil.copytree(collected, output / 'ci-reports', dirs_exist_ok=True)
 (output / 'VERIFIED_RESULTS.json').write_text(json.dumps({
     'source_commit': expected,
     'workflow_run': os.environ['GITHUB_RUN_ID'],
-    'scope': 'Phase B6 hybrid policy test with synthetic pressure and actual emulator process checks; no real F7/Shizuku qualification or enabled mutations',
+    'scope': 'Phase B7 controlled emulator pressure and actual emulator process checks; no real F7/Shizuku qualification or enabled mutations',
     'jvm_assertions': 2188,
     'manifest_test_methods': 5,
     'probe_test_methods': 5,
@@ -84,7 +91,7 @@ for file in sorted(output.rglob('*')):
     if file.is_file() and file.name != 'PACKAGE_SHA256SUMS':
         hashes.append(hashlib.sha256(file.read_bytes()).hexdigest() + '  ' + str(file.relative_to(output)))
 (output / 'PACKAGE_SHA256SUMS').write_text('\n'.join(hashes) + '\n')
-bundle = root / 'Brick-F7Booster-PhaseB6-Verified-Package.zip'
+bundle = root / 'Brick-F7Booster-PhaseB7-Verified-Package.zip'
 with zipfile.ZipFile(bundle, 'w', zipfile.ZIP_DEFLATED) as archive:
     for file in sorted(output.rglob('*')):
         if file.is_file():

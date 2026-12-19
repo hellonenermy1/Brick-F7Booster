@@ -25,6 +25,7 @@ public final class InitialCleanup {
     private final Session.Token token;
     private final Identity client;
     private final long start;
+    private final int processors;
     private long last;
     private final Set<Identity> approved = new HashSet<>();
     private final Set<Identity> used = new HashSet<>();
@@ -33,6 +34,13 @@ public final class InitialCleanup {
 
     public InitialCleanup(Identity owner, Identity game, Collection<Protection.Approval> approvals,
                           Set<Identity> exclusions, long now) {
+        this(owner,game,approvals,exclusions,now,1);
+    }
+    /** Process CPU is in one-core units and can exceed 100 for multiple threads. */
+    public InitialCleanup(Identity owner, Identity game, Collection<Protection.Approval> approvals,
+                          Set<Identity> exclusions, long now, int processors) {
+        if(processors<1 || processors>64)throw new IllegalArgumentException("CPU count");
+        this.processors=processors;
         client=Objects.requireNonNull(owner);
         if (game==null || game.uid()==owner.uid() || approvals.size()>128) throw new IllegalArgumentException();
         start=last=now;
@@ -65,7 +73,7 @@ public final class InitialCleanup {
                 || !app.valid(now,1000,Metrics.Unit.PERCENT_ONE_CORE,id)
                 || !system.valid(now,1000,Metrics.Unit.PERCENT_ALL_CORES,null)
                 || app.start()!=system.start() || app.end()!=system.end()
-                || app.value()<8 || app.value()>100 || system.value()<75
+                || app.value()<8 || app.value()>100.0*processors || system.value()<75
                 || f.safety().observedAt()<app.end() || f.presence().observedAt()<app.end()) return false;
         return session.observe(token,f.presence(),now) && session.state()==Session.State.ACTIVE
             && session.preview(token,f.safety(),now,1000)==Protection.Verdict.PREVIEW_ONLY;
