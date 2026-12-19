@@ -2,6 +2,7 @@
 No package argument, no retries of the operation, no product dependency.
 """
 import hashlib
+import window_check
 import json
 import os
 from pathlib import Path
@@ -70,13 +71,13 @@ def reading(kind):
     print(kind,line,flush=True)
     return line
 
-def policy(identity,uid,before,times,samples,readings,idle):
+def policy(identity,uid,before,times,samples,readings,pressure,idle):
     uptime=shell('cat','/proc/uptime').split()[0]
     require(re.fullmatch(r'[0-9]+[.][0-9]+',uptime),'uptime')
     now=int(float(uptime)*1000)
 
     args=['java','-cp','build/probe-policy','f7.core.FixturePolicy',*identity,uid,
-          str(before[0]),str(before[1]),str(times[0]),str(times[1]),*samples,os.environ['F7_TEST_ONCE'],*readings,str(now)]
+          str(before[0]),str(before[1]),str(times[0]),str(times[1]),*samples,os.environ['F7_TEST_ONCE'],*readings,str(now),*pressure]
     remaining=deadline-time.monotonic()
     require(remaining>0,'policy deadline')
     result=subprocess.run(args,check=True,timeout=remaining,capture_output=True,text=True)
@@ -95,6 +96,15 @@ def main():
     require(identity[2]==uid,'installation no longer approved')
     digest = hashlib.sha256(apk.read_bytes()).hexdigest()
     require(hashlib.sha256(adb('exec-out','cat',path)).hexdigest()==digest,'fixture APK mismatch')
+    try:
+        experiment(identity,uid,path,digest)
+    finally:
+        deadline=None
+        shell('am','start','-W','--user','0','-n',APP+'/com.brick.f7booster.MainActivity')
+        window_check.controls(shell,APP,TARGET,REPORT.parent/'window-controls.json')
+
+def experiment(identity,uid,path,digest):
+    global deadline
     idle_control=None
     for kind in ('idle','load'):
         deadline=None
@@ -107,32 +117,35 @@ def main():
         time.sleep(2)
         start=time.monotonic()
         deadline=start+5
-        samples,times,readings=[],[],[]
+        samples,times,readings,pressure=[],[],[],[]
         for _ in range(2):
             require(process()==before,'process changed')
             samples.append(state(uid))
             require(cached(samples[-1]),'not cached')
             readings.append(reading(kind))
+            psi=shell('cat','/proc/pressure/cpu')
+            require(len(psi)<=1024,'PSI overflow')
+            print('cpu PSI',psi.splitlines()[0],flush=True)
+            pressure.append(psi)
             times.append(int((time.monotonic()-start)*1000))
             if len(times)==1:time.sleep(.34)
-        require(policy(identity,uid,before,times,samples,readings,kind=='idle'),'policy blocked')
+        require(policy(identity,uid,before,times,samples,readings,pressure,kind=='idle'),'policy blocked')
         if kind=='idle':
             require(process()==before and cached(state(uid)),'idle process changed')
-            idle_control=dict(attempted=False,decision='IDLE_BLOCKED',readings=readings,pid=before[0])
+            idle_control=dict(attempted=False,decision='IDLE_BLOCKED',readings=readings,pressure=pressure,pid=before[0])
             # Allow the bounded idle worker to terminate before the second experiment.
             time.sleep(6)
     require(idle_control is not None,'missing control')
     require(installation()==(path,uid) and process()==before,'identity changed')
-    focus = shell('dumpsys','window','|','grep','mCurrentFocus')
-    print('focus',focus,flush=True)
-    require(focus.count('mCurrentFocus')==1 and APP+'/com.brick.f7booster.MainActivity' in focus,'focus changed')
+    windows=window_check.observe(shell,APP)
+    require(windows['exclusive_control'],'ambiguous focus or activity tasks')
     require(process()==before,'process changed after policy')
     final_state=state(uid)
     require(cached(final_state),'last cache check')
     require(deadline-time.monotonic()>.6,'insufficient verification time')
-    report = dict(policy='InitialCleanup fixture only',sample_ms=times,
+    report = dict(windows=windows,policy='InitialCleanup fixture only',sample_ms=times,
                   simulated=['game','safety clearance','caller','journal'],
-                  idle=idle_control,readings=readings,
+                  idle=idle_control,readings=readings,pressure=pressure,
                   signer=identity[4],installed_ms=int(identity[3]),attempted=True,accepted=None,effect='unknown',pid=before[0],
                   start_ticks=before[1],uid=uid,apk_sha256=digest,observations=samples,
                   foreground_refused=True,foreground_state=top,final_state=final_state,benefit='unmeasured')

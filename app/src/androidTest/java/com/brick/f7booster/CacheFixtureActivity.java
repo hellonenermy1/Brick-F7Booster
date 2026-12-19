@@ -51,7 +51,7 @@ public final class CacheFixtureActivity extends Activity {
         long end=SystemClock.elapsedRealtime()+7000;
         try{
             if(!safe(current,end))return;
-            if(load)for(int i=0;i<2;i++)new Thread(()->work(current,end),"bounded-fixture-"+i).start();
+            if(load)for(int i=0;i<3;i++)new Thread(()->work(current,end),"bounded-fixture-"+i).start();
             var audio=getSystemService(AudioManager.class);
             long cores=Os.sysconf(OsConstants._SC_NPROCESSORS_CONF);
             long last=SystemClock.elapsedRealtime(),cpu=Process.getElapsedCpuTime();

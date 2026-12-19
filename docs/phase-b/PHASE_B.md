@@ -1,5 +1,20 @@
 # Phase B • Initial cleanup on a disposable process
 
+## B8 • Window and media acceptance, 19 December 2026, 22:04 SGT
+
+Run 50496346134 correctly refused both attempts. The B7 process-only lower bound could not establish 75% system utilization. B8 instead requires the master §08 CPU PSI some avg10 threshold of 5% at each observation, together with two non-overlapping process windows of at least 8% of one core. The two rolling PSI readings can overlap and are not counted as independent CPU windows. Low target CPU still blocks the idle control even under other contention. No fallback to generated measurements.
+
+The lab request needs matching window focus and resumed activity evidence plus exactly one visible fullscreen task. It fails on missing, conflicting or multiple windows. On the disposable emulator the harness opens the notification shade, collapses it and launches a dedicated PiP activity. The same decision must change from clear to veto, clear, then veto even if the diagnostics control keeps focus. Only task modes and Boolean results are retained. No notification content is captured. The CI activity parser is specific to these images. It is not a HyperOS authority.
+
+The app offers a visible, manual 60-second window check. Open it, start the check and open then close the notification shade. Look for focus-loss signals. Repeat with split screen where supported. The check ends when the activity stops, on timeout or on the next tap. Only counts for the current activity are kept in memory. They cannot establish another application's exclusive visibility. Zero counts are inconclusive. No boot, background service, overlay or permissions were added.
+
+### Acceptance boundary
+
+- Section 17 B is a disposable-app test milestone. Require the idle refusal, approved single attempt, actual cached process disappearance twice, foreground refusal, window checks, media veto coverage and reproducible artifacts on both APIs before accepting this test scope.
+- Sections 01, 06, 13 and 17 F keep real-app operations disabled. Synthetic role, caller, journal and complete-clearance inputs in the lab cannot establish a real Shizuku session. The fixture has no messaging, navigation, uploads or user accounts. Remote-volume test sessions do not prove actual Spotify cast reliability.
+- No live production writes are compiled into the app. Use only the diagnostics APK on a clean test environment. Its debug signer may differ from installed builds. Preserve old data, verify restoration and never bypass a certificate conflict. The test APK is emulator-only.
+- Full validation requires physical F7 tests with real Shizuku, confirmed app identities, calls, essential communications, Hush, AdGuard, transfer activity, overlays, split screen, PiP, lock and audio routes. Keep issue #2 open and preserve all exclusions. Performance conclusions require matched Phase D/F data.
+
 ## B7 • 19 December 2026, 22:02 SGT
 
 The CI experiment uses a separate idle control followed by two measured process CPU windows on a two-vCPU emulator. The test package runs a bounded workload only on the x86_64 ranchu emulator and the test activity requires the platform DUMP permission. The lab activity, sampler and command are excluded from the diagnostics APK. The first run must retain the idle process without an attempt. The second requires observed cached UID state, matching PID/start ticks, audio and thermal vetoes clear and platform memory above the critical floor.

@@ -1,4 +1,6 @@
 <resources>
+    <string name="window_check">Start or stop 60-second window check</string>
+    <string name="window_explain">Start the check, then open the notification shade or split screen. Counts stay in memory and stop when you leave.</string>
     <string name="review_candidate">Check one app for cleanup blockers</string>
     <string name="invalidated">Device or app state changed. Refresh your snapshot.</string>
     <string name="no_candidates">No supported installations found. No action taken.</string>

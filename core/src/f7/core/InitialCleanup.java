@@ -60,6 +60,12 @@ public final class InitialCleanup {
     public synchronized void cancel(){closed=true;first.clear();}
     public synchronized int slotsUsed(){return used.size();}
 
+    private static boolean pressure(Metrics.Sample s,long now){
+        // PSI is a rolling contention signal, not a utilization percentage.
+        if(s.valid(now,1000,Metrics.Unit.PERCENT_ALL_CORES,null))return s.value()>=75;
+        return s.valid(now,1000,Metrics.Unit.PERCENT_STALL_TIME,null)
+            && s.source().equals("cpu PSI some avg10") && s.value()>=5;
+    }
     private boolean qualifies(Frame f,long now) {
         if (f==null || f.process()==null || f.safety()==null || f.presence()==null
                 || !f.cachedOnly() || !f.journalClear() || !f.permissionsValid()
@@ -71,9 +77,9 @@ public final class InitialCleanup {
         if (!id.equals(f.safety().identity()) || !approved.contains(id) || used.contains(id)
                 || app==null || system==null || app.start()<start || app.end()-app.start()<100
                 || !app.valid(now,1000,Metrics.Unit.PERCENT_ONE_CORE,id)
-                || !system.valid(now,1000,Metrics.Unit.PERCENT_ALL_CORES,null)
+                || !pressure(system,now)
                 || app.start()!=system.start() || app.end()!=system.end()
-                || app.value()<8 || app.value()>100.0*processors || system.value()<75
+                || app.value()<8 || app.value()>100.0*processors
                 || f.safety().observedAt()<app.end() || f.presence().observedAt()<app.end()) return false;
         return session.observe(token,f.presence(),now) && session.state()==Session.State.ACTIVE
             && session.preview(token,f.safety(),now,1000)==Protection.Verdict.PREVIEW_ONLY;

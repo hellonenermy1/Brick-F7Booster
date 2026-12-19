@@ -15,6 +15,20 @@ import java.util.concurrent.atomic.AtomicLong;
 
 /** User-triggered, offline diagnostics; no FGS, boot receiver, overlay or polling. */
 public final class MainActivity extends Activity {
+    private final WindowReview windows=new WindowReview();
+    private TextView windowStatus;
+    private final Runnable stopReview=()->endReview();
+    private void endReview(){
+        windows.end(SystemClock.elapsedRealtime());
+        windowStatus.removeCallbacks(stopReview);
+        windowStatus.setText(windows.summary());
+    }
+    private void beginReview(){
+        windowStatus.removeCallbacks(stopReview);
+        windows.begin(SystemClock.elapsedRealtime(),isInMultiWindowMode(),isInPictureInPictureMode());
+        windowStatus.setText(windows.summary());
+        windowStatus.postDelayed(stopReview,60000);
+    }
     private TextView report;
     private ScrollView scroll;
     private AlertDialog appPicker;
@@ -72,6 +86,11 @@ public final class MainActivity extends Activity {
         var title=new TextView(this);title.setText(R.string.title);title.setTextSize(24);column.addView(title);
         var scope=new TextView(this);scope.setText(R.string.scope);column.addView(scope);
         recoveryStatus=new TextView(this);recoveryStatus.setText(R.string.recovery_checking);
+        windowStatus=new TextView(this);
+        windowStatus.setText(R.string.window_explain);
+        windowStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        column.addView(windowStatus);
+        button(column,R.string.window_check,()->{if(windows.active())endReview();else beginReview();});
         button(column,R.string.cleanup_check,()->{var window=InterruptionGuard.window(this);runtimeTask(r->InterruptionGuard.report(this,window));});
         button(column,R.string.review_candidate,()->pick(R.string.review_candidate));
         button(column,R.string.choose_game,()->pick(R.string.choose_game));
@@ -199,10 +218,10 @@ public final class MainActivity extends Activity {
         // Removing the service closes its lane; no Binder wait on the UI thread.
     }
     private void unbind(){ServiceConnection old=connection;connection=null;if(bound&&old!=null){bound=false;try{Shizuku.unbindUserService(serviceArgs,old,true);}catch(RuntimeException ignored){/* binder may be dead */}}remote=null;}
-    @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(!focus)interruptSession();}
-    @Override public void onMultiWindowModeChanged(boolean active,android.content.res.Configuration config){super.onMultiWindowModeChanged(active,config);if(active)interruptSession();}
-    @Override public void onPictureInPictureModeChanged(boolean active,android.content.res.Configuration config){super.onPictureInPictureModeChanged(active,config);if(active)interruptSession();}
-    private void interruptSession(){SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Window interrupted");}
-    @Override protected void onStop(){started=false;dismissPicker();SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null){r.observer(null);r.visible(false);}if(receivers){unregisterReceiver(changes);receivers=false;}cancelWork();unbind();try{power.removeThermalStatusListener(thermalListener);}catch(RuntimeException ignored){/* unavailable */}thermalKnown=false;super.onStop();}
+    @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(!focus){windows.focusLost(SystemClock.elapsedRealtime());interruptSession();}}
+    @Override public void onMultiWindowModeChanged(boolean active,android.content.res.Configuration config){super.onMultiWindowModeChanged(active,config);if(active){windows.multiWindow(SystemClock.elapsedRealtime());interruptSession();}}
+    @Override public void onPictureInPictureModeChanged(boolean active,android.content.res.Configuration config){super.onPictureInPictureModeChanged(active,config);if(active){windows.picture(SystemClock.elapsedRealtime());interruptSession();}}
+    private void interruptSession(){if(windows.active())windowStatus.setText(windows.summary());SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Window interrupted");}
+    @Override protected void onStop(){started=false;if(windows.active())endReview();dismissPicker();SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null){r.observer(null);r.visible(false);}if(receivers){unregisterReceiver(changes);receivers=false;}cancelWork();unbind();try{power.removeThermalStatusListener(thermalListener);}catch(RuntimeException ignored){/* unavailable */}thermalKnown=false;super.onStop();}
     @Override protected void onDestroy(){Shizuku.removeBinderDeadListener(dead);Shizuku.removeRequestPermissionResultListener(permission);worker.shutdownNow();super.onDestroy();}
 }

@@ -17,6 +17,7 @@ public final class FixturePolicy {
     private final ProcessKey process;
     private final long first,second,origin;
     private final Reading left,right;
+    private final PsiParser.Row psiLeft,psiRight;
     private record Reading(long start,long end,long cpu,int cores,long available){
         static Reading parse(String raw,int pid) {
             String[] f=raw.split(" ",-1);
@@ -36,13 +37,16 @@ public final class FixturePolicy {
     private final boolean cachedFirst,cachedSecond;
 
     private FixturePolicy(String[] a){
-        if(a.length!=16)throw new IllegalArgumentException();
+        if(a.length!=18)throw new IllegalArgumentException();
         owner=new Identity(APP,0,Integer.parseInt(a[0]),Long.parseLong(a[1]),a[4]);
         target=new Identity(APP+".test",0,Integer.parseInt(a[2]),Long.parseLong(a[3]),a[4]);
         if(target.uid()!=Integer.parseInt(a[5]))throw new IllegalArgumentException("UID mismatch");
         process=new ProcessKey(target,Integer.parseInt(a[6]),Long.parseLong(a[7]));
         left=Reading.parse(a[13],process.pid());
         right=Reading.parse(a[14],process.pid());
+        psiLeft=PsiParser.parse(a[16]).orElseThrow().some();
+        psiRight=PsiParser.parse(a[17]).orElseThrow().some();
+        if(psiRight.totalMicros()<psiLeft.totalMicros())throw new IllegalArgumentException("PSI reversed");
         origin=left.start();
         first=left.end()-origin;
         second=right.end()-origin;
@@ -62,10 +66,11 @@ public final class FixturePolicy {
     }
     private Frame vector(long start,long end,boolean cached,Media media,Window window,double cpu){
         Reading r=end==first?left:right;
+        var psi=end==first?psiLeft:psiRight;
         return new Frame(new Session.Presence(standIn,end,true,true,true,true,true,Session.Thermal.NORMAL),
             window,media,cached,true,true,new Protection.Evidence(target,Set.of(),true,end),process,
             new Metrics.Sample("elapsed process CPU lower bound",end,start,end,Metrics.Unit.PERCENT_ONE_CORE,cpu,true,target),
-            new Metrics.Sample("system busy lower bound from fixture",end,start,end,Metrics.Unit.PERCENT_ALL_CORES,r.oneCore()/r.cores(),true,null),
+            new Metrics.Sample("cpu PSI some avg10",end,start,end,Metrics.Unit.PERCENT_STALL_TIME,psi.avg10(),true,null),
             r.available());
     }
     private boolean exercise(boolean consent,Media media,Window window,double cpu){
