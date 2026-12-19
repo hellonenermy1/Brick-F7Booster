@@ -1,0 +1,77 @@
+"""Assemble only after source, APK and both emulator result sets are verified."""
+import hashlib
+import json
+import os
+import pathlib
+import re
+import shutil
+import zipfile
+
+root = pathlib.Path(__file__).resolve().parents[1]
+collected = root / 'collected'
+build = collected / 'phase-a-diagnostics-and-reports' / 'dist'
+expected = os.environ['GITHUB_SHA']
+assert (build / 'SOURCE_COMMIT.txt').read_text().strip() == expected
+build_log = (build / 'BUILD_LOG.txt').read_text()
+assert 'PASS: 1948 assertions' in build_log
+assert 'Ran 5 tests' in build_log
+assert '64 source paragraphs retained and explicitly scoped' in build_log
+for line in (build / 'SHA256SUMS').read_text().splitlines():
+    digest, name = line.split(maxsplit=1)
+    assert hashlib.sha256((build / pathlib.Path(name).name).read_bytes()).hexdigest() == digest
+with zipfile.ZipFile(build / 'PhaseA-Exact-Source.zip') as source:
+    assert source.testzip() is None
+    for name in source.namelist():
+        assert not name.startswith('/') and '..' not in pathlib.PurePosixPath(name).parts
+        if not name.endswith('/'):
+            assert (root / name).read_bytes() == source.read(name), name
+results = {}
+for api in (33, 35):
+    reports = collected / f'phase-a-android-smoke-reports-api-{api}'
+    results[str(api)] = {}
+    for name, count in [('diagnostics', 9), ('before-process-death', 1), ('after-process-death', 1)]:
+        matches = list(reports.rglob(name + '.txt'))
+        assert len(matches) == 1, (api, name, matches)
+        text = matches[0].read_text()
+        assert 'FAILURES!!!' not in text and 'INSTRUMENTATION_FAILED' not in text
+        assert re.search(r'OK \(' + str(count) + r' tests?\)', text), (api, name)
+        assert 'INSTRUMENTATION_CODE: -1' in text
+        results[str(api)][name] = {'executed_tests': count, 'sha256': hashlib.sha256(matches[0].read_bytes()).hexdigest()}
+output = root / 'final-package'
+output.mkdir(exist_ok=True)
+for file in build.iterdir():
+    if file.is_file():
+        shutil.copy2(file, output / file.name)
+flat_hashes=[]
+for line in (build / 'SHA256SUMS').read_text().splitlines():
+    digest,name=line.split(maxsplit=1); flat_hashes.append(digest+'  '+pathlib.Path(name).name)
+(output / 'SHA256SUMS').write_text('\n'.join(flat_hashes)+'\n')
+for name in ['2026-12-19-a5.md', 'PHASE_A_ACCEPTANCE.md', 'INSTALLATION_AND_RECOVERY.md', 'CHANGELOG_A5.md']:
+    shutil.copy2(root / 'docs/phase-a' / name, output / name)
+shutil.copytree(collected, output / 'ci-reports', dirs_exist_ok=True)
+(output / 'VERIFIED_RESULTS.json').write_text(json.dumps({
+    'source_commit': expected,
+    'workflow_run': os.environ['GITHUB_RUN_ID'],
+    'scope': 'Phase A read-only software; no real F7/Shizuku qualification or enabled mutations',
+    'jvm_assertions': 1948,
+    'manifest_test_methods': 5,
+    'master_sections': 19,
+    'master_findings': 24,
+    'master_source_paragraphs': 64,
+    'android_instrumentation': results,
+    'same_source_not_same_debug_signer': True,
+}, indent=2) + '\n')
+hashes = []
+for file in sorted(output.rglob('*')):
+    if file.is_file() and file.name != 'PACKAGE_SHA256SUMS':
+        hashes.append(hashlib.sha256(file.read_bytes()).hexdigest() + '  ' + str(file.relative_to(output)))
+(output / 'PACKAGE_SHA256SUMS').write_text('\n'.join(hashes) + '\n')
+bundle = root / 'Brick-F7Booster-PhaseA5-Verified-Package.zip'
+with zipfile.ZipFile(bundle, 'w', zipfile.ZIP_DEFLATED) as archive:
+    for file in sorted(output.rglob('*')):
+        if file.is_file():
+            archive.write(file, file.relative_to(output))
+with zipfile.ZipFile(bundle) as archive:
+    assert archive.testzip() is None
+print('PASS: exact source/APK hashes, 9+1+1 executed tests on each API 33/35 and complete final ZIP')
+print('SHA256', hashlib.sha256(bundle.read_bytes()).hexdigest())
