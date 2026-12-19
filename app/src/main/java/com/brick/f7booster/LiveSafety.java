@@ -49,9 +49,19 @@ public final class LiveSafety {
         try{
             var sessions=context.getSystemService(MediaSessionManager.class).getActiveSessions(null);
             // Package only: no titles, notification text, accounts or music metadata are read.
-            if(sessions.stream().anyMatch(c->identity.pkg().equals(c.getPackageName())))safety.record(Protection.Risk.MEDIA,SafetySnapshot.State.PROTECTED,"Active media session; idle/remote not assumed",now);
-        }catch(SecurityException denied){safety.record(Protection.Risk.MEDIA,SafetySnapshot.State.UNKNOWN,"Media visibility denied; protected fallback",now);}
-        if(context.getSystemService(AudioManager.class).isMusicActive())safety.record(Protection.Risk.MEDIA,SafetySnapshot.State.UNKNOWN,"System audio active; package attribution unknown",now);
+            for(var controller:sessions)if(identity.pkg().equals(controller.getPackageName())){
+                var info=controller.getPlaybackInfo();
+                var state=InterruptionGuard.playback(info==null?-1:info.getPlaybackType(),controller.getPlaybackState());
+                safety.record(Protection.Risk.MEDIA,SafetySnapshot.State.PROTECTED,"Media session "+state+" (idle not proven)",now);
+            }
+        }catch(RuntimeException denied){safety.record(Protection.Risk.MEDIA,SafetySnapshot.State.UNKNOWN,"Media visibility denied; protected fallback",now);}
+        try{
+            var audio=context.getSystemService(AudioManager.class);
+            if(audio.isMusicActive())safety.record(Protection.Risk.MEDIA,SafetySnapshot.State.PROTECTED,"System audio active, attribution uncertain",now);
+            if(audio.getMode()!=AudioManager.MODE_NORMAL)safety.record(Protection.Risk.CALL,SafetySnapshot.State.PROTECTED,"Call or non-normal audio mode",now);
+        }catch(RuntimeException unavailable){/* unknown remains a veto */}
+        if(app.category==ApplicationInfo.CATEGORY_AUDIO||app.category==ApplicationInfo.CATEGORY_VIDEO)
+            safety.record(Protection.Risk.MEDIA,SafetySnapshot.State.PROTECTED,"Media category, idle not verified",now);
         var running=context.getSystemService(ActivityManager.class).getRunningAppProcesses();
         if(running!=null)for(var process:running)if(process.uid==identity.uid()&&process.importance<=ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE)safety.record(Protection.Risk.VISIBLE,SafetySnapshot.State.PROTECTED,"Possibly visible UID",now);
         // Vendor/privileged roles, calls/navigation/transfers/dependencies are not proven clear

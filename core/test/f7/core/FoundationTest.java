@@ -58,6 +58,7 @@ public final class FoundationTest {
         count+=JournalTest.run();
         count+=IntegrationTest.run();
         count+=CompletionTest.run();
+        count+=InitialCleanupTest.run();
         System.out.println("PASS: "+count+" assertions");
     }
 }

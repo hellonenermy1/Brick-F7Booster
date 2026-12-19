@@ -1,6 +1,13 @@
 <resources>
+    <string name="window_check">Start or stop 60-second window check</string>
+    <string name="window_explain">Start the check, then open the notification shade or split screen. Counts stay in memory and stop when you leave.</string>
+    <string name="review_candidate">Check one app for cleanup blockers</string>
+    <string name="invalidated">Device or app state changed. Refresh your snapshot.</string>
+    <string name="no_candidates">No supported installations found. No action taken.</string>
+    <string name="partial_list">%1$s · Partial list, scan limit reached</string>
+    <string name="cleanup_check">Why is initial cleanup blocked?</string>
     <string name="app_name">Brick F7 Diagnostics</string>
-    <string name="title">Brick F7 · Phase A diagnostics</string>
+    <string name="title">Brick F7 · Phase B diagnostics</string>
     <string name="scope">Read-only build. Cleanup and restrictions are disabled. This separate diagnostics app does not inspect an older booster app’s recovery journal.</string>
     <string name="inspect">Refresh local diagnostics</string>
     <string name="connect">Inspect with Shizuku</string>
@@ -32,5 +39,5 @@
     <string name="confirm_session">Game: %1$s
 Profile: Diagnostics
 Approved write targets: none
-Cleanup, restriction and restoration writes are disabled. Independent exclusive-foreground evidence is unqualified, so the session pauses when that evidence is unknown. This visible-only Phase A session ends when you leave the diagnostics app. No game is launched automatically.</string>
+Cleanup, restriction and restoration writes are disabled. Independent exclusive-foreground evidence is unqualified, so the session pauses when that evidence is unknown. This visible-only Phase B session ends when you leave the diagnostics app. No game is launched automatically.</string>
 </resources>

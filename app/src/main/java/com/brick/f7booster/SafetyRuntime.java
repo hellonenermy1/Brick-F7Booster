@@ -49,7 +49,11 @@ public final class SafetyRuntime {
         return Set.copyOf(result);
     }
     public synchronized void protect(String pkg)throws Exception {
-        Identity identity=AndroidIdentity.resolve(context,pkg);var updated=new HashSet<>(permanent);updated.add(identity);
+        protect(AndroidIdentity.resolve(context,pkg));
+    }
+    synchronized void protect(Identity identity)throws Exception {
+        CleanupReview.requireSame(context,identity);
+        var updated=new HashSet<>(permanent);updated.add(identity);
         if(updated.size()>512)throw new IOException("Protected identity capacity");
         var encoded=new HashSet<String>();for(var id:updated)encoded.add(id.pkg()+"|"+id.user()+"|"+id.uid()+"|"+id.installed()+"|"+id.cert());
         if(!checkpoints.edit().putStringSet("protected-identities",encoded).commit())throw new IOException("Protection persistence failed");
@@ -66,7 +70,7 @@ public final class SafetyRuntime {
         if(!AndroidIdentity.primaryProfile(context)||!visible||interrupted||preview==null||now<preview.at()||now-preview.at()>30000||!preview.game().equals(AndroidIdentity.resolve(context,preview.game().pkg())))throw new SecurityException("Stale game preview or pending recovery");
         if(coordinator.recovery().status()!=RecoveryStartup.Status.EMPTY)throw new IOException("Recovery blocks session");
         if(coordinator.state()!=Session.State.IDLE)throw new IllegalStateException("End the active session first");
-        protect(preview.game().pkg());
+        protect(preview.game());
         Session.Token next=coordinator.begin(now).orElseThrow(()->new IllegalStateException("Session already active"));
         if(!coordinator.arm(next,preview.game(),List.of(),permanent,now)){coordinator.disconnect(now);throw new IOException("Session preflight rejected");}
         if(!checkpoints.edit().putBoolean("active-read-only",true).commit()){coordinator.disconnect(now);throw new IOException("Cannot persist interrupted-session marker");}

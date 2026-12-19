@@ -8,3 +8,9 @@ tasks.register('safetyTest', JavaExec) {
     mainClass = 'f7.core.FoundationTest'
 }
 check.dependsOn safetyTest
+tasks.register('cleanupRaceTest', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'f7.core.ConcurrentCheck'
+}
+check.dependsOn cleanupRaceTest
