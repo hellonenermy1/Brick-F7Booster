@@ -43,3 +43,13 @@ Only the field report JSON and measurements should be shared privately for follo
 | Android test APK | `8620389915424851cb660bd179207f715d98eebd26412b7ad6879a1a557b85c5` |
 | Debug signing certificate | `65dff50e044d3ebbeb20a8211eae458142d0bee13c72f05b1a665e72e7ba9b71` |
 | Runtime inventory | `000487b29e592a4df8621a5db0d813d7116dcaf53d0f86cdd2192e48e89a9ce1` |
+
+## Field follow-up
+
+20 December 2026, 19:43 SGT. Reviewed the relevant fields from the first privately supplied F1 snapshot with the offline reviewer and compared build and certificate hashes against the verified artifact. Both digest strings match. This is self-reported evidence, not independent attestation. No raw report or private identifiers are included. The release decision stays BLOCKED.
+
+1. On Home, tap **Refresh local diagnostics**. The Primary user line here tests the process user number alone. The separate PRIMARY_USER capability also requires an accessible UserManager, an unmanaged profile and exactly one visible profile. A failure or exception in this combined check cannot identify a specific cause. Do not remove profiles or disable system safeguards.
+2. On Home, tap **Inspect with Shizuku**. Wait for the diagnostic text at the bottom. A reachable manager and accepted UID are separate from a completed UserService read. Capture the displayed result or error before navigating away. Run phone check cancels outstanding work. Leaving the app, invalidation or elapsed time can discard the observation.
+3. Only after a result appears, run the check within 60 seconds. Look for the Shizuku read status in the preview. If still unverified, retain the displayed diagnostic text privately for troubleshooting. No game or stress test is necessary for this step.
+
+The first sample also warrants a repeat process memory measurement. Single debug-process PSS cannot certify the combined steady overhead target. Manual observations and controlled gameplay evidence remain outstanding under issue 2. No source or APK changes in this follow-up.
