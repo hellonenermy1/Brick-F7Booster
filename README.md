@@ -1,6 +1,14 @@
 # F7 Game Booster V1
 
-## Phase F2 · Built-in Wireless debugging
+## Phase F3 · Quick Pair
+
+20 December 2026, 21:38 SGT. Private read-only test build. **Release blocked.** In Brick F7 Quick Pair use **Pair by notification**, leave the Android pairing dialog open and reply with the six digits. Tap the success notification for a connection check. [Phone steps](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md) · [Audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F3_VERIFICATION.md) · [Draft #7](https://github.com/hellonenermy1/Brick-F7Booster/pull/7)
+
+- [Tested source e37f046797](https://github.com/hellonenermy1/Brick-F7Booster/commit/e37f04679767fb77b94317f1bd02167aa31e6536) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50631672740) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50631672744) · [Temporary package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50631672744/artifacts/17368900595)
+- Brick-F7Booster-PhaseF-QuickPair.apk · 2,804,075 bytes · SHA-256 `3f763a226dd979b889735abcbf4b0f35e1a55a498f65b558f9c0e0a8a761d008`
+- Android 13 and 15 emulator controls passed. End-to-end discovery and pairing with the real POCO F7 remain unverified. Keep manual ports available.
+
+## Historical Phase F2 · Built-in Wireless debugging
 
 20 December 2026, 20:10 SGT. Private, read-only test build. **Release blocked.** Use Brick F7 Wireless on the main space. Shizuku is no longer required. Leave Second Space and Dual Apps intact. [Phone steps](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md) · [Audit and limitations](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F2_VERIFICATION.md) · [Draft #7](https://github.com/hellonenermy1/Brick-F7Booster/pull/7)
 
