@@ -11,7 +11,7 @@ run_test() {
   local selection="$1"
   local expected="$2"
   local name="$3"
-  adb shell am instrument -w -r -e class "$selection" com.brick.f7booster.diagnostics.test/androidx.test.runner.AndroidJUnitRunner | tee "app/build/outputs/androidTest-results/direct/$name.txt"
+  adb shell am instrument -w -r -e class "$selection" com.brick.f7booster.field.test/androidx.test.runner.AndroidJUnitRunner | tee "app/build/outputs/androidTest-results/direct/$name.txt"
   python3 - "$expected" "$name" <<'PYTEST'
 from pathlib import Path
 import re,sys
@@ -32,13 +32,15 @@ sleep 1
 run_test com.brick.f7booster.BoundaryTest 4 boundary
 run_test com.brick.f7booster.AdaptiveDeviceTest 3 adaptive
 run_test com.brick.f7booster.LibraryDeviceTest 4 library
+run_test com.brick.f7booster.FieldDeviceTest 4 field
+adb exec-out run-as com.brick.f7booster.field cat files/field-control.json > app/build/outputs/androidTest-results/direct/field-control.json
 run_test com.brick.f7booster.CleanupReviewTest 3 review
 run_test com.brick.f7booster.WindowReviewTest 2 window
 run_test 'com.brick.f7booster.AuthorityProcessTests#prepareBeforeProcessDeath' 1 before-process-death
 # CI-only termination of this disposable debug application, never a shipped command.
-adb shell am force-stop com.brick.f7booster.diagnostics
+adb shell am force-stop com.brick.f7booster.field
 run_test 'com.brick.f7booster.AuthorityProcessTests#recoverInNewProcess' 1 after-process-death
-F7_TEST_ONCE=com.brick.f7booster.diagnostics.test python3 tools/disposable_probe.py
+F7_TEST_ONCE=com.brick.f7booster.field.test python3 tools/disposable_probe.py
 # PiP negative control finishes after 12 seconds. Recheck focus independently.
 sleep 13
-F7_RESTRICT_ONCE=com.brick.f7booster.diagnostics.test python3 tools/restriction_probe.py
+F7_RESTRICT_ONCE=com.brick.f7booster.field.test python3 tools/restriction_probe.py

@@ -6,8 +6,8 @@
     <string name="no_candidates">No supported installations found. No action taken.</string>
     <string name="partial_list">%1$s · Partial list, scan limit reached</string>
     <string name="cleanup_check">Why is initial cleanup blocked?</string>
-    <string name="app_name">Brick F7 Diagnostics</string>
-    <string name="title">Brick F7 · Pressure monitor</string>
+    <string name="app_name">Brick F7 Field Test</string>
+    <string name="title">Brick F7 · Field test</string>
     <string name="scope">Read-only build. Cleanup and restrictions are disabled. This separate diagnostics app does not inspect an older booster app’s recovery journal.</string>
     <string name="inspect">Refresh local diagnostics</string>
     <string name="connect">Inspect with Shizuku</string>
@@ -66,4 +66,13 @@ Cleanup, restriction and restoration writes are disabled. Independent exclusive-
     <string name="verify_game">Confirm installation and profile</string>
     <string name="save_game">Save and select</string>
     <string name="save_failed">Sample unavailable or installation changed. Confirm the game again.</string>
+    <string name="field_run">Run phone check</string>
+    <string name="field_manual">Record manual observations</string>
+    <string name="field_save">Save report</string>
+    <string name="field_view">View JSON</string>
+    <string name="field_again">Run a fresh phone check before saving.</string>
+    <string name="field_busy">Reading device signals…</string>
+    <string name="field_preview">Phone check</string>
+    <string name="field_notice">Includes device model, firmware, app signature, capability status and test answers. No serial, messages, app list or game names. Choose a trusted save location. Share privately.</string>
+    <string name="field_done">Field report saved. No settings changed.</string>
 </resources>

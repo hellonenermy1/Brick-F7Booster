@@ -5,7 +5,7 @@ import sys
 import tempfile
 import unittest
 
-BASE = '''<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.brick.f7booster.diagnostics">
+BASE = '''<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.brick.f7booster.field">
 <application android:allowBackup="false">
 <provider android:name="rikka.shizuku.ShizukuProvider" android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" android:exported="true"/>
 <activity android:name="com.brick.f7booster.MainActivity" android:exported="true"/>

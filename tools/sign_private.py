@@ -25,7 +25,7 @@ def sign(source,destination,keystore,alias,pin):
         require(archive.testzip() is None and len(set(archive.namelist()))==len(archive.namelist()),'APK inventory')
         require(not any(name.startswith('lib/') for name in archive.namelist()),'unexpected native library')
     manifest=run('aapt','dump','badging',source)
-    require("package: name='com.brick.f7booster.diagnostics' versionCode='10013' versionName='1.0-phaseE1'" in manifest
+    require("package: name='com.brick.f7booster.field' versionCode='10014' versionName='1.0-phaseF1'" in manifest
             and 'application-debuggable' not in manifest,'wrong release variant')
     run('zipalign','-c','4',source)
     with tempfile.TemporaryDirectory(dir=destination.parent) as folder:

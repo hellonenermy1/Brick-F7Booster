@@ -4,11 +4,11 @@ android {
     compileSdk 35
     buildToolsVersion '35.0.0'
     defaultConfig {
-        applicationId 'com.brick.f7booster.diagnostics'
+        applicationId 'com.brick.f7booster.field'
         minSdk 33
         targetSdk 35
-        versionCode 10013
-        versionName '1.0-phaseE1'
+        versionCode 10014
+        versionName '1.0-phaseF1'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
     buildFeatures { aidl true; buildConfig true }

@@ -39,7 +39,7 @@ public final class MainActivity extends Activity {
     private TextView recoveryStatus;
     private volatile SafetyRuntime.Preview selected;
     private boolean receivers;
-    private final BroadcastReceiver changes=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent intent){SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Package/profile/screen changed");selected=null;current=null;refreshHero();inventory=null;dismissPicker();
+    private final BroadcastReceiver changes=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent intent){SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Package/profile/screen changed");recentShell=null;pendingField=null;selected=null;current=null;refreshHero();inventory=null;dismissPicker();
         if(!localSnapshot || !"package".equals(intent.getScheme())){
             cancelWork();unbind();report.setText(R.string.invalidated);
         }
@@ -57,7 +57,7 @@ public final class MainActivity extends Activity {
     private boolean thermalKnown;
     private final PowerManager.OnThermalStatusChangedListener thermalListener=status->{thermal=status;thermalKnown=true;if(status>=PowerManager.THERMAL_STATUS_MODERATE)stopPressure(R.string.pressure_thermal);SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.observe();updateStatus();};
     private final Shizuku.OnBinderDeadListener dead=()->runOnUiThread(()->{
-        cancelWork();remote=null;bound=false;SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Binder died");report.setText(R.string.disconnected);updateStatus();
+        recentShell=null;pendingField=null;cancelWork();remote=null;bound=false;SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Binder died");report.setText(R.string.disconnected);updateStatus();
     });
     private final Shizuku.OnRequestPermissionResultListener permission=(code,result)->{
         if(code==7&&result==PackageManager.PERMISSION_GRANTED)connect();
@@ -76,12 +76,72 @@ public final class MainActivity extends Activity {
                     if(expected!=generation.get()){endpoint.cancel(token);return;}
                     String text=endpoint.snapshot(token);
                     endpoint.cancel(token);
+                    var observation=FieldReport.parse(text,SystemClock.elapsedRealtime());
+                    runOnUiThread(()->{if(started&&expected==generation.get())recentShell=observation;});
                     display(expected,text);
                 }catch(Exception e){display(expected,getString(R.string.error_report,e.getClass().getSimpleName()));}
             });
         }
         @Override public void onServiceDisconnected(ComponentName name){if(expected==generation.get()){remote=null;bound=false;report.setText(R.string.disconnected);generation.incrementAndGet();}}
     };}
+    private volatile FieldReport.Shell recentShell;
+    private final int[] observations=new int[FieldReport.CASES.size()];
+    private String pendingField;
+    private long fieldTime;
+    private boolean choosingDestination;
+    private void observeCases(){
+        String[] choices=new String[observations.length];
+        for(int k=0;k<choices.length;k++)choices[k]=FieldReport.CASES.get(k)+"  ·  "+FieldReport.STATES[observations[k]];
+        appPicker=new AlertDialog.Builder(this).setTitle(R.string.field_manual)
+            .setItems(choices,(dialog,index)->{
+                appPicker=new AlertDialog.Builder(this).setTitle(FieldReport.CASES.get(index))
+                    .setSingleChoiceItems(FieldReport.STATES,observations[index],(d,which)->{
+                        observations[index]=which;
+                        pendingField=null;
+                        d.dismiss();
+                        observeCases();
+                    }).setNegativeButton(android.R.string.cancel,null).show();
+            }).setPositiveButton(android.R.string.ok,null).show();
+    }
+    private void captureField(){
+        cancelWork();unbind();
+        pendingField=null;
+        long expected=generation.get();
+        var budget=new Budget(SystemClock.elapsedRealtime());
+        int[] answers=observations.clone();
+        var shell=recentShell;
+        report.setText(R.string.field_busy);
+        task=worker.submit(()->{
+            try{
+                var runtime=((App)getApplication()).runtime();
+                var data=FieldReport.capture(this,runtime,shell,answers,budget);
+                String summary=FieldReport.summary(data);
+                String json=data.toString(2);
+                runOnUiThread(()->{
+                    if(!started||expected!=generation.get())return;
+                    if(budget.remaining(SystemClock.elapsedRealtime())==0){report.setText(R.string.field_again);return;}
+                    pendingField=json;fieldTime=SystemClock.elapsedRealtime();
+                    report.setText(summary);
+                    appPicker=new AlertDialog.Builder(this).setTitle(R.string.field_preview)
+                        .setMessage(summary+"\n\n"+getString(R.string.field_notice))
+                        .setNegativeButton(android.R.string.cancel,null)
+                        .setNeutralButton(R.string.field_view,(d,i)->display(expected,json))
+                        .setPositiveButton(R.string.field_save,(d,i)->saveField()).show();
+                });
+            }catch(Exception failure){display(expected,getString(R.string.error_report,failure.getClass().getSimpleName()));}
+        });
+    }
+    @SuppressWarnings("deprecation")
+    private void saveField(){
+        if(pendingField==null||SystemClock.elapsedRealtime()-fieldTime>300000){
+            pendingField=null;report.setText(R.string.field_again);return;
+        }
+        try{
+            choosingDestination=true;
+            startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("application/json").putExtra(Intent.EXTRA_TITLE,"Brick-F7-field.json"),62);
+        }catch(ActivityNotFoundException missing){choosingDestination=false;report.setText(R.string.export_failed);}
+    }
     private GameBook book;
     private SharedPreferences preferences;
     private volatile GameBook.Entry current;
@@ -183,6 +243,13 @@ public final class MainActivity extends Activity {
         hero=line(home,"",20,contrast);hero.setBackground(surface(accent,20));
         hero.setPadding(pad,pad,pad,pad);hero.setOnClickListener(v->choosePage(1));
         bridge=line(home,"",14,muted);
+        line(home,"Read-only test • No physical release approval. For shell evidence, inspect with Shizuku first, then run the check within 60 seconds. Local checks work without it.",14,muted);
+        button(home,R.string.connect,this::connect);
+        button(home,R.string.field_run,this::captureField);
+        button(home,R.string.field_save,this::saveField);
+        line(home,"Only record tests you observed on this phone. Answers start untested and stay in memory until the activity is recreated.",14,muted);
+        button(home,R.string.field_manual,this::observeCases);
+        heading(home,"Pressure monitor");
         button(home,R.string.pressure_toggle,this::togglePressure);
         pressureStatus=line(home,getString(R.string.pressure_hint),14,muted);
         pressureStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -191,7 +258,6 @@ public final class MainActivity extends Activity {
         button(home,R.string.recovery_review,()->runtimeTask(r->r.review()));
         heading(home,"Device signals");
         button(home,R.string.inspect,this::local);
-        button(home,R.string.connect,this::connect);
         button(home,R.string.capability_matrix,()->runtimeTask(r->r.capabilityReport()));
         windowStatus=line(home,getString(R.string.window_explain),14,muted);
         windowStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -406,17 +472,23 @@ public final class MainActivity extends Activity {
     @Override @SuppressWarnings("deprecation")
     protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
-        if(request!=61||result!=RESULT_OK||data==null||data.getData()==null)return;
+        if(request!=61&&request!=62)return;
+        if(request==62)choosingDestination=false;
+        if(result!=RESULT_OK||data==null||data.getData()==null)return;
+        final String snapshot=pendingField;
+        if(request==62&&(snapshot==null||SystemClock.elapsedRealtime()-fieldTime>300000)){
+            report.setText(R.string.field_again);return;
+        }
         var uri=data.getData();
         if(!"content".equals(uri.getScheme())){report.setText(R.string.export_failed);return;}
         worker.submit(()->{
             try{
-                byte[] bytes=book.export().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                byte[] bytes=(request==62?snapshot:book.export()).getBytes(java.nio.charset.StandardCharsets.UTF_8);
                 try(var output=getContentResolver().openOutputStream(uri,"wt")){
                     if(output==null)throw new java.io.IOException();
                     output.write(bytes);
                 }
-                runOnUiThread(()->report.setText(R.string.exported));
+                runOnUiThread(()->report.setText(request==62?R.string.field_done:R.string.exported));
             }catch(Exception failure){runOnUiThread(()->report.setText(R.string.export_failed));}
         });
     }
@@ -508,6 +580,7 @@ public final class MainActivity extends Activity {
         });
     }
     private void connect(){
+        recentShell=null;pendingField=null;
         cancelWork();unbind();
         try{
             if(!Shizuku.pingBinder()){report.setText(R.string.shizuku_unavailable);return;}
@@ -536,6 +609,6 @@ public final class MainActivity extends Activity {
     @Override public void onMultiWindowModeChanged(boolean active,android.content.res.Configuration config){super.onMultiWindowModeChanged(active,config);if(active){windows.multiWindow(SystemClock.elapsedRealtime());interruptSession();}}
     @Override public void onPictureInPictureModeChanged(boolean active,android.content.res.Configuration config){super.onPictureInPictureModeChanged(active,config);if(active){windows.picture(SystemClock.elapsedRealtime());interruptSession();}}
     private void interruptSession(){stopPressure(R.string.pressure_stopped);if(windows.active())windowStatus.setText(windows.summary());SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Window interrupted");}
-    @Override protected void onStop(){started=false;current=null;selected=null;if(windows.active())endReview();dismissPicker();SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null){r.observer(null);r.visible(false);}if(receivers){unregisterReceiver(changes);receivers=false;}cancelWork();unbind();try{power.removeThermalStatusListener(thermalListener);}catch(RuntimeException ignored){/* unavailable */}thermalKnown=false;super.onStop();}
+    @Override protected void onStop(){started=false;recentShell=null;if(!choosingDestination)pendingField=null;current=null;selected=null;if(windows.active())endReview();dismissPicker();SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null){r.observer(null);r.visible(false);}if(receivers){unregisterReceiver(changes);receivers=false;}cancelWork();unbind();try{power.removeThermalStatusListener(thermalListener);}catch(RuntimeException ignored){/* unavailable */}thermalKnown=false;super.onStop();}
     @Override protected void onDestroy(){Shizuku.removeBinderDeadListener(dead);Shizuku.removeRequestPermissionResultListener(permission);worker.shutdownNow();super.onDestroy();}
 }

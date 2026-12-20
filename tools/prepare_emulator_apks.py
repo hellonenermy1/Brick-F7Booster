@@ -11,8 +11,8 @@ for line in (build / 'SHA256SUMS').read_text().splitlines():
     expected, name = line.split(maxsplit=1)
     assert hashlib.sha256((build / pathlib.Path(name).name).read_bytes()).hexdigest() == expected
 for source, destination in [
-    ('Brick-F7Booster-PhaseE-Diagnostics.apk', 'app/build/outputs/apk/debug/app-debug.apk'),
-    ('PhaseE1-AndroidTest.apk', 'app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk'),
+    ('Brick-F7Booster-PhaseF-Field.apk', 'app/build/outputs/apk/debug/app-debug.apk'),
+    ('PhaseF1-AndroidTest.apk', 'app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk'),
 ]:
     path = root / destination
     path.parent.mkdir(parents=True, exist_ok=True)
