@@ -39,7 +39,7 @@ public final class MainActivity extends Activity {
     private TextView recoveryStatus;
     private volatile SafetyRuntime.Preview selected;
     private boolean receivers;
-    private final BroadcastReceiver changes=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent intent){SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Package/profile/screen changed");selected=null;inventory=null;dismissPicker();
+    private final BroadcastReceiver changes=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent intent){SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Package/profile/screen changed");selected=null;current=null;refreshHero();inventory=null;dismissPicker();
         if(!localSnapshot || !"package".equals(intent.getScheme())){
             cancelWork();unbind();report.setText(R.string.invalidated);
         }
@@ -82,51 +82,165 @@ public final class MainActivity extends Activity {
         }
         @Override public void onServiceDisconnected(ComponentName name){if(expected==generation.get()){remote=null;bound=false;report.setText(R.string.disconnected);generation.incrementAndGet();}}
     };}
+    private GameBook book;
+    private SharedPreferences preferences;
+    private volatile GameBook.Entry current;
+    private final LinearLayout[] pages=new LinearLayout[5];
+    private final Button[] nav=new Button[5];
+    private TextView hero,bridge;
+    private int page,ink,muted,base,panel,accent,contrast;
+    private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
+    private android.graphics.drawable.GradientDrawable surface(int color,int radius){
+        var shape=new android.graphics.drawable.GradientDrawable();
+        shape.setColor(color);shape.setCornerRadius(dp(radius));return shape;
+    }
+    private LinearLayout stack(){
+        var layout=new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        return layout;
+    }
+    private TextView line(LinearLayout parent,String text,int size,int color){
+        var v=new TextView(this);v.setText(text);v.setTextSize(size);v.setTextColor(color);
+        v.setPadding(dp(4),dp(9),dp(4),dp(9));v.setLineSpacing(dp(2),1);
+        parent.addView(v);return v;
+    }
+    private void heading(LinearLayout parent,String text){
+        var t=line(parent,text,21,ink);t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        t.setAccessibilityHeading(true);
+    }
+    private Button control(String label,Runnable action){
+        var b=new Button(this);
+        b.setText(label);b.setTextColor(ink);b.setTextSize(15);b.setAllCaps(false);
+        b.setMinHeight(dp(50));b.setMinimumHeight(dp(50));b.setPadding(dp(14),dp(10),dp(14),dp(10));
+        b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x4464abbd),surface(panel,14),null));
+        b.setOnClickListener(v->action.run());return b;
+    }
+    private void button(LinearLayout parent,@androidx.annotation.StringRes int text,Runnable action){
+        var params=new LinearLayout.LayoutParams(-1,-2);params.bottomMargin=dp(8);
+        var b=control(getString(text),action);
+        b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+        parent.addView(b,params);
+    }
+    private void choosePage(int which){
+        if(which!=page){cancelWork();unbind();report.setText("");}
+        page=which;
+        for(int i=0;i<pages.length;i++){
+            boolean active=i==page;
+            pages[i].setVisibility(active?View.VISIBLE:View.GONE);
+            nav[i].setSelected(active);
+            nav[i].setTextColor(active?contrast:ink);
+            nav[i].setBackground(surface(active?accent:base,18));
+        }
+        scroll.scrollTo(0,0);
+        refreshHero();
+    }
+    private void refreshHero(){
+        if(hero==null)return;
+        var entry=current;
+        String text=entry==null?"Choose a game\nSafe  ·  Read-only":entry.line();
+        hero.setText(text);
+        String link="Shizuku unavailable";
+        try{
+            if(Shizuku.pingBinder())link=Shizuku.getUid()!=2000?"Unsupported Shizuku UID":
+                Shizuku.checkSelfPermission()==PackageManager.PERMISSION_GRANTED?"Shizuku connected":"Shizuku permission required";
+        }catch(RuntimeException ignored){link="Shizuku unverified";}
+        String status=link+"  ·  Boost and restore writes disabled";
+        bridge.setText(status);
+    }
+    @Override protected void onSaveInstanceState(Bundle state){
+        super.onSaveInstanceState(state);state.putInt("page",page);
+    }
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        preferences=getSharedPreferences("display-v1",MODE_PRIVATE);
+        boolean dark=preferences.getBoolean("dark",true);
+        setTheme(dark?android.R.style.Theme_Material_NoActionBar:android.R.style.Theme_Material_Light_NoActionBar);
+        ink=dark?0xfff3f7fa:0xff122335;muted=dark?0xffb6c9d7:0xff45576a;
+        base=dark?0xff0d151f:0xfff1f5f8;panel=dark?0xff1d2b39:0xffffffff;
+        accent=dark?0xff73e6c3:0xff086650;contrast=dark?0xff052c25:0xffffffff;
+        book=new GameBook(this);
         power=getSystemService(PowerManager.class);
-        var column=new LinearLayout(this);column.setOrientation(LinearLayout.VERTICAL);
-        int pad=(int)(16*getResources().getDisplayMetrics().density);column.setPadding(pad,pad,pad,pad);
-        
-        var title=new TextView(this);title.setText(R.string.title);title.setTextSize(24);column.addView(title);
-        var scope=new TextView(this);scope.setText(R.string.scope);column.addView(scope);
-        recoveryStatus=new TextView(this);recoveryStatus.setText(R.string.recovery_checking);
-        button(column,R.string.pressure_toggle,this::togglePressure);
-        pressureStatus=new TextView(this);
-        pressureStatus.setText(R.string.pressure_hint);
+        var outer=stack();outer.setBackgroundColor(base);
+        int pad=dp(16);
+        outer.setOnApplyWindowInsetsListener((view,insets)->{var bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());view.setPadding(pad+bars.left,bars.top,pad+bars.right,bars.bottom);return insets;});
+        var bar=new HorizontalScrollView(this);
+        var row=new LinearLayout(this);bar.addView(row);
+        String[] names={"Home","Games","Protect","History","Settings"};
+        for(int i=0;i<names.length;i++){
+            final int tab=i;
+            nav[i]=control(names[i],()->choosePage(tab));nav[i].setMinWidth(dp(72));
+            row.addView(nav[i]);pages[i]=stack();
+        }
+        outer.addView(bar,new LinearLayout.LayoutParams(-1,-2));
+        recoveryStatus=line(outer,getString(R.string.recovery_checking),12,muted);
+        recoveryStatus.setMaxLines(4);
+        recoveryStatus.setOnClickListener(v->runtimeTask(r->r.review()));
+        recoveryStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        var column=stack();
+        for(var section:pages)column.addView(section);
+        var home=pages[0];var games=pages[1];var protect=pages[2];var history=pages[3];var settings=pages[4];
+        heading(home,getString(R.string.title));
+        hero=line(home,"",20,contrast);hero.setBackground(surface(accent,20));
+        hero.setPadding(pad,pad,pad,pad);hero.setOnClickListener(v->choosePage(1));
+        bridge=line(home,"",14,muted);
+        button(home,R.string.pressure_toggle,this::togglePressure);
+        pressureStatus=line(home,getString(R.string.pressure_hint),14,muted);
         pressureStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        column.addView(pressureStatus);
-        windowStatus=new TextView(this);
-        windowStatus.setText(R.string.window_explain);
+        button(home,R.string.start_session,this::startSession);
+        button(home,R.string.end_session,()->{cancelWork();SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.end("User ended");updateStatus();});
+        button(home,R.string.recovery_review,()->runtimeTask(r->r.review()));
+        heading(home,"Device signals");
+        button(home,R.string.inspect,this::local);
+        button(home,R.string.connect,this::connect);
+        button(home,R.string.capability_matrix,()->runtimeTask(r->r.capabilityReport()));
+        windowStatus=line(home,getString(R.string.window_explain),14,muted);
         windowStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        column.addView(windowStatus);
-        button(column,R.string.window_check,()->{if(windows.active())endReview();else beginReview();});
-        button(column,R.string.cleanup_check,()->{var window=InterruptionGuard.window(this);runtimeTask(r->InterruptionGuard.report(this,window));});
-        button(column,R.string.review_candidate,()->pick(R.string.review_candidate));
-        button(column,R.string.choose_game,()->pick(R.string.choose_game));
-        button(column,R.string.start_session,this::startSession);
-        button(column,R.string.end_session,()->{SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.end("User ended");updateStatus();});
-        button(column,R.string.recovery_review,()->runtimeTask(r->r.review()));
-        button(column,R.string.acknowledge,()->runtimeTask(r->{r.acknowledgeInterrupted();return r.review();}));
-        button(column,R.string.protect_app,()->pick(R.string.protect_app));
-        button(column,R.string.capability_matrix,()->runtimeTask(r->r.capabilityReport()));
-        button(column,R.string.live_safety,()->runtimeTask(r->{if(selected==null)return getString(R.string.choose_first);var snapshot=r.safety(selected.game());StringBuilder out=new StringBuilder();for(var item:snapshot.signals(SystemClock.elapsedRealtime()).entrySet())out.append(item.getKey()).append(": ").append(item.getValue().state()).append(" · ").append(item.getValue().source()).append('\n');return out.toString();}));
-        button(column,R.string.inspect,this::local);
-        button(column,R.string.connect,this::connect);
-        var reason=new TextView(this);reason.setText(R.string.inventory_reason);column.addView(reason);
-        button(column,R.string.inventory,this::inventory);
-        button(column,R.string.next_page,()->{if(inventory!=null&&!inventory.rows().isEmpty()){cancelWork();unbind();inventoryOffset=(inventoryOffset+50>=inventory.rows().size())?0:inventoryOffset+50;report.setText(AndroidInventory.page(inventory,inventoryOffset));}});
+        button(home,R.string.window_check,()->{if(windows.active())endReview();else beginReview();});
+        heading(games,"Your games");
+        line(games,"Choose a saved game or confirm an installed app. Suggestions use Android’s game category and 24 name hints. Check the package and signer before saving.",15,muted);
+        button(games,R.string.saved_games,()->gameList(true));
+        button(games,R.string.choose_game,()->gameList(false));
+        button(games,R.string.game_hints,()->report.setText(String.join("  •  ",GameBook.HINTS)));
+        line(games,"Safe uses normal sampling. Endurance samples less often. Both are read-only. Removing a game here keeps its protection.",14,muted);
+        heading(protect,"Protected apps");
+        line(protect,"Add Hush, AdGuard, App Finder, Truecaller, Shizuku and personal exceptions individually. Check each package and signer. Games stay protected. Chat and media cleanup is off.",15,muted);
+        button(protect,R.string.protect_app,()->pick(R.string.protect_app));
+        button(protect,R.string.my_protections,()->runtimeTask(r->{
+            var out=new StringBuilder("Saved protections  ·  "+r.permanent().size()+"\n");
+            for(var id:r.permanent())out.append("\n").append(id.pkg()).append("\nSigner  ").append(id.cert()).append("\n");
+            return out.toString();
+        }));
+        button(protect,R.string.live_safety,()->runtimeTask(r->{var game=current;if(game==null)return getString(R.string.choose_first);CleanupReview.requireSame(this,game.id());var snapshot=r.safety(game.id());StringBuilder out=new StringBuilder();for(var item:snapshot.signals(SystemClock.elapsedRealtime()).entrySet())out.append(item.getKey()).append(" · ").append(item.getValue().state()).append(" · ").append(item.getValue().source()).append('\n');return out.toString();}));
+        button(protect,R.string.cleanup_check,()->{var window=InterruptionGuard.window(this);runtimeTask(r->InterruptionGuard.report(this,window));});
+        button(protect,R.string.review_candidate,()->pick(R.string.review_candidate));
+        line(protect,getString(R.string.inventory_reason),14,muted);
+        button(protect,R.string.inventory,this::inventory);
+        button(protect,R.string.next_page,()->{if(inventory!=null&&!inventory.rows().isEmpty()){cancelWork();unbind();inventoryOffset=(inventoryOffset+50>=inventory.rows().size())?0:inventoryOffset+50;report.setText(AndroidInventory.page(inventory,inventoryOffset));}});
+        heading(history,"Local history");
+        line(history,"Optional. Keep up to 96 recent monitor samples on this device. Trends use up to 12 matching readings for the same installation, version, profile and thermal state. These are diagnostics while this screen is open.",15,muted);
+        var save=new CheckBox(this);save.setText(R.string.remember);save.setTextColor(ink);save.setMinHeight(dp(48));
+        save.setChecked(preferences.getBoolean("save",false));history.addView(save);
+        save.setOnCheckedChangeListener((v,on)->preferences.edit().putBoolean("save",on).apply());
+        button(history,R.string.trends,()->runtimeTask(r->book.trends(current)));
+        button(history,R.string.export_history,this::exportHistory);
+        button(history,R.string.erase,()->new AlertDialog.Builder(this).setMessage(R.string.erase_confirm)
+            .setPositiveButton(R.string.erase,(d,w)->runtimeTask(r->{book.clear();return getString(R.string.erased);}))
+            .setNegativeButton(android.R.string.cancel,null).show());
+        heading(settings,"Display and privacy");
+        button(settings,R.string.theme,()->{preferences.edit().putBoolean("dark",!dark).apply();recreate();});
+        button(settings,R.string.duration,()->new AlertDialog.Builder(this).setTitle(R.string.duration)
+            .setItems(new String[]{"15 minutes","30 minutes","60 minutes","120 minutes"},(d,i)->preferences.edit().putInt("minutes",15<<i).apply()).show());
+        button(settings,R.string.acknowledge,()->runtimeTask(r->{r.acknowledgeInterrupted();return r.review();}));
+        line(settings,getString(R.string.scope),15,muted);
+        line(settings,"No automatic actions. Aggressive modes and chat or media cleanup remain unavailable. Keep old data and verify recovery in the original app before migrating. A different signing certificate prevents an in-place update.",15,muted);
         button(column,R.string.cancel,()->{cancelWork();unbind();report.setText(R.string.canceled);});
-        report=new TextView(this);report.setText(R.string.initial);report.setTextIsSelectable(true);report.setTextSize(16);column.addView(report);
+        report=line(column,"",15,ink);report.setTextIsSelectable(true);report.setFreezesText(false);
         scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.addView(column);
-        var outer=new LinearLayout(this);outer.setOrientation(LinearLayout.VERTICAL);outer.setPadding(pad,pad,pad,pad);
-        outer.setOnApplyWindowInsetsListener((view,insets)->{var bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());view.setPadding(pad+bars.left,pad+bars.top,pad+bars.right,pad+bars.bottom);return insets;});
-        outer.addView(recoveryStatus,new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,LinearLayout.LayoutParams.WRAP_CONTENT));
-        outer.addView(scroll,new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,0,1f));setContentView(outer);
+        outer.addView(scroll,new LinearLayout.LayoutParams(-1,0,1f));setContentView(outer);
+        choosePage(state==null?0:state.getInt("page",0));
         Shizuku.addBinderDeadListener(dead);Shizuku.addRequestPermissionResultListener(permission);
     }
-    private void button(LinearLayout column,int text,Runnable action){var b=new Button(this);b.setText(text);b.setOnClickListener(v->action.run());column.addView(b);}
-    @Override protected void onStart(){super.onStart();started=true;
+    @Override protected void onStart(){super.onStart();started=true;refreshHero();
         var packages=new IntentFilter();packages.addAction(Intent.ACTION_PACKAGE_ADDED);packages.addAction(Intent.ACTION_PACKAGE_REMOVED);packages.addAction(Intent.ACTION_PACKAGE_CHANGED);packages.addAction(Intent.ACTION_PACKAGE_REPLACED);packages.addDataScheme("package");registerReceiver(changes,packages,Context.RECEIVER_NOT_EXPORTED);
         var screen=new IntentFilter(Intent.ACTION_SCREEN_OFF);screen.addAction(Intent.ACTION_MANAGED_PROFILE_ADDED);screen.addAction(Intent.ACTION_MANAGED_PROFILE_REMOVED);registerReceiver(changes,screen,Context.RECEIVER_NOT_EXPORTED);receivers=true;
         worker.submit(()->{try{SafetyRuntime r=((App)getApplication()).runtime();r.observer(started?this::updateStatus:null);r.visible(started);updateStatus();}catch(Exception e){runOnUiThread(()->recoveryStatus.setText(getString(R.string.error_report,e.getClass().getSimpleName())));}});try{power.addThermalStatusListener(getMainExecutor(),thermalListener);thermal=power.getCurrentThermalStatus();thermalKnown=true;}catch(RuntimeException e){thermalKnown=false;}}
@@ -158,7 +272,7 @@ public final class MainActivity extends Activity {
                     .toArray(AndroidInventory.Row[]::new);
                 boolean partial=!snapshot.complete() || budget.remaining(SystemClock.elapsedRealtime())==0;
                 String[] labels=new String[list.length];
-                for(int i=0;i<list.length;i++)labels[i]=list[i].pkg();
+                for(int i=0;i<list.length;i++)labels[i]=list[i].pkg()+"\nSHA-256 "+list[i].identity().orElseThrow().cert();
                 runOnUiThread(()->{
                     if(!started||expected!=generation.get())return;
                     if(list.length==0){report.setText(R.string.no_candidates);return;}
@@ -176,11 +290,7 @@ public final class MainActivity extends Activity {
                                 r.protect(pinned);
                                 return getString(R.string.protected_saved,pinned.pkg());
                             }
-                            if(action!=R.string.choose_game)throw new SecurityException();
-                            var next=r.preview(pinned.pkg());
-                            if(!next.game().equals(pinned))throw new SecurityException("Changed game");
-                            selected=next;
-                            return getString(R.string.game_selected,pinned.pkg());
+                            throw new SecurityException();
                         });
                     }).setNegativeButton(android.R.string.cancel,null).show();
                     if(partial)appPicker.setTitle(getString(R.string.partial_list,getString(action)));
@@ -188,10 +298,140 @@ public final class MainActivity extends Activity {
             }catch(Exception e){display(expected,getString(R.string.error_report,e.getClass().getSimpleName()));}
         });
     }
+    private void gameList(boolean savedOnly){
+        cancelWork();unbind();
+        long expected=generation.get();
+        report.setText(R.string.loading);
+        task=worker.submit(()->{
+            try{
+                var budget=new Budget(SystemClock.elapsedRealtime());
+                var entries=new java.util.ArrayList<GameBook.Entry>();
+                var labels=new java.util.ArrayList<String>();
+                var packages=new java.util.ArrayList<String>();
+                if(savedOnly)packages.addAll(book.packages());
+                else{
+                    var query=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+                    var found=new java.util.TreeSet<String>();
+                    for(var r:getPackageManager().queryIntentActivities(query,PackageManager.ResolveInfoFlags.of(0)))
+                        if(r.activityInfo!=null)found.add(r.activityInfo.packageName);
+                    packages.addAll(found);
+                }
+                int scanned=0;
+                for(String pkg:packages){
+                    if(Thread.currentThread().isInterrupted())return;
+                    if(scanned>=4096||budget.remaining(SystemClock.elapsedRealtime())==0)break;
+                    scanned++;
+                    try{
+                        var e=savedOnly?book.saved(pkg):book.inspect(AndroidIdentity.resolve(this,pkg));
+                        entries.add(e);
+                    }catch(Exception changed){
+                        if(savedOnly)labels.add(pkg);
+                    }
+                }
+                entries.sort(java.util.Comparator.comparing(GameBook.Entry::suggested).reversed()
+                    .thenComparing(GameBook.Entry::label,String.CASE_INSENSITIVE_ORDER));
+                String[] options=new String[entries.size()+labels.size()];
+                for(int i=0;i<entries.size();i++){
+                    var e=entries.get(i);
+                    options[i]=savedOnly?e.line():(e.suggested()?"Suggested  ·  ":"")+e.label()+"\n"+e.id().pkg();
+                }
+                for(int i=0;i<labels.size();i++)options[entries.size()+i]="Unavailable or changed  ·  "+labels.get(i);
+                boolean partial=scanned<packages.size();
+                runOnUiThread(()->{
+                    if(expected!=generation.get()||!started)return;
+                    String title=getString(savedOnly?R.string.saved_games:R.string.choose_game);
+                    report.setText(options.length==0?getString(R.string.no_candidates):"");
+                    if(options.length==0)return;
+                    dismissPicker();
+                    appPicker=new AlertDialog.Builder(this).setTitle(partial?getString(R.string.partial_list,title):title)
+                        .setItems(options,(d,i)->{
+                            if(!started||expected!=generation.get())return;
+                            if(i>=entries.size()){removeGame(labels.get(i-entries.size()));return;}
+                            confirmGame(entries.get(i),savedOnly);
+                        }).setNegativeButton(android.R.string.cancel,null).show();
+                });
+            }catch(Exception failure){display(expected,getString(R.string.error_report,failure.getClass().getSimpleName()));}
+        });
+    }
+    private void removeGame(String pkg){
+        appPicker=new AlertDialog.Builder(this).setTitle(pkg).setMessage(R.string.remove_note)
+            .setNegativeButton(android.R.string.cancel,null).setPositiveButton(R.string.remove_game,(d,w)->{
+                if(current!=null&&current.id().pkg().equals(pkg)){current=null;selected=null;refreshHero();}
+                runtimeTask(r->{book.forget(pkg);return getString(R.string.removed);});
+            }).show();
+    }
+    private void confirmGame(GameBook.Entry entry,boolean saved){
+        var id=entry.id();
+        String details=entry.label()+"\n"+id.pkg()+"\nVersion "+entry.version()+" · UID "+id.uid()+"\nSHA-256 "+id.cert();
+        var dialog=new AlertDialog.Builder(this).setTitle(R.string.verify_game)
+            .setSingleChoiceItems(new String[]{"Safe","Endurance"},entry.slow()?1:0,null)
+            .setNegativeButton(android.R.string.cancel,null)
+            .setPositiveButton(R.string.save_game,(d,w)->{
+                boolean slow=((AlertDialog)d).getListView().getCheckedItemPosition()==1;
+                cancelWork();unbind();
+                long expected=generation.get();
+                task=worker.submit(()->{
+                    try{
+                        var r=((App)getApplication()).runtime();
+                        book.confirm(entry,slow,r);
+                        var savedGame=book.saved(id.pkg());
+                        var preview=r.preview(id.pkg());
+                        if(!preview.game().equals(id)||!savedGame.key().equals(entry.key()))throw new SecurityException();
+                        runOnUiThread(()->{
+                            if(started&&expected==generation.get()){
+                                current=savedGame;selected=preview;choosePage(0);
+                                report.setText(getString(R.string.game_selected,id.pkg()));
+                            }
+                        });
+                    }catch(Exception failure){display(expected,getString(R.string.error_report,failure.getClass().getSimpleName()));}
+                });
+            });
+        if(saved)dialog.setNeutralButton(R.string.remove_game,(d,w)->removeGame(id.pkg()));
+        var info=new TextView(this);info.setText(details);info.setTextIsSelectable(true);
+        info.setPadding(dp(22),dp(6),dp(22),dp(6));
+        var container=new ScrollView(this);container.addView(info);
+        dialog.setView(container);
+        appPicker=dialog.show();
+    }
+    @SuppressWarnings("deprecation")
+    private void exportHistory(){
+        new AlertDialog.Builder(this).setMessage(R.string.export_notice).setNegativeButton(android.R.string.cancel,null)
+            .setPositiveButton(R.string.export_history,(d,w)->{
+                try{
+                    startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType("application/json").putExtra(Intent.EXTRA_TITLE,"Brick-F7-scans.json"),61);
+                }catch(ActivityNotFoundException missing){report.setText(R.string.export_failed);}
+            }).show();
+    }
+    @Override @SuppressWarnings("deprecation")
+    protected void onActivityResult(int request,int result,Intent data){
+        super.onActivityResult(request,result,data);
+        if(request!=61||result!=RESULT_OK||data==null||data.getData()==null)return;
+        var uri=data.getData();
+        if(!"content".equals(uri.getScheme())){report.setText(R.string.export_failed);return;}
+        worker.submit(()->{
+            try{
+                byte[] bytes=book.export().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                try(var output=getContentResolver().openOutputStream(uri,"wt")){
+                    if(output==null)throw new java.io.IOException();
+                    output.write(bytes);
+                }
+                runOnUiThread(()->report.setText(R.string.exported));
+            }catch(Exception failure){runOnUiThread(()->report.setText(R.string.export_failed));}
+        });
+    }
     private void startSession(){
-        if(selected==null){report.setText(R.string.choose_first);return;}
-        var preview=selected;
-        new AlertDialog.Builder(this).setTitle(R.string.start_session).setMessage(getString(R.string.confirm_session,preview.game().pkg())).setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(dialog,which)->runtimeTask(r->{r.beginReadOnly(preview);return r.status();})).show();
+        var entry=current;
+        if(entry==null){report.setText(R.string.choose_first);return;}
+        new AlertDialog.Builder(this).setTitle(R.string.start_session)
+            .setMessage(getString(R.string.confirm_session,entry.id().pkg(),entry.slow()?"Endurance":"Safe"))
+            .setNegativeButton(android.R.string.cancel,null)
+            .setPositiveButton(android.R.string.ok,(d,w)->runtimeTask(r->{
+                if(!entry.equals(book.saved(entry.id().pkg())))throw new SecurityException("Changed game");
+                var preview=r.preview(entry.id().pkg());
+                if(!preview.game().equals(entry.id()))throw new SecurityException();
+                r.beginReadOnly(preview);return r.status();
+            })).show();
     }
     private TextView pressureStatus;
     private AdaptiveScan monitor;
@@ -211,7 +451,7 @@ public final class MainActivity extends Activity {
         if(monitor!=null){stopPressure(R.string.pressure_stopped);return;}
         cancelWork();
         unbind();
-        monitor=new AdaptiveScan(false);
+        monitor=new AdaptiveScan(current!=null&&current.slow());
         monitorStart=SystemClock.elapsedRealtime();
         pressureStatus.setText(R.string.pressure_starting);
         samplePressure();
@@ -220,7 +460,7 @@ public final class MainActivity extends Activity {
         if(monitor==null)return;
         long now=SystemClock.elapsedRealtime();
         if(!started||!hasWindowFocus()||isInMultiWindowMode()||isInPictureInPictureMode()
-                ||now-monitorStart>=7200000||getSystemService(KeyguardManager.class).isKeyguardLocked()){
+                ||now-monitorStart>=Math.min(120,Math.max(15,preferences.getInt("minutes",120)))*60000L||getSystemService(KeyguardManager.class).isKeyguardLocked()){
             stopPressure(R.string.pressure_stopped);return;
         }
         var run=monitor;
@@ -237,6 +477,16 @@ public final class MainActivity extends Activity {
                     if(budget.remaining(end)==0){stopPressure(R.string.pressure_timeout);return;}
                     var plan=run.accept(sample.input(),end);
                     pressureStatus.setText(sample.describe(plan));
+                    if(preferences.getBoolean("save",false)){
+                        var entry=current;
+                        worker.submit(()->{
+                            try{
+                                if(preferences.getBoolean("save",false))book.record(entry,sample.input(),plan);
+                            }catch(Exception failure){
+                                runOnUiThread(()->{if(run==monitor)stopPressure(R.string.save_failed);});
+                            }
+                        });
+                    }
                     if(plan.seconds()>0)pressureStatus.postDelayed(nextSample,plan.seconds()*1000L);
                     else stopPressure(0);
                 });
@@ -286,6 +536,6 @@ public final class MainActivity extends Activity {
     @Override public void onMultiWindowModeChanged(boolean active,android.content.res.Configuration config){super.onMultiWindowModeChanged(active,config);if(active){windows.multiWindow(SystemClock.elapsedRealtime());interruptSession();}}
     @Override public void onPictureInPictureModeChanged(boolean active,android.content.res.Configuration config){super.onPictureInPictureModeChanged(active,config);if(active){windows.picture(SystemClock.elapsedRealtime());interruptSession();}}
     private void interruptSession(){stopPressure(R.string.pressure_stopped);if(windows.active())windowStatus.setText(windows.summary());SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Window interrupted");}
-    @Override protected void onStop(){started=false;if(windows.active())endReview();dismissPicker();SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null){r.observer(null);r.visible(false);}if(receivers){unregisterReceiver(changes);receivers=false;}cancelWork();unbind();try{power.removeThermalStatusListener(thermalListener);}catch(RuntimeException ignored){/* unavailable */}thermalKnown=false;super.onStop();}
+    @Override protected void onStop(){started=false;current=null;selected=null;if(windows.active())endReview();dismissPicker();SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null){r.observer(null);r.visible(false);}if(receivers){unregisterReceiver(changes);receivers=false;}cancelWork();unbind();try{power.removeThermalStatusListener(thermalListener);}catch(RuntimeException ignored){/* unavailable */}thermalKnown=false;super.onStop();}
     @Override protected void onDestroy(){Shizuku.removeBinderDeadListener(dead);Shizuku.removeRequestPermissionResultListener(permission);worker.shutdownNow();super.onDestroy();}
 }
