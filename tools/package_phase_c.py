@@ -14,6 +14,8 @@ expected = os.environ['GITHUB_SHA']
 assert (build / 'SOURCE_COMMIT.txt').read_text().strip() == expected
 build_log = (build / 'BUILD_LOG.txt').read_text()
 assert 'PASS: 2188 assertions' in build_log
+assert "PASS Phase C 288 checks including 35 journal interruptions" in build_log
+assert "PASS disposable restriction scope" in build_log
 assert build_log.count('Ran 5 tests')==2
 assert 'PASS 1 fullscreen control and 24 window vetoes' in build_log
 assert 'PASS duplicate, frozen and low sample controls' in build_log
@@ -99,6 +101,7 @@ shutil.copytree(collected, output / 'ci-reports', dirs_exist_ok=True)
     'workflow_run': os.environ['GITHUB_RUN_ID'],
     'scope': 'Phase C1 disposable AppOps capability and recovery; no real F7/Shizuku qualification or enabled mutations',
     'jvm_assertions': 2188,
+    'restriction_checks': 288,
     'manifest_test_methods': 5,
     'probe_test_methods': 5,
     'master_sections': 19,

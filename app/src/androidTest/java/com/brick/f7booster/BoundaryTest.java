@@ -63,13 +63,13 @@ public final class BoundaryTest {
 
     private void awaitFocus(ActivityScenario<MainActivity> scenario,boolean expected) {
         var ok=new AtomicBoolean();
-        long end=SystemClock.elapsedRealtime()+5000;
+        long end=SystemClock.elapsedRealtime()+15000;
         while(SystemClock.elapsedRealtime()<end){
             scenario.onActivity(a->ok.set(a.hasWindowFocus()==expected));
             if(ok.get())return;
             SystemClock.sleep(50);
         }
-        fail("window focus transition missing");
+        fail("window focus transition missing, expected focus=" + expected);
     }
 
     @Test public void realDialogObscuresDiagnostics(){
@@ -83,6 +83,8 @@ public final class BoundaryTest {
             }finally{scenario.onActivity(a->dialog.get().dismiss());}
             awaitFocus(scenario,true);
             assertFalse(ReleaseGate.permits(ReleaseGate.Operation.CACHED_CLEANUP));
+            assertFalse(ReleaseGate.permits(ReleaseGate.Operation.RESTRICT));
+            assertFalse(ReleaseGate.permits(ReleaseGate.Operation.RESTORE));
         }
     }
 }

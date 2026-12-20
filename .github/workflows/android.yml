@@ -34,10 +34,11 @@ jobs:
           python3 tools/test_disposable.py 2>&1 | tee -a phase-c-build.log
           python3 tools/probe_faults.py 2>&1 | tee -a phase-c-build.log
           python3 tools/test_window.py 2>&1 | tee -a phase-c-build.log
+          python3 tools/test_restriction.py 2>&1 | tee -a phase-c-build.log
           mkdir -p build/probe-policy
           javac --release 17 -Xlint:all -Werror -d build/probe-policy core/src/f7/core/*.java tools/FixturePolicy.java
           python3 tools/test_fixture_policy.py build/probe-policy 2>&1 | tee -a phase-c-build.log
-          gradle --no-daemon :core:safetyTest :core:cleanupRaceTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest 2>&1 | tee -a phase-c-build.log
+          gradle --no-daemon :core:safetyTest :core:cleanupRaceTest :core:restrictionTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest 2>&1 | tee -a phase-c-build.log
       - name: Print lint findings
         if: failure()
         run: cat app/build/reports/lint-results-debug.txt
