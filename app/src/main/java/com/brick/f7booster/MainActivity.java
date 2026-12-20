@@ -55,7 +55,7 @@ public final class MainActivity extends Activity {
     private PowerManager power;
     private volatile int thermal=PowerManager.THERMAL_STATUS_NONE;
     private boolean thermalKnown;
-    private final PowerManager.OnThermalStatusChangedListener thermalListener=status->{thermal=status;thermalKnown=true;SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.observe();updateStatus();};
+    private final PowerManager.OnThermalStatusChangedListener thermalListener=status->{thermal=status;thermalKnown=true;if(status>=PowerManager.THERMAL_STATUS_MODERATE)stopPressure(R.string.pressure_thermal);SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.observe();updateStatus();};
     private final Shizuku.OnBinderDeadListener dead=()->runOnUiThread(()->{
         cancelWork();remote=null;bound=false;SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Binder died");report.setText(R.string.disconnected);updateStatus();
     });
@@ -91,6 +91,11 @@ public final class MainActivity extends Activity {
         var title=new TextView(this);title.setText(R.string.title);title.setTextSize(24);column.addView(title);
         var scope=new TextView(this);scope.setText(R.string.scope);column.addView(scope);
         recoveryStatus=new TextView(this);recoveryStatus.setText(R.string.recovery_checking);
+        button(column,R.string.pressure_toggle,this::togglePressure);
+        pressureStatus=new TextView(this);
+        pressureStatus.setText(R.string.pressure_hint);
+        pressureStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        column.addView(pressureStatus);
         windowStatus=new TextView(this);
         windowStatus.setText(R.string.window_explain);
         windowStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -188,6 +193,58 @@ public final class MainActivity extends Activity {
         var preview=selected;
         new AlertDialog.Builder(this).setTitle(R.string.start_session).setMessage(getString(R.string.confirm_session,preview.game().pkg())).setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(dialog,which)->runtimeTask(r->{r.beginReadOnly(preview);return r.status();})).show();
     }
+    private TextView pressureStatus;
+    private AdaptiveScan monitor;
+    private long monitorStart;
+    private final Runnable nextSample=this::samplePressure;
+    private final Runnable timeoutSample=()->stopPressure(R.string.pressure_timeout);
+    private void stopPressure(int message){
+        if(monitor==null)return;
+        monitor=null;
+        pressureStatus.removeCallbacks(nextSample);
+        pressureStatus.removeCallbacks(timeoutSample);
+        generation.incrementAndGet();
+        if(task!=null)task.cancel(true);
+        if(message!=0)pressureStatus.setText(message);
+    }
+    private void togglePressure(){
+        if(monitor!=null){stopPressure(R.string.pressure_stopped);return;}
+        cancelWork();
+        unbind();
+        monitor=new AdaptiveScan(false);
+        monitorStart=SystemClock.elapsedRealtime();
+        pressureStatus.setText(R.string.pressure_starting);
+        samplePressure();
+    }
+    private void samplePressure(){
+        if(monitor==null)return;
+        long now=SystemClock.elapsedRealtime();
+        if(!started||!hasWindowFocus()||isInMultiWindowMode()||isInPictureInPictureMode()
+                ||now-monitorStart>=7200000||getSystemService(KeyguardManager.class).isKeyguardLocked()){
+            stopPressure(R.string.pressure_stopped);return;
+        }
+        var run=monitor;
+        var budget=new Budget(now);
+        long expected=generation.get();
+        pressureStatus.postDelayed(timeoutSample,5000);
+        task=worker.submit(()->{
+            try{
+                var sample=PressureMonitor.sample(this,budget,thermalKnown?thermal:-1);
+                runOnUiThread(()->{
+                    if(!started||expected!=generation.get()||run!=monitor)return;
+                    pressureStatus.removeCallbacks(timeoutSample);
+                    long end=SystemClock.elapsedRealtime();
+                    if(budget.remaining(end)==0){stopPressure(R.string.pressure_timeout);return;}
+                    var plan=run.accept(sample.input(),end);
+                    pressureStatus.setText(sample.describe(plan));
+                    if(plan.seconds()>0)pressureStatus.postDelayed(nextSample,plan.seconds()*1000L);
+                    else stopPressure(0);
+                });
+            }catch(RuntimeException failure){
+                runOnUiThread(()->{if(run==monitor)stopPressure(R.string.pressure_timeout);});
+            }
+        });
+    }
     private void local(){
         cancelWork();unbind();localSnapshot=true;long expected=generation.incrementAndGet();
         task=worker.submit(()->{
@@ -219,6 +276,7 @@ public final class MainActivity extends Activity {
         });
     }
     private void cancelWork(){
+        stopPressure(R.string.pressure_stopped);
         localSnapshot=false;
         generation.incrementAndGet();if(task!=null)task.cancel(true);worker.purge();
         // Removing the service closes its lane; no Binder wait on the UI thread.
@@ -227,7 +285,7 @@ public final class MainActivity extends Activity {
     @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(!focus){windows.focusLost(SystemClock.elapsedRealtime());interruptSession();}}
     @Override public void onMultiWindowModeChanged(boolean active,android.content.res.Configuration config){super.onMultiWindowModeChanged(active,config);if(active){windows.multiWindow(SystemClock.elapsedRealtime());interruptSession();}}
     @Override public void onPictureInPictureModeChanged(boolean active,android.content.res.Configuration config){super.onPictureInPictureModeChanged(active,config);if(active){windows.picture(SystemClock.elapsedRealtime());interruptSession();}}
-    private void interruptSession(){if(windows.active())windowStatus.setText(windows.summary());SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Window interrupted");}
+    private void interruptSession(){stopPressure(R.string.pressure_stopped);if(windows.active())windowStatus.setText(windows.summary());SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Window interrupted");}
     @Override protected void onStop(){started=false;if(windows.active())endReview();dismissPicker();SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null){r.observer(null);r.visible(false);}if(receivers){unregisterReceiver(changes);receivers=false;}cancelWork();unbind();try{power.removeThermalStatusListener(thermalListener);}catch(RuntimeException ignored){/* unavailable */}thermalKnown=false;super.onStop();}
     @Override protected void onDestroy(){Shizuku.removeBinderDeadListener(dead);Shizuku.removeRequestPermissionResultListener(permission);worker.shutdownNow();super.onDestroy();}
 }

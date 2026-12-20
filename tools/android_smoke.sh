@@ -30,6 +30,7 @@ adb shell input keyevent KEYCODE_WAKEUP
 adb shell input keyevent KEYCODE_HOME
 sleep 1
 run_test com.brick.f7booster.BoundaryTest 4 boundary
+run_test com.brick.f7booster.AdaptiveDeviceTest 3 adaptive
 run_test com.brick.f7booster.CleanupReviewTest 3 review
 run_test com.brick.f7booster.WindowReviewTest 2 window
 run_test 'com.brick.f7booster.AuthorityProcessTests#prepareBeforeProcessDeath' 1 before-process-death

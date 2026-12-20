@@ -29,16 +29,17 @@ jobs:
       - name: Validate specification, manifest and Android build
         run: |
           set -eo pipefail
-          python3 tools/check_spec_traceability.py 2>&1 | tee phase-c-build.log
-          python3 tools/test_manifest.py 2>&1 | tee -a phase-c-build.log
-          python3 tools/test_disposable.py 2>&1 | tee -a phase-c-build.log
-          python3 tools/probe_faults.py 2>&1 | tee -a phase-c-build.log
-          python3 tools/test_window.py 2>&1 | tee -a phase-c-build.log
-          python3 tools/test_restriction.py 2>&1 | tee -a phase-c-build.log
+          python3 tools/check_spec_traceability.py 2>&1 | tee phase-d-build.log
+          python3 tools/test_manifest.py 2>&1 | tee -a phase-d-build.log
+          python3 tools/test_disposable.py 2>&1 | tee -a phase-d-build.log
+          python3 tools/probe_faults.py 2>&1 | tee -a phase-d-build.log
+          python3 tools/test_window.py 2>&1 | tee -a phase-d-build.log
+          python3 tools/test_restriction.py 2>&1 | tee -a phase-d-build.log
+          python3 tools/test_paired_frames.py 2>&1 | tee -a phase-d-build.log
           mkdir -p build/probe-policy
           javac --release 17 -Xlint:all -Werror -d build/probe-policy core/src/f7/core/*.java tools/FixturePolicy.java
-          python3 tools/test_fixture_policy.py build/probe-policy 2>&1 | tee -a phase-c-build.log
-          gradle --no-daemon :core:safetyTest :core:cleanupRaceTest :core:restrictionTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest 2>&1 | tee -a phase-c-build.log
+          python3 tools/test_fixture_policy.py build/probe-policy 2>&1 | tee -a phase-d-build.log
+          gradle --no-daemon :core:safetyTest :core:cleanupRaceTest :core:restrictionTest :core:adaptiveTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest 2>&1 | tee -a phase-d-build.log
       - name: Print lint findings
         if: failure()
         run: cat app/build/reports/lint-results-debug.txt
@@ -48,19 +49,19 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/debug/app-debug.apk
           python3 tools/verify_manifest.py app/build/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml
           mkdir -p dist
-          cp phase-c-build.log dist/BUILD_LOG.txt
+          cp phase-d-build.log dist/BUILD_LOG.txt
           gradle --no-daemon --offline :app:dependencies --configuration debugRuntimeClasspath > dist/RUNTIME_DEPENDENCIES.txt
-          cp app/build/outputs/apk/debug/app-debug.apk dist/Brick-F7Booster-PhaseC-Diagnostics.apk
-          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk dist/PhaseC1-AndroidTest.apk
-          git archive --format=zip HEAD -o dist/PhaseC-Exact-Source.zip
+          cp app/build/outputs/apk/debug/app-debug.apk dist/Brick-F7Booster-PhaseD-Diagnostics.apk
+          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk dist/PhaseD1-AndroidTest.apk
+          git archive --format=zip HEAD -o dist/PhaseD-Exact-Source.zip
           git rev-parse HEAD > dist/SOURCE_COMMIT.txt
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs dist/Brick-F7Booster-PhaseC-Diagnostics.apk > dist/APK_SIGNATURE.txt
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging dist/Brick-F7Booster-PhaseC-Diagnostics.apk > dist/APK_MANIFEST.txt
-          sha256sum dist/Brick-F7Booster-PhaseC-Diagnostics.apk dist/PhaseC-Exact-Source.zip dist/PhaseC1-AndroidTest.apk > dist/SHA256SUMS
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs dist/Brick-F7Booster-PhaseD-Diagnostics.apk > dist/APK_SIGNATURE.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging dist/Brick-F7Booster-PhaseD-Diagnostics.apk > dist/APK_MANIFEST.txt
+          sha256sum dist/Brick-F7Booster-PhaseD-Diagnostics.apk dist/PhaseD-Exact-Source.zip dist/PhaseD1-AndroidTest.apk > dist/SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: phase-c-diagnostics-and-reports
+          name: phase-d-diagnostics-and-reports
           path: |
             dist/
             app/build/outputs/apk/debug/
@@ -90,7 +91,7 @@ jobs:
           log-accepted-android-sdk-licenses: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: phase-c-diagnostics-and-reports
+          name: phase-d-diagnostics-and-reports
           path: prebuilt
       - run: python3 tools/prepare_emulator_apks.py
       - name: Enable emulator KVM
@@ -107,7 +108,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: phase-c-android-smoke-reports-api-${{ matrix.api }}
+          name: phase-d-android-smoke-reports-api-${{ matrix.api }}
           path: |
             app/build/reports/androidTests/
             app/build/outputs/androidTest-results/
@@ -123,10 +124,10 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           path: collected
-      - run: python3 tools/package_phase_c.py
+      - run: python3 tools/package_phase_d.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: phase-c1-complete-verified-package
-          path: Brick-F7Booster-PhaseC1-Verified-Package.zip
+          name: phase-d1-complete-verified-package
+          path: Brick-F7Booster-PhaseD1-Verified-Package.zip
           if-no-files-found: error
           retention-days: 14
