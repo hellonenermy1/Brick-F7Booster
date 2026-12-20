@@ -103,6 +103,18 @@ def main():
         shell('am','start','-W','--user','0','-n',APP+'/com.brick.f7booster.MainActivity')
         window_check.controls(shell,APP,TARGET,REPORT.parent/'window-controls.json')
 
+def uptime():
+    line=shell("cat","/proc/uptime")
+    require(re.fullmatch(r"[0-9]+[.][0-9]{2} [0-9]+[.][0-9]{2}",line),"uptime format")
+    return [int(v.replace(".","")) for v in line.split()]
+
+def load_control():
+    # Disposable emulator only. The commands produce no files, use no network,
+    # and have independent OS deadlines even if the host disconnects.
+    require(shell("getprop","ro.kernel.qemu")=="1","emulator required")
+    return [subprocess.Popen(["adb","shell","timeout 4 yes > /dev/null"],
+            stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL) for _ in range(2)]
+
 def experiment(identity,uid,path,digest):
     global deadline
     idle_control=None
@@ -115,18 +127,26 @@ def experiment(identity,uid,path,digest):
         before=process()
         shell('am','start','-W','--user','0','-n',APP+'/com.brick.f7booster.MainActivity')
         time.sleep(2)
+        if kind=='load':
+            workers=load_control()
+            time.sleep(.20)
         start=time.monotonic()
         deadline=start+5
         samples,times,readings,pressure=[],[],[],[]
+        previous=uptime()
+        time.sleep(.22)
         for _ in range(2):
             require(process()==before,'process changed')
             samples.append(state(uid))
             require(cached(samples[-1]),'not cached')
             readings.append(reading(kind))
-            psi=shell('cat','/proc/pressure/cpu')
-            require(len(psi)<=1024,'PSI overflow')
-            print('cpu PSI',psi.splitlines()[0],flush=True)
-            pressure.append(psi)
+            end=uptime()
+            interval=end[0]-previous[0]
+            idle_ticks=end[1]-previous[1]
+            require(interval>=10 and 0<=idle_ticks<=2*interval+4,"invalid counters")
+            pressure.append(f"{interval} {idle_ticks}")
+            print("uptime and aggregate idle deltas",pressure[-1],flush=True)
+            previous=end
             times.append(int((time.monotonic()-start)*1000))
             if len(times)==1:time.sleep(.34)
         require(policy(identity,uid,before,times,samples,readings,pressure,kind=='idle'),'policy blocked')
@@ -171,6 +191,7 @@ def experiment(identity,uid,path,digest):
     report.update(post=post,effect='original process absent twice',elapsed_ms=int((time.monotonic()-start)*1000))
     REPORT.write_text(json.dumps(report,indent=2))
     print(report)
+    for worker in workers:worker.wait(timeout=6)
 
 if __name__=='__main__':
     main()

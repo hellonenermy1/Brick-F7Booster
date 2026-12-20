@@ -17,7 +17,15 @@ public final class FixturePolicy {
     private final ProcessKey process;
     private final long first,second,origin;
     private final Reading left,right;
-    private final PsiParser.Row psiLeft,psiRight;
+    private final double busyLeft,busyRight;
+    private static double busy(String row){
+        if(!row.matches("[0-9]{1,3} [0-9]{1,3}"))throw new IllegalArgumentException("uptime");
+        String[] parts=row.split(" ");
+        int dt=Integer.parseInt(parts[0]),idle=Integer.parseInt(parts[1]);
+        if(dt<10 || dt>150 || idle>2*dt+4)throw new IllegalArgumentException("clock");
+        // The emulator has two vCPUs. Penalize round-off on centisecond counters.
+        return Math.max(0,100*(1-(idle+2.0)/(2*(dt-1))));
+    }
     private record Reading(long start,long end,long cpu,int cores,long available){
         static Reading parse(String raw,int pid) {
             String[] f=raw.split(" ",-1);
@@ -44,9 +52,8 @@ public final class FixturePolicy {
         process=new ProcessKey(target,Integer.parseInt(a[6]),Long.parseLong(a[7]));
         left=Reading.parse(a[13],process.pid());
         right=Reading.parse(a[14],process.pid());
-        psiLeft=PsiParser.parse(a[16]).orElseThrow().some();
-        psiRight=PsiParser.parse(a[17]).orElseThrow().some();
-        if(psiRight.totalMicros()<psiLeft.totalMicros())throw new IllegalArgumentException("PSI reversed");
+        busyLeft=busy(a[16]);
+        busyRight=busy(a[17]);
         origin=left.start();
         first=left.end()-origin;
         second=right.end()-origin;
@@ -66,11 +73,11 @@ public final class FixturePolicy {
     }
     private Frame vector(long start,long end,boolean cached,Media media,Window window,double cpu){
         Reading r=end==first?left:right;
-        var psi=end==first?psiLeft:psiRight;
+        double utilization=end==first?busyLeft:busyRight;
         return new Frame(new Session.Presence(standIn,end,true,true,true,true,true,Session.Thermal.NORMAL),
             window,media,cached,true,true,new Protection.Evidence(target,Set.of(),true,end),process,
             new Metrics.Sample("elapsed process CPU lower bound",end,start,end,Metrics.Unit.PERCENT_ONE_CORE,cpu,true,target),
-            new Metrics.Sample("cpu PSI some avg10",end,start,end,Metrics.Unit.PERCENT_STALL_TIME,psi.avg10(),true,null),
+            new Metrics.Sample("paired uptime busy lower bound",end,start,end,Metrics.Unit.PERCENT_ALL_CORES,utilization,true,null),
             r.available());
     }
     private boolean exercise(boolean consent,Media media,Window window,double cpu){

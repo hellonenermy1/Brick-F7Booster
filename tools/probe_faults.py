@@ -37,7 +37,7 @@ def run(fault):
             return 'PID UID\n222 10009\n'+''.join(f'{i} 1\n' for i in range(1,11))+{'still':'111 10010','replacement':'333 10010'}.get(fault,'')
         raise AssertionError(args)
     p.deadline=None
-    with tempfile.TemporaryDirectory() as d,patch.dict(os.environ,dict(GITHUB_ACTIONS='true',F7_TEST_ONCE=p.TARGET)),patch.object(p.window_check,'controls'),patch.object(p,'identities',return_value=('10009','2','10011' if fault=='install' else '10010','1','a'*64)),patch.object(p,'reading',return_value='sample'),patch.object(p,'policy',return_value=fault!='policy'),patch.object(p,'REPORT',Path(d)/'report'),patch.object(p,'shell',side_effect=shell),patch.object(p,'adb',return_value=b'apk'),patch.object(Path,'read_bytes',return_value=b'wrong' if fault=='digest' else b'apk'),patch.object(p.time,'sleep'):
+    with tempfile.TemporaryDirectory() as d,patch.dict(os.environ,dict(GITHUB_ACTIONS='true',F7_TEST_ONCE=p.TARGET)),patch.object(p.window_check,'controls'),patch.object(p,'identities',return_value=('10009','2','10011' if fault=='install' else '10010','1','a'*64)),patch.object(p,'load_control',return_value=[]),patch.object(p,'uptime',side_effect=[[10,0],[40,40],[80,90],[100,90],[140,92],[180,94]]),patch.object(p,'reading',return_value='sample'),patch.object(p,'policy',return_value=fault!='policy'),patch.object(p,'REPORT',Path(d)/'report'),patch.object(p,'shell',side_effect=shell),patch.object(p,'adb',return_value=b'apk'),patch.object(Path,'read_bytes',return_value=b'wrong' if fault=='digest' else b'apk'),patch.object(p.time,'sleep'):
         try:p.main()
         except (RuntimeError,TimeoutError):assert fault
         else:assert not fault

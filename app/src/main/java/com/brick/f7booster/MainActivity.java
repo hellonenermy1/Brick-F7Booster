@@ -29,6 +29,7 @@ public final class MainActivity extends Activity {
         windowStatus.setText(windows.summary());
         windowStatus.postDelayed(stopReview,60000);
     }
+    private boolean localSnapshot;
     private TextView report;
     private ScrollView scroll;
     private AlertDialog appPicker;
@@ -38,7 +39,11 @@ public final class MainActivity extends Activity {
     private TextView recoveryStatus;
     private volatile SafetyRuntime.Preview selected;
     private boolean receivers;
-    private final BroadcastReceiver changes=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent intent){SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Package/profile/screen changed");selected=null;inventory=null;dismissPicker();cancelWork();unbind();report.setText(R.string.invalidated);updateStatus();}};
+    private final BroadcastReceiver changes=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent intent){SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Package/profile/screen changed");selected=null;inventory=null;dismissPicker();
+        if(!localSnapshot || !"package".equals(intent.getScheme())){
+            cancelWork();unbind();report.setText(R.string.invalidated);
+        }
+        updateStatus();}};
     private AndroidInventory.Snapshot inventory;
     private int inventoryOffset;
     private final ThreadPoolExecutor worker=new ThreadPoolExecutor(1,1,0L,TimeUnit.MILLISECONDS,new ArrayBlockingQueue<>(8),r->new Thread(r,"f7-ui-worker"),new ThreadPoolExecutor.DiscardOldestPolicy());
@@ -184,7 +189,7 @@ public final class MainActivity extends Activity {
         new AlertDialog.Builder(this).setTitle(R.string.start_session).setMessage(getString(R.string.confirm_session,preview.game().pkg())).setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(dialog,which)->runtimeTask(r->{r.beginReadOnly(preview);return r.status();})).show();
     }
     private void local(){
-        cancelWork();unbind();long expected=generation.incrementAndGet();
+        cancelWork();unbind();localSnapshot=true;long expected=generation.incrementAndGet();
         task=worker.submit(()->{
             try{
                 var memory=new ActivityManager.MemoryInfo();getSystemService(ActivityManager.class).getMemoryInfo(memory);
@@ -214,6 +219,7 @@ public final class MainActivity extends Activity {
         });
     }
     private void cancelWork(){
+        localSnapshot=false;
         generation.incrementAndGet();if(task!=null)task.cancel(true);worker.purge();
         // Removing the service closes its lane; no Binder wait on the UI thread.
     }

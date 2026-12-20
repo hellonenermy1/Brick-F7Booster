@@ -11,8 +11,16 @@ def classify(focus, activities, component):
     focused = focus.count('mCurrentFocus=')==1 and has_owner(focus)
     resumed = [row for row in activities.splitlines() if re.search(r'(?:topResumedActivity|mResumedActivity|ResumedActivity)[:=]',row)]
     visible = [row for row in activities.splitlines() if 'Task{' in row and ' visible=true' in row]
-    modes = [re.search(r' mode=([a-zA-Z_-]+)',row) for row in visible]
-    names = [m.group(1) if m else 'unknown' for m in modes]
+    # A Task can be printed both in the hierarchy and as a referenced object.
+    # Collapse identical task IDs only. Distinct tasks must veto.
+    tasks={}
+    for index,row in enumerate(visible):
+        match=re.search(r'Task\{([a-fA-F0-9]+) #([0-9]+) ',row)
+        key=match.groups() if match else ('unknown',index)
+        kind=re.search(r' mode=([a-zA-Z_-]+)',row)
+        mode=kind.group(1) if kind else 'unknown'
+        tasks[key]=mode if tasks.get(key,mode)==mode else 'conflict'
+    names = list(tasks.values())
     owner = bool(resumed) and all(has_owner(row) for row in resumed)
     return dict(focused=focused,resumed=owner,modes=names,
                 exclusive_control=focused and owner and names==['fullscreen'])

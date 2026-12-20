@@ -51,7 +51,8 @@ for api in (33, 35):
         assert 250<=end-start<=750 and (cpu-20)*100/(end-start)>=8
     assert len(probe['pressure'])==2
     for raw in probe['pressure']:
-        assert 5<=float(re.search(r"^some avg10=([0-9.]+) ",raw,re.M)[1])<=100
+        dt,idle=map(int,raw.split())
+        assert 10<=dt<=150 and 100*(1-(idle+2)/(2*(dt-1)))>=75
     assert probe["sample_ms"][1]-probe["sample_ms"][0]>=100 and probe["sample_ms"][0]>=100
     assert len(probe["post"])==2 and probe["post"][0]["at_ms"]<probe["post"][1]["at_ms"]<=probe["elapsed_ms"]
     assert all(x["rows"]>=10 and x["original_absent"] and x["uid_absent"] for x in probe["post"])

@@ -17,3 +17,8 @@ assert not check(focus.replace(component,component+'Extra'),task)
 assert not check(focus,task+'\n* Task{visible visible=true}')
 assert not check(focus,task,resumed+'\nResumedActivity: other/App')
 print('PASS 1 fullscreen control and 24 window vetoes')
+
+row='* Task{abcdef #11 type=standard visible=true mode=fullscreen}'
+assert check(focus,row+'\n'+row)
+assert not check(focus,row+'\n'+row.replace('#11','#12'))
+assert not check(focus,row+'\n'+row.replace('fullscreen','pinned'))

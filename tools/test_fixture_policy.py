@@ -1,7 +1,7 @@
 import subprocess, os,sys, tempfile
 from pathlib import Path
 import disposable_probe as probe
-base=['10001','1','10002','2','a'*64,'10002','333','789','150','350','18 (CACHED_RECENT)','18 (CACHED_RECENT)',probe.TARGET,'333 1000 1320 610 2 2000000000 1 1','333 1320 1640 610 2 2000000000 1 1','1700','some avg10=5.00 avg60=1.00 avg300=0.10 total=10','some avg10=6.00 avg60=1.00 avg300=0.10 total=12']
+base=['10001','1','10002','2','a'*64,'10002','333','789','150','350','18 (CACHED_RECENT)','18 (CACHED_RECENT)',probe.TARGET,'333 1000 1320 610 2 2000000000 1 1','333 1320 1640 610 2 2000000000 1 1','1700','32 4','35 3']
 def run(values):
  return subprocess.run(['java','-cp',sys.argv[1],'f7.core.FixturePolicy',*values],capture_output=True,text=True,timeout=4)
 r=run(base)
@@ -40,8 +40,8 @@ for idx,value in [(13,'333 1000 1320 30 2 2000000000 1 1'),(14,'333 1319 1640 61
 assert run([x.replace(' 610 ',' 0 ') for x in base]).stdout.strip()=='IDLE_BLOCKED'
 print('PASS nine counter denials and idle control')
 
-for i,value in [(16,base[16].replace('5.00','4.99')),(17,'bad'),(17,base[17].replace('12','9'))]:
+for i,value in [(16,'32 17'),(17,'bad'),(17,'20 99')]:
  row=base.copy()
  row[i]=value
  assert run(row).returncode!=0
-print('PASS PSI threshold, malformed and reversed counter vetoes')
+print('PASS utilization threshold, malformed and impossible idle counter vetoes')
