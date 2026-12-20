@@ -2,6 +2,8 @@
 
 ## Phase F · Field build available, physical release blocked
 
+20 December 2026, 19:43 SGT. First private field snapshot reviewed. The reported APK and signer digests matched F1. Profile eligibility and a completed shell read remain unresolved. The report stays private. [Read-only troubleshooting](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F1_VERIFICATION.md#field-follow-up). No release or permission changes.
+
 20 December 2026, 19:27 SGT. No POCO F7 was attached. The Android 13 and 15 emulators both produced reports that the reviewer correctly classified as blocked. No real phone, Shizuku, FPS or battery qualification is claimed. Keep [#2](https://github.com/hellonenermy1/Brick-F7Booster/issues/2) open.
 
 Install only the debug field APK. The separate ID com.brick.f7booster.field keeps Phase E data isolated. On Home use **Inspect with Shizuku** if already available, then **Run phone check** and **Save report**. Keep the JSON private. [Phone instructions](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md).
