@@ -15,11 +15,35 @@ import java.util.concurrent.atomic.AtomicLong;
 
 /** User-triggered, offline diagnostics; no FGS, boot receiver, overlay or polling. */
 public final class MainActivity extends Activity {
+    private final WindowReview windows=new WindowReview();
+    private TextView windowStatus;
+    private final Runnable stopReview=()->endReview();
+    private void endReview(){
+        windows.end(SystemClock.elapsedRealtime());
+        windowStatus.removeCallbacks(stopReview);
+        windowStatus.setText(windows.summary());
+    }
+    private void beginReview(){
+        windowStatus.removeCallbacks(stopReview);
+        windows.begin(SystemClock.elapsedRealtime(),isInMultiWindowMode(),isInPictureInPictureMode());
+        windowStatus.setText(windows.summary());
+        windowStatus.postDelayed(stopReview,60000);
+    }
+    private boolean localSnapshot;
     private TextView report;
+    private ScrollView scroll;
+    private AlertDialog appPicker;
+    private void dismissPicker(){
+        if(appPicker!=null){appPicker.dismiss();appPicker=null;}
+    }
     private TextView recoveryStatus;
     private volatile SafetyRuntime.Preview selected;
     private boolean receivers;
-    private final BroadcastReceiver changes=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent intent){SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Package/profile/screen changed");selected=null;updateStatus();}};
+    private final BroadcastReceiver changes=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent intent){SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Package/profile/screen changed");selected=null;inventory=null;dismissPicker();
+        if(!localSnapshot || !"package".equals(intent.getScheme())){
+            cancelWork();unbind();report.setText(R.string.invalidated);
+        }
+        updateStatus();}};
     private AndroidInventory.Snapshot inventory;
     private int inventoryOffset;
     private final ThreadPoolExecutor worker=new ThreadPoolExecutor(1,1,0L,TimeUnit.MILLISECONDS,new ArrayBlockingQueue<>(8),r->new Thread(r,"f7-ui-worker"),new ThreadPoolExecutor.DiscardOldestPolicy());
@@ -67,12 +91,19 @@ public final class MainActivity extends Activity {
         var title=new TextView(this);title.setText(R.string.title);title.setTextSize(24);column.addView(title);
         var scope=new TextView(this);scope.setText(R.string.scope);column.addView(scope);
         recoveryStatus=new TextView(this);recoveryStatus.setText(R.string.recovery_checking);
-        button(column,R.string.choose_game,()->pick(false));
+        windowStatus=new TextView(this);
+        windowStatus.setText(R.string.window_explain);
+        windowStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        column.addView(windowStatus);
+        button(column,R.string.window_check,()->{if(windows.active())endReview();else beginReview();});
+        button(column,R.string.cleanup_check,()->{var window=InterruptionGuard.window(this);runtimeTask(r->InterruptionGuard.report(this,window));});
+        button(column,R.string.review_candidate,()->pick(R.string.review_candidate));
+        button(column,R.string.choose_game,()->pick(R.string.choose_game));
         button(column,R.string.start_session,this::startSession);
         button(column,R.string.end_session,()->{SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.end("User ended");updateStatus();});
         button(column,R.string.recovery_review,()->runtimeTask(r->r.review()));
         button(column,R.string.acknowledge,()->runtimeTask(r->{r.acknowledgeInterrupted();return r.review();}));
-        button(column,R.string.protect_app,()->pick(true));
+        button(column,R.string.protect_app,()->pick(R.string.protect_app));
         button(column,R.string.capability_matrix,()->runtimeTask(r->r.capabilityReport()));
         button(column,R.string.live_safety,()->runtimeTask(r->{if(selected==null)return getString(R.string.choose_first);var snapshot=r.safety(selected.game());StringBuilder out=new StringBuilder();for(var item:snapshot.signals(SystemClock.elapsedRealtime()).entrySet())out.append(item.getKey()).append(": ").append(item.getValue().state()).append(" · ").append(item.getValue().source()).append('\n');return out.toString();}));
         button(column,R.string.inspect,this::local);
@@ -82,7 +113,7 @@ public final class MainActivity extends Activity {
         button(column,R.string.next_page,()->{if(inventory!=null&&!inventory.rows().isEmpty()){cancelWork();unbind();inventoryOffset=(inventoryOffset+50>=inventory.rows().size())?0:inventoryOffset+50;report.setText(AndroidInventory.page(inventory,inventoryOffset));}});
         button(column,R.string.cancel,()->{cancelWork();unbind();report.setText(R.string.canceled);});
         report=new TextView(this);report.setText(R.string.initial);report.setTextIsSelectable(true);report.setTextSize(16);column.addView(report);
-        var scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.addView(column);
+        scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.addView(column);
         var outer=new LinearLayout(this);outer.setOrientation(LinearLayout.VERTICAL);outer.setPadding(pad,pad,pad,pad);
         outer.setOnApplyWindowInsetsListener((view,insets)->{var bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());view.setPadding(pad+bars.left,pad+bars.top,pad+bars.right,pad+bars.bottom);return insets;});
         outer.addView(recoveryStatus,new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,LinearLayout.LayoutParams.WRAP_CONTENT));
@@ -109,16 +140,46 @@ public final class MainActivity extends Activity {
         task=worker.submit(()->{try{SafetyRuntime r=((App)getApplication()).runtime();display(expected,action.run(r));updateStatus();}catch(Exception e){display(expected,getString(R.string.error_report,e.getClass().getSimpleName()));updateStatus();}});
     }
     private void updateStatus(){runOnUiThread(()->{SafetyRuntime r=((App)getApplication()).existingRuntime();if(recoveryStatus!=null&&r!=null&&!isDestroyed())recoveryStatus.setText(r.status());});}
-    private void pick(boolean protection){
+    private void pick(@androidx.annotation.StringRes int action){
         cancelWork();unbind();long expected=generation.incrementAndGet();
         task=worker.submit(()->{
             try{
-                var list=AndroidInventory.collect(this).rows().stream().filter(row->row.identity().isPresent()&&!row.pkg().equals(BuildConfig.APPLICATION_ID)&&getPackageManager().getLaunchIntentForPackage(row.pkg())!=null).toArray(AndroidInventory.Row[]::new);
-                String[] labels=new String[list.length];for(int i=0;i<list.length;i++)labels[i]=list[i].pkg();
-                runOnUiThread(()->{if(!started||expected!=generation.get())return;new AlertDialog.Builder(this).setTitle(protection?R.string.protect_app:R.string.choose_game).setItems(labels,(dialog,index)->runtimeTask(r->{
-                    if(protection){r.protect(list[index].pkg());return getString(R.string.protected_saved,list[index].pkg());}
-                    selected=r.preview(list[index].pkg());return getString(R.string.game_selected,selected.game().pkg());
-                })).setNegativeButton(android.R.string.cancel,null).show();});
+                var budget=new Budget(SystemClock.elapsedRealtime());
+                var snapshot=AndroidInventory.collect(this);
+                var list=snapshot.rows().stream().filter(row->!Thread.currentThread().isInterrupted()
+                    && budget.remaining(SystemClock.elapsedRealtime())>0 && row.identity().isPresent()
+                    && !row.pkg().equals(BuildConfig.APPLICATION_ID)
+                    && (action==R.string.review_candidate || getPackageManager().getLaunchIntentForPackage(row.pkg())!=null))
+                    .toArray(AndroidInventory.Row[]::new);
+                boolean partial=!snapshot.complete() || budget.remaining(SystemClock.elapsedRealtime())==0;
+                String[] labels=new String[list.length];
+                for(int i=0;i<list.length;i++)labels[i]=list[i].pkg();
+                runOnUiThread(()->{
+                    if(!started||expected!=generation.get())return;
+                    if(list.length==0){report.setText(R.string.no_candidates);return;}
+                    dismissPicker();
+                    appPicker=new AlertDialog.Builder(this).setTitle(action).setItems(labels,(dialog,index)->{
+                        if(!started || expected!=generation.get())return;
+                        var pinned=list[index].identity().orElseThrow();
+                        runtimeTask(r->{
+                            CleanupReview.requireSame(this,pinned);
+                            if(action==R.string.review_candidate){
+                                var current=selected;
+                                return CleanupReview.inspect(this,r,pinned,current==null?null:current.game());
+                            }
+                            if(action==R.string.protect_app){
+                                r.protect(pinned);
+                                return getString(R.string.protected_saved,pinned.pkg());
+                            }
+                            if(action!=R.string.choose_game)throw new SecurityException();
+                            var next=r.preview(pinned.pkg());
+                            if(!next.game().equals(pinned))throw new SecurityException("Changed game");
+                            selected=next;
+                            return getString(R.string.game_selected,pinned.pkg());
+                        });
+                    }).setNegativeButton(android.R.string.cancel,null).show();
+                    if(partial)appPicker.setTitle(getString(R.string.partial_list,getString(action)));
+                });
             }catch(Exception e){display(expected,getString(R.string.error_report,e.getClass().getSimpleName()));}
         });
     }
@@ -128,7 +189,7 @@ public final class MainActivity extends Activity {
         new AlertDialog.Builder(this).setTitle(R.string.start_session).setMessage(getString(R.string.confirm_session,preview.game().pkg())).setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(dialog,which)->runtimeTask(r->{r.beginReadOnly(preview);return r.status();})).show();
     }
     private void local(){
-        cancelWork();unbind();long expected=generation.incrementAndGet();
+        cancelWork();unbind();localSnapshot=true;long expected=generation.incrementAndGet();
         task=worker.submit(()->{
             try{
                 var memory=new ActivityManager.MemoryInfo();getSystemService(ActivityManager.class).getMemoryInfo(memory);
@@ -148,12 +209,25 @@ public final class MainActivity extends Activity {
             report.setText(R.string.connecting);bound=true;connection=connectionFor(generation.get());Shizuku.bindUserService(serviceArgs,connection);
         }catch(RuntimeException e){bound=false;report.setText(getString(R.string.error_report,e.getClass().getSimpleName()));}
     }
-    private void display(long expected,String text){runOnUiThread(()->{if(generation.get()==expected&&!isFinishing()&&!isDestroyed())report.setText(text);});}
+    private void display(long expected,String text){
+        runOnUiThread(()->{
+            if(expected!=generation.get() || !started || isFinishing() || isDestroyed())return;
+            report.setText(text);
+            report.post(()->{
+                if(started && expected==generation.get())scroll.smoothScrollTo(0,report.getTop());
+            });
+        });
+    }
     private void cancelWork(){
+        localSnapshot=false;
         generation.incrementAndGet();if(task!=null)task.cancel(true);worker.purge();
         // Removing the service closes its lane; no Binder wait on the UI thread.
     }
     private void unbind(){ServiceConnection old=connection;connection=null;if(bound&&old!=null){bound=false;try{Shizuku.unbindUserService(serviceArgs,old,true);}catch(RuntimeException ignored){/* binder may be dead */}}remote=null;}
-    @Override protected void onStop(){started=false;SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null){r.observer(null);r.visible(false);}if(receivers){unregisterReceiver(changes);receivers=false;}cancelWork();unbind();try{power.removeThermalStatusListener(thermalListener);}catch(RuntimeException ignored){/* unavailable */}thermalKnown=false;super.onStop();}
+    @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(!focus){windows.focusLost(SystemClock.elapsedRealtime());interruptSession();}}
+    @Override public void onMultiWindowModeChanged(boolean active,android.content.res.Configuration config){super.onMultiWindowModeChanged(active,config);if(active){windows.multiWindow(SystemClock.elapsedRealtime());interruptSession();}}
+    @Override public void onPictureInPictureModeChanged(boolean active,android.content.res.Configuration config){super.onPictureInPictureModeChanged(active,config);if(active){windows.picture(SystemClock.elapsedRealtime());interruptSession();}}
+    private void interruptSession(){if(windows.active())windowStatus.setText(windows.summary());SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Window interrupted");}
+    @Override protected void onStop(){started=false;if(windows.active())endReview();dismissPicker();SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null){r.observer(null);r.visible(false);}if(receivers){unregisterReceiver(changes);receivers=false;}cancelWork();unbind();try{power.removeThermalStatusListener(thermalListener);}catch(RuntimeException ignored){/* unavailable */}thermalKnown=false;super.onStop();}
     @Override protected void onDestroy(){Shizuku.removeBinderDeadListener(dead);Shizuku.removeRequestPermissionResultListener(permission);worker.shutdownNow();super.onDestroy();}
 }
