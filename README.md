@@ -1,6 +1,14 @@
 # F7 Game Booster V1
 
-## Phase D · Adaptive pressure monitoring and benchmarks
+## Phase E · Personalized library and private history
+
+20 December 2026, 19:15 SGT. Confirm installed games under Games, choose Safe or Endurance, and use History to opt into local monitor trends. **The phone APK remains read-only.** The signing rehearsal used a throwaway certificate. The debug signer changed since Phase D. Preserve previous data and use a clean test environment.
+
+- [Tested source 325835a6b5](https://github.com/hellonenermy1/Brick-F7Booster/commit/325835a6b59210c8bb41db22e0070517ef901708) · [Audit and hashes](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-e/docs/phase-e/E1_VERIFICATION.md) · [Draft PR #6](https://github.com/hellonenermy1/Brick-F7Booster/pull/6)
+- [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50617406734) · [Android build and tests](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50617406760) · [Temporary package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50617406760/artifacts/17362384323)
+- Diagnostics APK SHA-256 `29d05095f955a8ab10f98b8b53e0eedeab96de88225e5a108498b36dc67edfe3`. Production signing, physical F7 validation and Shizuku safety checks remain open under [#2](https://github.com/hellonenermy1/Brick-F7Booster/issues/2).
+
+## Historical Phase D · Adaptive pressure monitoring and benchmarks
 
 20 December 2026, 17:10 SGT. Start adaptive pressure monitoring on the diagnostics screen to inspect available memory, thermal state, stall counters and scan cost. Monitoring stops when focus is lost. **The phone APK is read-only.** Five alternating sampler pairs on each emulator measure overhead only. Real POCO F7 frame, power and safety evidence remains open under [#2](https://github.com/hellonenermy1/Brick-F7Booster/issues/2).
 
