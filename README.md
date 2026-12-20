@@ -1,6 +1,15 @@
 # F7 Game Booster V1
 
-## Phase B6 • Per-app review and integrated emulator test
+## Phase B • Disposable-app test milestone passed
+
+20 December 2026, 13:55 SGT. Master §17 B passed on Android API 33 and 35 under the controlled emulator conditions below. Both jobs left the idle fixture alone. Each made one background-only request on the loaded test package and confirmed its PID and UID absent twice. Notification-shade and PiP controls vetoed the foreground check. **The phone APK remains read-only.** No production cleanup or performance qualification is implied.
+
+- [Tested source 5a82b2b2e8](https://github.com/hellonenermy1/Brick-F7Booster/commit/5a82b2b2e869aa77e636064962ee37daf1ca2e49) · [B8 evidence and limits](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-b/docs/phase-b/B8_VERIFICATION.md) · [Draft PR #3](https://github.com/hellonenermy1/Brick-F7Booster/pull/3)
+- [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50587972738) · [Build, emulator jobs and package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50587972850) · [Temporary artifact](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50587972850/artifacts/17351015395)
+- 2,188 JVM assertions, 500 concurrent rounds and 23 Android test executions per API. See the audit for measured CPU, pressure, time and safety evidence.
+- Diagnostics APK SHA-256 `f0bc799e8da09e73a044157639b594f86837bb4d1570be89a01af8003257af7e`. The signer differs from B6. Preserve existing data and use a clean test environment. Real Shizuku and F7 release checks remain open under [#2](https://github.com/hellonenermy1/Brick-F7Booster/issues/2).
+
+## Historical Phase B6 • Per-app review and integrated emulator test
 
 19 December 2026, 21:53 SGT. Choose **Check one app for cleanup blockers** to inspect a package without approving or closing it. The emulator test now requires a Java policy decision before a single background-only request on the dedicated test package. The app itself remains read-only.
 
