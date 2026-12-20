@@ -33,3 +33,4 @@ run_test 'com.brick.f7booster.AuthorityProcessTests#prepareBeforeProcessDeath' 1
 adb shell am force-stop com.brick.f7booster.diagnostics
 run_test 'com.brick.f7booster.AuthorityProcessTests#recoverInNewProcess' 1 after-process-death
 F7_TEST_ONCE=com.brick.f7booster.diagnostics.test python3 tools/disposable_probe.py
+F7_RESTRICT_ONCE=com.brick.f7booster.diagnostics.test python3 tools/restriction_probe.py
