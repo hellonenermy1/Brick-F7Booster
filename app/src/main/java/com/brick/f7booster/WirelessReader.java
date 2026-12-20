@@ -72,12 +72,18 @@ final class WirelessReader extends AbsAdbConnectionManager {
             throw new SecurityException();
         String[] owners=context.getPackageManager().getPackagesForUid(android.os.Process.myUid());
         if(owners==null||owners.length!=1||!BuildConfig.APPLICATION_ID.equals(owners[0]))throw new SecurityException();
+        var prefs=context.getSharedPreferences("local-adb",Context.MODE_PRIVATE);
         try(var gate=new LocalSocketGate();var client=new WirelessReader(code!=null)){
             if(code!=null){
                 if(!client.pair(HOST,port,code))throw new IOException();
+                if(!prefs.edit().remove("daemon").putBoolean("paired",true).commit())throw new IOException();
                 return null;
             }
-            if(!client.connect(HOST,port))throw new IOException();
+            if(!prefs.getBoolean("paired",false)||!client.connect(HOST,port))throw new IOException();
+            byte[] peer=client.getAdbConnection().localPeer();
+            String fingerprint=android.util.Base64.encodeToString(MessageDigest.getInstance("SHA-256").digest(peer),android.util.Base64.NO_WRAP);
+            String previous=prefs.getString("daemon",null);
+            if(previous!=null&&!previous.equals(fingerprint))throw new IOException("Re-pair after daemon change");
             String uid=client.read(Read.UID);
             if(!"2000".equals(uid)||!allowed(uid,client.read(Read.USER)))throw new SecurityException();
             StringBuilder result=new StringBuilder("Wireless read-only sources\nSHELL_UID: SUPPORTED\n");
@@ -90,6 +96,7 @@ final class WirelessReader extends AbsAdbConnectionManager {
                 psi.ifPresent(p->result.append("Stalled over 10 s: ").append(p.some().avg10()).append("%\n"));
             }
             if(!allowed(uid,client.read(Read.USER))||!AndroidIdentity.primaryReader(context))throw new SecurityException();
+            if(previous==null&&!prefs.edit().putString("daemon",fingerprint).commit())throw new IOException();
             return result.append("Mutations: DISABLED").toString();
         }
     }

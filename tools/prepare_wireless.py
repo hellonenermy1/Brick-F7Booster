@@ -34,3 +34,36 @@ change('SslUtils','if (sslContext != null) {','customConscrypt = true;', '''Prov
         sslContext = SSLContext.getInstance("TLSv1.3", provider);
         ''')
 change('SslUtils','customConscrypt = true;', 'sslContext.init(', 'customConscrypt = true;\n        ')
+# adbd uses an ephemeral self-signed leaf. Validate it, then enforce key
+# continuity for inspections before opening a shell. Pairing uses SPAKE2.
+change('SslUtils','@SuppressLint("TrustAllX509TrustManager")','            @Override\n            public X509Certificate[] getAcceptedIssuers()', '''@SuppressLint("CustomX509TrustManager")
+    private static X509TrustManager localDaemonTrust() {
+        return new X509TrustManager() {
+            @Override public void checkClientTrusted(X509Certificate[] chain, String authType)
+                    throws java.security.cert.CertificateException {
+                throw new java.security.cert.CertificateException("Client only");
+            }
+            @Override public void checkServerTrusted(X509Certificate[] chain, String authType)
+                    throws java.security.cert.CertificateException {
+                if (chain == null || chain.length != 1) throw new java.security.cert.CertificateException();
+                X509Certificate leaf = chain[0];
+                leaf.checkValidity();
+                try {
+                    if (!(leaf.getPublicKey() instanceof java.security.interfaces.RSAPublicKey)
+                            || ((java.security.interfaces.RSAPublicKey)leaf.getPublicKey()).getModulus().bitLength() < 2048)
+                        throw new java.security.cert.CertificateException();
+                    leaf.verify(leaf.getPublicKey());
+                } catch (java.security.GeneralSecurityException invalid) {
+                    throw new java.security.cert.CertificateException(invalid);
+                }
+            }
+''')
+change('SslUtils','getAllAcceptingTrustManager()',None,'localDaemonTrust()')
+change('AdbConnection','private volatile boolean mIsTls = false;',None,'''private volatile boolean mIsTls = false;
+    private volatile byte[] peer;
+    public byte[] localPeer() { return peer.clone(); }''')
+change('AdbConnection','tlsSocket.startHandshake();',None,'''tlsSocket.startHandshake();
+                                peer = tlsSocket.getSession().getPeerCertificates()[0].getPublicKey().getEncoded();''')
+change('PairingConnectionCtx','mInputStream.close();',None,'if (mInputStream != null) mInputStream.close();')
+change('PairingConnectionCtx','mOutputStream.close();',None,'if (mOutputStream != null) mOutputStream.close();')
+change('PairingConnectionCtx','if (mState != State.Ready) {\n            mPairingAuthCtx.destroy();',None,'if (mPairingAuthCtx != null) {\n            mPairingAuthCtx.destroy();')

@@ -2,7 +2,7 @@
 from copy import deepcopy
 from field_review import review,KEYS,CASES,DISABLED,PIN,unique
 digest,cert='0'*64,'1'*64
-base=dict(schema=1,phase='F2',version=10015,app='com.brick.f7booster.wireless',release='BLOCKED',
+base=dict(visibleProfiles=2,crossProfileActions=False,schema=1,phase='F2',version=10015,app='com.brick.f7booster.wireless',release='BLOCKED',
           firmwareHash='2'*64,apkSha256=digest,signer=cert,disabled=list(DISABLED),brand='POCO',model='fixture',
           incremental=PIN,api=35,emulatorHint=False,interactive=True,locked=False,charging=False,interrupted=False,
           lowMemory=False,thermal='NORMAL',journal='EMPTY',availableBytes=2000000000,totalBytes=8000000000,
@@ -21,7 +21,7 @@ for k in CASES:
 for k in KEYS:
     x=deepcopy(base);x.pop('shell');x['capabilities'][k]['status']='UNVERIFIED'
     assert check(x)['unknownCapabilities']==[k]
-for key,bad in [('signer',digest),('apkSha256',cert),('release','PASS'),('api',32),('journal',None),
+for key,bad in [('signer',digest),('apkSha256',cert),('release','PASS'),('api',32),('crossProfileActions',True),('visibleProfiles',False),('journal',None),
                 ('schema',2),('manual',{}),('capabilities',{}),('disabled',[]),('scanMs',5000),
                 ('elapsedMs',80000),('availableBytes',-1),('locked',0),('emulatorHint',None),
                 ('shell',dict(base['shell'],user=999)),('shell',dict(base['shell'],uid=0)),('shell',dict(base['shell'],atMs=1))]:

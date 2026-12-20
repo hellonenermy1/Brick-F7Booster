@@ -106,7 +106,7 @@ final class FieldReport {
         var denied=new JSONArray();
         for(var op:ReleaseGate.Operation.values())if(!ReleaseGate.permits(op))denied.put(op.name());
         result.put("disabled",denied);
-        long now=SystemClock.elapsedRealtime();
+        if(result.has("shell")&&!fresh(shell,SystemClock.elapsedRealtime()))throw new IOException("Expired read");
         guard(budget);
         result.put("elapsedMs",SystemClock.elapsedRealtime());
         if(result.toString().length()>32768)throw new IOException("oversize");

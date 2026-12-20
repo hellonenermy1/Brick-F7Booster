@@ -37,7 +37,9 @@ def read(path,limit):
 def review(data,digest,cert,frames=None):
     require(data['schema']==1 and data['phase']=='F2' and data['version']==10015
             and data['app']=='com.brick.f7booster.wireless' and data['release']=='BLOCKED','wrong build')
-    for key in ('firmwareHash','apkSha256','signer'):
+    require(data['crossProfileActions'] is False and type(data['visibleProfiles']) is int
+            and data['visibleProfiles']>=-1,'profile guard')
+    for key in ('firmwareHash' ,'apkSha256','signer'):
         require(re.fullmatch('[a-f0-9]{64}',data[key]),'malformed digest')
     require(data['apkSha256']==digest and data['signer']==cert,'APK or signer mismatch')
     require(len(data['disabled'])==3 and set(data['disabled'])==DISABLED,'mutation gate mismatch')
@@ -63,11 +65,11 @@ def review(data,digest,cert,frames=None):
     if pending:issues.append('incomplete capability coverage')
     if 'shell' in data:
         shell=data['shell']
-        require(shell['uid']==2000 and shell['transport']=='loopback-tls' and shell['user']==0
+        require(type(shell['user']) is int and type(shell['uid']) is int and shell['uid']==2000 and shell['transport']=='loopback-tls' and shell['user']==0
                 and type(shell['atMs']) is int and 0<=data['elapsedMs']-shell['atMs']<=60000,'invalid shell')
         require(set(shell['sources'])==set('SHELL_UID CPU_PSI MEMORY_PSI IO_PSI MEMORY'.split())
                 and all(v in STATUS for v in shell['sources'].values()) and shell['sources']['SHELL_UID']=='SUPPORTED'
-                and not {'ADB_TRANSPORT','WIRELESS_ADB','SHELL_UID'}.intersection(pending),'inconsistent shell report')
+                and not {'PRIMARY_USER','ADB_TRANSPORT','WIRELESS_ADB','SHELL_UID'}.intersection(pending),'inconsistent shell report')
     else:issues.append('no recent loopback shell observation')
     require(all(v in ('Untested','Observed OK','Problem','Unavailable') for v in data['manual'].values()),'unknown outcome')
     failed=[n for n in CASES if data['manual'][n]=='Problem']
