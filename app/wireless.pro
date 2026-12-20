@@ -1,0 +1,11 @@
+# Keep diagnostics and test names stable. Only remove unreachable classes.
+-dontobfuscate
+-dontoptimize
+-keep class com.brick.** { *; }
+-keep class f7.core.** { *; }
+-keep class org.conscrypt.** { *; }
+-keep class io.github.muntashirakon.adb.SslUtils { *; }
+-keep class androidx.test.** { *; }
+-keep class org.junit.** { *; }
+-keep class junit.** { *; }
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,SourceFile,LineNumberTable
