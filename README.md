@@ -1,6 +1,14 @@
 # F7 Game Booster V1
 
-## Phase F · Field build available, physical release blocked
+## Phase F2 · Built-in Wireless debugging
+
+20 December 2026, 20:10 SGT. Private, read-only test build. **Release blocked.** Use Brick F7 Wireless on the main space. Shizuku is no longer required. Leave Second Space and Dual Apps intact. [Phone steps](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md) · [Audit and limitations](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F2_VERIFICATION.md) · [Draft #7](https://github.com/hellonenermy1/Brick-F7Booster/pull/7)
+
+- [Tested source 821de0b790](https://github.com/hellonenermy1/Brick-F7Booster/commit/821de0b790affd6f6ab7379b5fae548dd2e213ab) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50622645811) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50622645809) · [Temporary package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50622645809/artifacts/17364319464)
+- Brick-F7Booster-PhaseF-Wireless.apk · 2,789,839 bytes · SHA-256 `cac7c806b760ed87d9759c46994d5066e8ad4e55b96cb6e54415caa0a965f42d`
+- Both emulator controls stayed blocked. A loopback test covered TLS client authentication and rejection of incomplete pairing. Full wireless pairing, shell reads and hardware performance on HyperOS remain unverified.
+
+## Historical Phase F1 · Field build available, physical release blocked
 
 20 December 2026, 19:43 SGT. First private field snapshot reviewed. The reported APK and signer digests matched F1. Profile eligibility and a completed shell read remain unresolved. The report stays private. [Read-only troubleshooting](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F1_VERIFICATION.md#field-follow-up). No release or permission changes.
 
