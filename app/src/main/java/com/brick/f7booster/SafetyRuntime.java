@@ -102,7 +102,7 @@ public final class SafetyRuntime {
     public synchronized String review()throws IOException {
         StringBuilder out=new StringBuilder(status()).append('\n');
         for(var item:RecoveryReview.inspect(store,id->{try{return new RecoveryReview.Observation(AndroidIdentity.resolve(context,id.pkg()),null,false,false,true);}catch(Exception unknown){return null;}}))out.append(item.identity().pkg()).append(" · ").append(item.phase()).append(" · original ").append(item.original()).append(" · ").append(item.decision()).append('\n');
-        return out.append("No restore mode can be supplied by the UI. AppOps ownership/scope is unqualified; no setting is written.\nLegacy app journals are outside this app's storage.").toString();
+        return out.append("No restore mode can be supplied by the UI. AppOps ownership and scope remain unverified. No setting is written.\nKeep the original app and its data until recovery is verified. Clearing data or uninstalling may erase the only recovery record. If another app changed the same setting, review it before restoring.\nLegacy app journals are outside this app's storage.").toString();
     }
     public synchronized SafetySnapshot safety(Identity identity)throws Exception{return LiveSafety.collect(context,identity,permanent);}
     public synchronized Session.State state(){return coordinator.state();}

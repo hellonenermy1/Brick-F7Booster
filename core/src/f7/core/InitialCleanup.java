@@ -60,7 +60,7 @@ public final class InitialCleanup {
     public synchronized void cancel(){closed=true;first.clear();}
     public synchronized int slotsUsed(){return used.size();}
 
-    private static boolean pressure(Metrics.Sample s,long now){
+    static boolean pressure(Metrics.Sample s,long now){
         // PSI is a rolling contention signal, not a utilization percentage.
         if(s.valid(now,1000,Metrics.Unit.PERCENT_ALL_CORES,null))return s.value()>=75;
         return s.valid(now,1000,Metrics.Unit.PERCENT_STALL_TIME,null)

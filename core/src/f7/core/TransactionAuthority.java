@@ -28,14 +28,31 @@ public final class TransactionAuthority {
         var current=backend.inspect(approved);
         if(!safe(approved,current)||current.mode()==Recovery.Mode.IGNORE)return Outcome.REVIEW_REQUIRED;
         var snapshot=store.load();
-        if(!snapshot.records().isEmpty())throw new IOException("Unresolved transaction");
+        if(snapshot.records().size()>=Journal.MAX_RECORDS)throw new IOException("Journal capacity");
+        for(var prior:snapshot.records()){
+            if(!session.equals(prior.session())||prior.phase()!=Recovery.Phase.APPLIED_VERIFIED
+                    ||prior.identity().uid()==approved.uid()||prior.identity().pkg().equals(approved.pkg()))
+                throw new IOException("Unresolved transaction");
+            var observed=backend.inspect(prior.identity());
+            if(!safe(prior.identity(),observed)||observed.mode()!=prior.requested()){
+                uncertain=true;
+                return Outcome.REVIEW_REQUIRED;
+            }
+        }
         var tx=new Recovery.Record(1,session,UUID.randomUUID(),approved,current.mode(),Recovery.Mode.IGNORE,Recovery.Phase.PREPARED,now);
         try{
             snapshot=store.prepare(snapshot.revision(),tx);
             snapshot=store.advance(snapshot.revision(),tx.transaction(),Recovery.Phase.APPLYING);
+            var latest=backend.inspect(approved);
+            if(!safe(approved,latest)||latest.mode()!=current.mode()){
+                store.advance(snapshot.revision(),tx.transaction(),Recovery.Phase.REVIEW_REQUIRED);
+                uncertain=true;
+                return Outcome.REVIEW_REQUIRED;
+            }
             try{backend.applyIgnore(approved);}catch(IOException timeout){/* may have written; read back */}
             var observed=backend.inspect(approved);
-            if(!safe(approved,observed)||observed.mode()!=Recovery.Mode.IGNORE){uncertain=true;return Outcome.REVIEW_REQUIRED;}
+            if(!safe(approved,observed))return review(snapshot,tx.transaction());
+            if(observed.mode()!=Recovery.Mode.IGNORE){uncertain=true;return Outcome.REVIEW_REQUIRED;}
             store.advance(snapshot.revision(),tx.transaction(),Recovery.Phase.APPLIED_VERIFIED);
             return Outcome.APPLIED_VERIFIED;
         }catch(IOException|RuntimeException failure){uncertain=true;throw failure;}
@@ -47,16 +64,25 @@ public final class TransactionAuthority {
         if(tx.phase()==Recovery.Phase.REVIEW_REQUIRED||tx.phase()==Recovery.Phase.RESTORED_VERIFIED)return Outcome.REVIEW_REQUIRED;
         try{
             var current=backend.inspect(tx.identity());
-            if(!safe(tx.identity(),current)){uncertain=true;return Outcome.REVIEW_REQUIRED;}
-            if(tx.phase()==Recovery.Phase.PREPARED&&current.mode()!=tx.original()){uncertain=true;return Outcome.REVIEW_REQUIRED;}
-            if(current.mode()!=tx.original()&&current.mode()!=tx.requested()){uncertain=true;return Outcome.REVIEW_REQUIRED;}
+            if(!safe(tx.identity(),current))return review(snapshot,transaction);
+            if(tx.phase()==Recovery.Phase.PREPARED&&current.mode()!=tx.original())return review(snapshot,transaction);
+            if(current.mode()!=tx.original()&&current.mode()!=tx.requested())return review(snapshot,transaction);
             if(tx.phase()!=Recovery.Phase.RESTORE_PENDING)snapshot=store.advance(snapshot.revision(),transaction,Recovery.Phase.RESTORE_PENDING);
-            if(current.mode()!=tx.original())try{backend.restoreRecorded(tx.identity(),tx.original());}catch(IOException timeout){/* reconcile by exact readback */}
+            if(current.mode()!=tx.original()){
+                var latest=backend.inspect(tx.identity());
+                if(!safe(tx.identity(),latest)||latest.mode()!=tx.requested())return review(snapshot,transaction);
+                try{backend.restoreRecorded(tx.identity(),tx.original());}catch(IOException timeout){/* reconcile by exact readback */}
+            }
             var verified=backend.inspect(tx.identity());
             if(!safe(tx.identity(),verified)||verified.mode()!=tx.original()){uncertain=true;return Outcome.REVIEW_REQUIRED;}
             store.advance(snapshot.revision(),transaction,Recovery.Phase.RESTORED_VERIFIED);uncertain=false;
             return Outcome.RESTORED_VERIFIED;
         }catch(IOException|RuntimeException failure){uncertain=true;throw failure;}
+    }
+    private Outcome review(Journal.Snapshot snapshot,UUID transaction)throws IOException{
+        uncertain=true;
+        store.advance(snapshot.revision(),transaction,Recovery.Phase.REVIEW_REQUIRED);
+        return Outcome.REVIEW_REQUIRED;
     }
     private static boolean safe(Identity expected,RecoveryReview.Observation observation){return observation!=null&&expected.equals(observation.identity())&&observation.mode()!=null&&observation.packageScope()&&!observation.externalConflict()&&!observation.ownershipUncertain();}
 }

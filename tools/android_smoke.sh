@@ -25,6 +25,10 @@ PYTEST
 }
 run_test com.brick.f7booster.DiagnosticsTest 9 diagnostics
 run_test com.brick.f7booster.InterruptionTest 3 interruptions
+# Start the window transition test from the emulator home screen.
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell input keyevent KEYCODE_HOME
+sleep 1
 run_test com.brick.f7booster.BoundaryTest 4 boundary
 run_test com.brick.f7booster.CleanupReviewTest 3 review
 run_test com.brick.f7booster.WindowReviewTest 2 window
@@ -33,3 +37,6 @@ run_test 'com.brick.f7booster.AuthorityProcessTests#prepareBeforeProcessDeath' 1
 adb shell am force-stop com.brick.f7booster.diagnostics
 run_test 'com.brick.f7booster.AuthorityProcessTests#recoverInNewProcess' 1 after-process-death
 F7_TEST_ONCE=com.brick.f7booster.diagnostics.test python3 tools/disposable_probe.py
+# PiP negative control finishes after 12 seconds. Recheck focus independently.
+sleep 13
+F7_RESTRICT_ONCE=com.brick.f7booster.diagnostics.test python3 tools/restriction_probe.py
