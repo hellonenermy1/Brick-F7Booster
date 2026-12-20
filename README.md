@@ -1,6 +1,14 @@
 # F7 Game Booster V1
 
-## Phase B • Disposable-app test milestone passed
+## Phase C · Restriction model and disposable recovery
+
+20 December 2026, 15:12 SGT. The Phase C session model passed 288 checks, including 35 journal interruptions. In a separate capability test on Android API 33, an emulator-only worker applied a temporary restriction to the test APK and exited. A different host process reopened the journal and verified the original AppOps readback. On API 35 an earlier test left an explicit allow entry, so the final test verified the no-op fallback. **The phone APK remains read-only.** Real Shizuku and F7 acceptance remain open under [#2](https://github.com/hellonenermy1/Brick-F7Booster/issues/2).
+
+- [Tested source e5b63a16f4](https://github.com/hellonenermy1/Brick-F7Booster/commit/e5b63a16f4d32298bbf2a713b88ccebe1bc695c2) · [Evidence and limits](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-c/docs/phase-c/C1_VERIFICATION.md) · [Draft PR #4](https://github.com/hellonenermy1/Brick-F7Booster/pull/4)
+- [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50594641168) · [Build, emulators and package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50594641161) · [Temporary artifact](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50594641161/artifacts/17353162981)
+- Diagnostics APK SHA-256 `c5f51e778778a67424d74e4a0aa37a4591110ee810c0f7af7b4209d8293caebe`. The debug signer differs from B8. Use a clean test environment and preserve any previous app data.
+
+## Historical Phase B • Disposable-app test milestone passed
 
 20 December 2026, 13:55 SGT. Master §17 B passed on Android API 33 and 35 under the controlled emulator conditions below. Both jobs left the idle fixture alone. Each made one background-only request on the loaded test package and confirmed its PID and UID absent twice. Notification-shade and PiP controls vetoed the foreground check. **The phone APK remains read-only.** No production cleanup or performance qualification is implied.
 
