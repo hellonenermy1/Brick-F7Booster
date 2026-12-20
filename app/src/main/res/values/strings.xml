@@ -6,8 +6,8 @@
     <string name="no_candidates">No supported installations found. No action taken.</string>
     <string name="partial_list">%1$s · Partial list, scan limit reached</string>
     <string name="cleanup_check">Why is initial cleanup blocked?</string>
-    <string name="app_name">Brick F7 Wireless</string>
-    <string name="title">Brick F7 · Wireless</string>
+    <string name="app_name">Brick F7 Quick Pair</string>
+    <string name="title">Brick F7 · Quick Pair</string>
     <string name="scope">Read-only build. Cleanup and restrictions are disabled. This separate diagnostics app does not inspect an older booster app’s recovery journal.</string>
     <string name="inspect">Refresh local diagnostics</string>
     <string name="connect">Connect and inspect</string>
@@ -78,4 +78,11 @@ Cleanup, restriction and restoration writes are disabled. Independent exclusive-
     <string name="field_preview">Phone check</string>
     <string name="field_notice">Includes device model, firmware, app signature, capability status and test answers. No serial, messages, app list or game names. Choose a trusted save location. Share privately.</string>
     <string name="field_done">Field report saved. No settings changed.</string>
+    <string name="quick_pair">Pair by notification</string>
+    <string name="quick_check">Find connection and inspect</string>
+    <string name="ports">Manual ports</string>
+    <string name="reply_wait">Waiting for your notification reply. Keep the pairing dialog open in Settings.</string>
+    <string name="reply_disabled">Allow notifications for Brick and use the main space, or choose Manual ports.</string>
+    <string name="discovering">Finding the local connection port…</string>
+    <string name="no_port">Cannot find the connection port. Leave Wireless debugging on and retry, or use Manual ports.</string>
 </resources>

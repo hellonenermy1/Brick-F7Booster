@@ -5,10 +5,12 @@ import sys
 import tempfile
 import unittest
 
-BASE = '''<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.brick.f7booster.wireless">
+BASE = '''<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.brick.f7booster.quickpair">
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 <application android:allowBackup="false">
+        <receiver android:name="com.brick.f7booster.PairReply" android:exported="false" />
 <activity android:name="com.brick.f7booster.MainActivity" android:exported="true"/>
 </application></manifest>'''
 
@@ -30,6 +32,7 @@ class ManifestGate(unittest.TestCase):
                 self.assertFalse(self.accepted(BASE.replace('<application', f'<{tag} android:name="android.permission.CAMERA"/><application')))
 
     def test_extra_components_are_rejected(self):
+        self.assertFalse(self.accepted(BASE.replace('exported="false"','exported="true"')))
         for tag in ('service', 'receiver', 'activity', 'provider', 'activity-alias'):
             with self.subTest(tag=tag):
                 self.assertFalse(self.accepted(BASE.replace('</application>', f'<{tag} android:name="untrusted.Extra" android:exported="true"/></application>')))

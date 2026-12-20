@@ -68,7 +68,7 @@ final class WirelessReader extends AbsAdbConnectionManager {
             throw new IOException("Incomplete observation");
         }
     }
-    static String run(Context context,int port,String code)throws Exception{
+    static synchronized String run(Context context,int port,String code)throws Exception{
         if(port<1024||port>65535||(code!=null&&!validCode(code))||!AndroidIdentity.primaryReader(context))
             throw new SecurityException();
         String[] owners=context.getPackageManager().getPackagesForUid(android.os.Process.myUid());

@@ -11,7 +11,7 @@ run_test() {
   local selection="$1"
   local expected="$2"
   local name="$3"
-  adb shell am instrument -w -r -e class "$selection" com.brick.f7booster.wireless.test/androidx.test.runner.AndroidJUnitRunner | tee "app/build/outputs/androidTest-results/direct/$name.txt"
+  adb shell am instrument -w -r -e class "$selection" com.brick.f7booster.quickpair.test/androidx.test.runner.AndroidJUnitRunner | tee "app/build/outputs/androidTest-results/direct/$name.txt"
   python3 - "$expected" "$name" <<'PYTEST'
 from pathlib import Path
 import re,sys
@@ -23,7 +23,8 @@ assert 'INSTRUMENTATION_CODE: -1' in text,text
 print(f'PASS: {expected} Android instrumentation tests actually executed ({name})')
 PYTEST
 }
-run_test com.brick.f7booster.DiagnosticsTest 9 diagnostics
+adb shell pm grant com.brick.f7booster.quickpair android.permission.POST_NOTIFICATIONS
+run_test com.brick.f7booster.DiagnosticsTest 10 diagnostics
 run_test com.brick.f7booster.InterruptionTest 3 interruptions
 # Start the window transition test from the emulator home screen.
 adb shell input keyevent KEYCODE_WAKEUP
@@ -33,14 +34,14 @@ run_test com.brick.f7booster.BoundaryTest 4 boundary
 run_test com.brick.f7booster.AdaptiveDeviceTest 3 adaptive
 run_test com.brick.f7booster.LibraryDeviceTest 4 library
 run_test com.brick.f7booster.FieldDeviceTest 4 field
-adb exec-out run-as com.brick.f7booster.wireless cat files/field-control.json > app/build/outputs/androidTest-results/direct/field-control.json
+adb exec-out run-as com.brick.f7booster.quickpair cat files/field-control.json > app/build/outputs/androidTest-results/direct/field-control.json
 run_test com.brick.f7booster.CleanupReviewTest 3 review
 run_test com.brick.f7booster.WindowReviewTest 2 window
 run_test 'com.brick.f7booster.AuthorityProcessTests#prepareBeforeProcessDeath' 1 before-process-death
 # CI-only termination of this disposable debug application, never a shipped command.
-adb shell am force-stop com.brick.f7booster.wireless
+adb shell am force-stop com.brick.f7booster.quickpair
 run_test 'com.brick.f7booster.AuthorityProcessTests#recoverInNewProcess' 1 after-process-death
-F7_TEST_ONCE=com.brick.f7booster.wireless.test python3 tools/disposable_probe.py
+F7_TEST_ONCE=com.brick.f7booster.quickpair.test python3 tools/disposable_probe.py
 # PiP negative control finishes after 12 seconds. Recheck focus independently.
 sleep 13
-F7_RESTRICT_ONCE=com.brick.f7booster.wireless.test python3 tools/restriction_probe.py
+F7_RESTRICT_ONCE=com.brick.f7booster.quickpair.test python3 tools/restriction_probe.py

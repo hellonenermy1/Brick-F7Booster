@@ -136,4 +136,42 @@ public final class DiagnosticsTest {
             assertTrue(task.get(6,java.util.concurrent.TimeUnit.SECONDS));
         }
     }
+    @Test public void quickReplyBoundaries()throws Exception{
+        assertTrue(PairReply.fresh(1,120000));
+        assertFalse(PairReply.fresh(1,120001));
+        assertFalse(PairReply.fresh(-1,4));
+        assertFalse(PairReply.fresh(10,9));
+        assertFalse(LocalDiscovery.local(java.net.InetAddress.getByName("192.0.2.1"),37121));
+        assertFalse(LocalDiscovery.local(java.net.InetAddress.getLoopbackAddress(),0));
+        assertTrue(LocalDiscovery.local(java.net.InetAddress.getLoopbackAddress(),37121));
+        var c=context();
+        PairReply.begin(c);
+        var notifications=c.getSystemService(android.app.NotificationManager.class);
+        long posted=android.os.SystemClock.elapsedRealtime()+3000;
+        while(notifications.getActiveNotifications().length==0&&android.os.SystemClock.elapsedRealtime()<posted)Thread.sleep(30);
+        var active=java.util.Arrays.stream(notifications.getActiveNotifications())
+            .filter(n->n.getId()==PairReply.ID).findFirst().orElseThrow().getNotification();
+        assertEquals(android.app.Notification.VISIBILITY_SECRET,active.visibility);
+        var action=active.actions[0];
+        assertTrue(action.isAuthenticationRequired());
+        assertEquals("Enter code",action.title.toString());
+        var fill=new android.content.Intent();
+        var bundle=new android.os.Bundle();
+        bundle.putCharSequence(PairReply.INPUT,"012345");
+        android.app.RemoteInput.addResultsToIntent(action.getRemoteInputs(),fill,bundle);
+        assertEquals("012345",PairReply.extract(fill));
+        bundle.putCharSequence(PairReply.INPUT,"12345");
+        android.app.RemoteInput.addResultsToIntent(action.getRemoteInputs(),fill,bundle);
+        assertNull(PairReply.extract(fill));
+        action.actionIntent.send(c,0,fill);
+        var prefs=PairReply.prefs(c);
+        long until=android.os.SystemClock.elapsedRealtime()+3000;
+        while(!prefs.contains(PairReply.STATE)&&android.os.SystemClock.elapsedRealtime()<until)Thread.sleep(25);
+        assertFalse(prefs.contains("challenge"));
+        assertFalse(prefs.contains(PairReply.READY));
+        assertFalse(prefs.getAll().toString().contains("012345"));
+        assertTrue(prefs.getString(PairReply.STATE,"").contains("six digits"));
+        try{action.actionIntent.send(c,0,fill);fail("replay");}catch(android.app.PendingIntent.CanceledException expected){}
+        prefs.edit().clear().apply();notifications.cancel(PairReply.ID);
+    }
 }

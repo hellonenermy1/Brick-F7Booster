@@ -2,7 +2,7 @@
 from copy import deepcopy
 from field_review import review,KEYS,CASES,DISABLED,PIN,unique
 digest,cert='0'*64,'1'*64
-base=dict(visibleProfiles=2,crossProfileActions=False,schema=1,phase='F2',version=10015,app='com.brick.f7booster.wireless',release='BLOCKED',
+base=dict(visibleProfiles=2,crossProfileActions=False,schema=1,phase='F3',version=10016,app='com.brick.f7booster.quickpair',release='BLOCKED',
           firmwareHash='2'*64,apkSha256=digest,signer=cert,disabled=list(DISABLED),brand='POCO',model='fixture',
           incremental=PIN,api=35,emulatorHint=False,interactive=True,locked=False,charging=False,interrupted=False,
           lowMemory=False,thermal='NORMAL',journal='EMPTY',availableBytes=2000000000,totalBytes=8000000000,
@@ -32,4 +32,4 @@ for key,bad in [('signer',digest),('apkSha256',cert),('release','PASS'),('api',3
 try:unique([('a',0),('a',1)])
 except ValueError:pass
 else:raise AssertionError('duplicate accepted')
-print('PASS F2 release interlock, 20 manual failures, 23 missing capabilities and malformed controls')
+print('PASS F3 release interlock, 20 manual failures, 23 missing capabilities and malformed controls')

@@ -208,13 +208,19 @@ public final class MainActivity extends Activity {
         hero=line(home,"",20,contrast);hero.setBackground(surface(accent,20));
         hero.setPadding(pad,pad,pad,pad);hero.setOnClickListener(v->choosePage(1));
         bridge=line(home,"",14,muted);
-        line(home,"Use split screen with Wireless debugging. Choose Pair device with pairing code. Enter only the port after the colon and the six digits. Keep the code private.",14,muted);
-        pairPort=digits(home,"Pairing port",false);
-        codeInput=digits(home,"Six-digit code",true);
-        button(home,R.string.pair,()->wireless(true));
-        line(home,"Already paired? Use the port next to IP address and port on the main Wireless debugging screen. This only reads your phone.",14,muted);
-        portInput=digits(home,"Connection port",false);
-        button(home,R.string.connect,()->wireless(false));
+        line(home,"Tap Pair by notification, then open Wireless debugging → Pair device with pairing code. Keep the dialog open. Pull down, tap Enter code in the Brick notification and send the six digits. The reply may be visible while typing.",14,muted);
+        button(home,R.string.quick_pair,this::quickPair);
+        button(home,R.string.quick_check,this::inspectAuto);
+        var fallback=stack();
+        button(home,R.string.ports,()->fallback.setVisibility(fallback.getVisibility()==View.GONE?View.VISIBLE:View.GONE));
+        home.addView(fallback);fallback.setVisibility(View.GONE);
+        line(fallback,"Use split screen with Wireless debugging. Choose Pair device with pairing code. Enter only the port after the colon and the six digits. Keep the code private.",14,muted);
+        pairPort=digits(fallback,"Pairing port",false);
+        codeInput=digits(fallback,"Six-digit code",true);
+        button(fallback,R.string.pair,()->wireless(true));
+        line(fallback,"Already paired? Use the port next to IP address and port on the main Wireless debugging screen. This only reads your phone.",14,muted);
+        portInput=digits(fallback,"Connection port",false);
+        button(fallback,R.string.connect,()->wireless(false));
         button(home,R.string.field_run,this::captureField);
         button(home,R.string.field_save,this::saveField);
         line(home,"Only record tests you observed on this phone. Answers start untested and stay in memory until the activity is recreated.",14,muted);
@@ -546,6 +552,63 @@ public final class MainActivity extends Activity {
                 String text=getString(R.string.local_report,Build.MODEL,Build.VERSION.SDK_INT,Boolean.toString(AndroidIdentity.primaryReader(this)),memory.availMem/1048576,memory.totalMem/1048576,Boolean.toString(memory.lowMemory),thermalKnown?Integer.toString(thermal):"UNKNOWN",Boolean.toString(getSystemService(KeyguardManager.class).isKeyguardLocked()),recovery);
                 display(expected,text);
             }catch(Exception e){display(expected,getString(R.string.error_report,e.getClass().getSimpleName()));}
+        });
+    }
+    private void quickPair(){
+        if(checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},730);
+            return;
+        }
+        cancelWork();recentShell=null;pendingField=null;
+        try{
+            PairReply.begin(this);
+            bridge.setText(R.string.reply_wait);
+            try{startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));}
+            catch(ActivityNotFoundException|SecurityException unavailable){bridge.setText(R.string.reply_wait);}
+        }catch(RuntimeException unavailable){bridge.setText(R.string.reply_disabled);}
+    }
+    @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){
+        super.onRequestPermissionsResult(request,permissions,results);
+        if(request==730){
+            if(results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED)quickPair();
+            else bridge.setText(R.string.reply_disabled);
+        }
+    }
+    @Override protected void onResume(){
+        super.onResume();
+        var prefs=PairReply.prefs(this);
+        long ready=prefs.getLong(PairReply.READY,-1);
+        String message=prefs.getString(PairReply.STATE,null);
+        if(message!=null){
+            prefs.edit().remove(PairReply.STATE).remove(PairReply.READY).apply();
+            bridge.setText(message);
+            if(PairReply.fresh(ready,SystemClock.elapsedRealtime()))inspectAuto();
+        }else if(prefs.contains("challenge")&&PairReply.fresh(prefs.getLong("start",-1),SystemClock.elapsedRealtime())){
+            bridge.setText(R.string.reply_wait);
+        }
+    }
+    private void inspectAuto(){
+        recentShell=null;pendingField=null;cancelWork();
+        long expected=generation.get();
+        bridge.setText(R.string.discovering);
+        task=worker.submit(()->{
+            try{
+                int port=LocalDiscovery.find(getApplicationContext(),false);
+                if(!started||generation.get()!=expected)return;
+                String raw=WirelessReader.run(getApplicationContext(),port,null);
+                var snapshot=FieldReport.parse(raw,SystemClock.elapsedRealtime());
+                if(snapshot==null)throw new java.io.IOException();
+                runOnUiThread(()->{
+                    if(started&&generation.get()==expected){
+                        recentShell=snapshot;
+                        bridge.setText(R.string.inspected);
+                        report.setText(raw);
+                    }
+                });
+            }catch(Exception|LinkageError unavailable){
+                int reason=unavailable instanceof LocalDiscovery.EndpointMissing?R.string.no_port:R.string.inspect_failed;
+                runOnUiThread(()->{if(started&&generation.get()==expected)bridge.setText(reason);});
+            }
         });
     }
     private EditText portInput,codeInput,pairPort;
