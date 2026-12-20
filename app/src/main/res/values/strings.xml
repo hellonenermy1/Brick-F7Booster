@@ -7,7 +7,7 @@
     <string name="partial_list">%1$s · Partial list, scan limit reached</string>
     <string name="cleanup_check">Why is initial cleanup blocked?</string>
     <string name="app_name">Brick F7 Diagnostics</string>
-    <string name="title">Brick F7 · Phase C diagnostics</string>
+    <string name="title">Brick F7 · Phase D diagnostics</string>
     <string name="scope">Read-only build. Cleanup and restrictions are disabled. This separate diagnostics app does not inspect an older booster app’s recovery journal.</string>
     <string name="inspect">Refresh local diagnostics</string>
     <string name="connect">Inspect with Shizuku</string>
@@ -40,4 +40,10 @@
 Profile: Diagnostics
 Approved write targets: none
 Cleanup, restriction and restoration writes are disabled. Independent exclusive-foreground evidence is unqualified, so the session pauses when that evidence is unknown. This visible-only Phase C session ends when you leave the diagnostics app. No game is launched automatically.</string>
+    <string name="pressure_toggle">Start or stop adaptive pressure monitoring</string>
+    <string name="pressure_hint">Visible only. Reads memory, thermal state and available stall counters. Stops when this screen loses focus.</string>
+    <string name="pressure_starting">Measuring pressure…</string>
+    <string name="pressure_stopped">Monitoring stopped. No pending samples.</string>
+    <string name="pressure_timeout">Monitoring stopped. The sample expired or was unavailable.</string>
+    <string name="pressure_thermal">Monitoring stopped because of heat. Restart after cooling.</string>
 </resources>

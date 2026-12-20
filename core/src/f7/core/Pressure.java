@@ -8,7 +8,7 @@ public final class Pressure {
     }
     public static State memory(Memory m){
         if(m==null)return State.UNKNOWN;
-        if(m.availableBytes()<858993459L)return State.CRITICAL;
+        if(m.availableBytes()<858993460L)return State.CRITICAL;
         if(m.lowMemory()||m.availableBytes()<1610612736L&&m.stallPercent().orElse(-1)>=2)return State.ELEVATED;
         if(m.availableBytes()>3221225472L)return State.HEALTHY;
         return State.UNKNOWN;

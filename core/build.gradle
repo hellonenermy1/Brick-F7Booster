@@ -20,3 +20,9 @@ tasks.register('restrictionTest', JavaExec) {
     mainClass = 'f7.core.RestrictionTest'
 }
 check.dependsOn restrictionTest
+tasks.register('adaptiveTest', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'f7.core.AdaptiveTest'
+}
+check.dependsOn adaptiveTest

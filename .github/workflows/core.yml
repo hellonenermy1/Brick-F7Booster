@@ -19,6 +19,7 @@ jobs:
       - run: python3 tools/probe_faults.py
       - run: python3 tools/test_window.py
       - run: python3 tools/test_restriction.py
+      - run: python3 tools/test_paired_frames.py
       - run: |
           mkdir -p build/probe-policy
           javac --release 17 -Xlint:all -Werror -d build/probe-policy core/src/f7/core/*.java tools/FixturePolicy.java
