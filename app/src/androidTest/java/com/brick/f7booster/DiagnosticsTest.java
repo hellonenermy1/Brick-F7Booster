@@ -67,7 +67,7 @@ public final class DiagnosticsTest {
         assertFalse(WirelessReader.allowed("0","0"));
         assertFalse(WirelessReader.allowed("2000","999"));
         assertTrue(WirelessReader.allowed("2000","0"));
-        try(var key=new WirelessReader(true)){assertNull(key.getPrivateKey().getEncoded());}
+        try(var key=new WirelessReader(true)){assertNull(key.getPrivateKey().getEncoded());verifyWirelessHandshake(key);}
     }
     @Test public void journalSurvivesReopenAndBlocksCoordinator()throws Exception {
         Path dir=Files.createTempDirectory(context().getNoBackupFilesDir().toPath(),"android-journal-");
@@ -96,4 +96,44 @@ public final class DiagnosticsTest {
     }
     private static View find(View v,String text){if(v instanceof Button b&&text.contentEquals(b.getText()))return b;if(v instanceof ViewGroup group)for(int i=0;i<group.getChildCount();i++){View found=find(group.getChildAt(i),text);if(found!=null)return found;}return null;}
     private static String allText(View v){StringBuilder out=new StringBuilder();if(v instanceof TextView text)out.append(text.getText());if(v instanceof ViewGroup group)for(int i=0;i<group.getChildCount();i++)out.append(allText(group.getChildAt(i)));return out.toString();}
+    // Disposable emulator only. Require client authentication and the first
+    // pairing packet, then disconnect. An incomplete pairing must never pass.
+    private void verifyWirelessHandshake(WirelessReader client)throws Exception{
+        var keys=java.security.KeyStore.getInstance("AndroidKeyStore");
+        keys.load(null);
+        var km=javax.net.ssl.KeyManagerFactory.getInstance(javax.net.ssl.KeyManagerFactory.getDefaultAlgorithm());
+        km.init(keys,null);
+        var trust=java.security.KeyStore.getInstance("BKS");
+        trust.load(null,null);
+        trust.setCertificateEntry("fixture",client.getCertificate());
+        var tm=javax.net.ssl.TrustManagerFactory.getInstance(javax.net.ssl.TrustManagerFactory.getDefaultAlgorithm());
+        tm.init(trust);
+        var tls=javax.net.ssl.SSLContext.getInstance("TLSv1.3");
+        tls.init(km.getKeyManagers(),tm.getTrustManagers(),null);
+        try(var server=(javax.net.ssl.SSLServerSocket)tls.getServerSocketFactory().createServerSocket(
+                0,1,java.net.InetAddress.getByName("127.0.0.1"))){
+            server.setSoTimeout(5000);
+            server.setNeedClientAuth(true);
+            server.setEnabledProtocols(new String[]{"TLSv1.3"});
+            var task=new java.util.concurrent.FutureTask<Boolean>(()->{
+                try(var peer=(javax.net.ssl.SSLSocket)server.accept()){
+                    peer.setSoTimeout(4000);
+                    peer.startHandshake();
+                    assertEquals(client.getCertificate(),peer.getSession().getPeerCertificates()[0]);
+                    var input=new java.io.DataInputStream(peer.getInputStream());
+                    assertEquals(1,input.readUnsignedByte());
+                    assertEquals(0,input.readUnsignedByte());
+                    assertEquals(32,input.readInt());
+                    input.readFully(new byte[32]);
+                    return true;
+                }
+            });
+            new Thread(task,"fixture-tls").start();
+            try(var gate=new io.github.muntashirakon.adb.LocalSocketGate()){
+                client.pair("127.0.0.1",server.getLocalPort(),"012345");
+                fail("Incomplete pairing accepted");
+            }catch(java.io.IOException expected){/* peer ended the exchange */}
+            assertTrue(task.get(6,java.util.concurrent.TimeUnit.SECONDS));
+        }
+    }
 }
