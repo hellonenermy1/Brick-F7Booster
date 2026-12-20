@@ -10,7 +10,7 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public final class FieldDeviceTest {
-    private static final String PREFIX="Shizuku read-only sources\nSHELL_UID: SUPPORTED\nCPU_PSI: UNAVAILABLE\nMEMORY_PSI: SUPPORTED\nIO_PSI: DENIED\nMEMORY: SUPPORTED\n";
+    private static final String PREFIX="Wireless read-only sources\nSHELL_UID: SUPPORTED\nCPU_PSI: UNAVAILABLE\nMEMORY_PSI: SUPPORTED\nIO_PSI: DENIED\nMEMORY: SUPPORTED\n";
     private static final String END="Mutations: DISABLED";
     @Test public void shellRejectsMissingAndStale(){
         var shell=FieldReport.parse(PREFIX+END,5);
@@ -48,7 +48,7 @@ public final class FieldDeviceTest {
             assertEquals(64,data.getString("apkSha256").length());
             assertTrue(FieldReport.summary(data).contains("20 pending"));
             String raw=data.toString(2);
-            assertFalse(raw.contains("com.brick.f7booster.field.test"));
+            assertFalse(raw.contains("com.brick.f7booster.wireless.test"));
             assertFalse(raw.contains("serial"));
             Files.write(ctx.getFilesDir().toPath().resolve("field-control.json"),raw.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         }

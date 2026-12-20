@@ -8,7 +8,6 @@ import android.os.Process;
 import android.view.*;
 import android.widget.*;
 import f7.core.*;
-import rikka.shizuku.Shizuku;
 import java.io.File;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicLong;
@@ -41,7 +40,7 @@ public final class MainActivity extends Activity {
     private boolean receivers;
     private final BroadcastReceiver changes=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent intent){SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Package/profile/screen changed");recentShell=null;pendingField=null;selected=null;current=null;refreshHero();inventory=null;dismissPicker();
         if(!localSnapshot || !"package".equals(intent.getScheme())){
-            cancelWork();unbind();report.setText(R.string.invalidated);
+            cancelWork();report.setText(R.string.invalidated);
         }
         updateStatus();}};
     private AndroidInventory.Snapshot inventory;
@@ -49,41 +48,11 @@ public final class MainActivity extends Activity {
     private final ThreadPoolExecutor worker=new ThreadPoolExecutor(1,1,0L,TimeUnit.MILLISECONDS,new ArrayBlockingQueue<>(8),r->new Thread(r,"f7-ui-worker"),new ThreadPoolExecutor.DiscardOldestPolicy());
     private final AtomicLong generation=new AtomicLong();
     private Future<?> task;
-    private volatile IReadService remote;
-    private boolean bound;
     private volatile boolean started;
     private PowerManager power;
     private volatile int thermal=PowerManager.THERMAL_STATUS_NONE;
     private boolean thermalKnown;
     private final PowerManager.OnThermalStatusChangedListener thermalListener=status->{thermal=status;thermalKnown=true;if(status>=PowerManager.THERMAL_STATUS_MODERATE)stopPressure(R.string.pressure_thermal);SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.observe();updateStatus();};
-    private final Shizuku.OnBinderDeadListener dead=()->runOnUiThread(()->{
-        recentShell=null;pendingField=null;cancelWork();remote=null;bound=false;SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Binder died");report.setText(R.string.disconnected);updateStatus();
-    });
-    private final Shizuku.OnRequestPermissionResultListener permission=(code,result)->{
-        if(code==7&&result==PackageManager.PERMISSION_GRANTED)connect();
-        else report.setText(R.string.shizuku_denied);
-    };
-    private final Shizuku.UserServiceArgs serviceArgs=new Shizuku.UserServiceArgs(new ComponentName(BuildConfig.APPLICATION_ID,ReadService.class.getName())).daemon(false).processNameSuffix("diagnostics").tag("phase-a-read-only").version(BuildConfig.VERSION_CODE);
-    private ServiceConnection connection;
-    private ServiceConnection connectionFor(long expected){return new ServiceConnection(){
-        @Override public void onServiceConnected(ComponentName name,IBinder service){
-            if(expected!=generation.get()||!started||!bound||isFinishing()||isDestroyed())return;
-            remote=IReadService.Stub.asInterface(service);
-            task=worker.submit(()->{
-                try{
-                    IReadService endpoint=remote;if(endpoint==null)return;
-                    String token=endpoint.open();
-                    if(expected!=generation.get()){endpoint.cancel(token);return;}
-                    String text=endpoint.snapshot(token);
-                    endpoint.cancel(token);
-                    var observation=FieldReport.parse(text,SystemClock.elapsedRealtime());
-                    runOnUiThread(()->{if(started&&expected==generation.get())recentShell=observation;});
-                    display(expected,text);
-                }catch(Exception e){display(expected,getString(R.string.error_report,e.getClass().getSimpleName()));}
-            });
-        }
-        @Override public void onServiceDisconnected(ComponentName name){if(expected==generation.get()){remote=null;bound=false;report.setText(R.string.disconnected);generation.incrementAndGet();}}
-    };}
     private volatile FieldReport.Shell recentShell;
     private final int[] observations=new int[FieldReport.CASES.size()];
     private String pendingField;
@@ -104,7 +73,7 @@ public final class MainActivity extends Activity {
             }).setPositiveButton(android.R.string.ok,null).show();
     }
     private void captureField(){
-        cancelWork();unbind();
+        cancelWork();
         pendingField=null;
         long expected=generation.get();
         var budget=new Budget(SystemClock.elapsedRealtime());
@@ -182,7 +151,7 @@ public final class MainActivity extends Activity {
         parent.addView(b,params);
     }
     private void choosePage(int which){
-        if(which!=page){cancelWork();unbind();report.setText("");}
+        if(which!=page){cancelWork();report.setText("");}
         page=which;
         for(int i=0;i<pages.length;i++){
             boolean active=i==page;
@@ -199,11 +168,7 @@ public final class MainActivity extends Activity {
         var entry=current;
         String text=entry==null?"Choose a game\nSafe  ·  Read-only":entry.line();
         hero.setText(text);
-        String link="Shizuku unavailable";
-        try{
-            if(Shizuku.pingBinder())link=Shizuku.getUid()!=2000?"Unsupported Shizuku UID":
-                Shizuku.checkSelfPermission()==PackageManager.PERMISSION_GRANTED?"Shizuku connected":"Shizuku permission required";
-        }catch(RuntimeException ignored){link="Shizuku unverified";}
+        String link=FieldReport.fresh(recentShell,SystemClock.elapsedRealtime())?"Wireless snapshot • Closed":"Wireless debugging • Idle";
         String status=link+"  ·  Boost and restore writes disabled";
         bridge.setText(status);
     }
@@ -243,8 +208,13 @@ public final class MainActivity extends Activity {
         hero=line(home,"",20,contrast);hero.setBackground(surface(accent,20));
         hero.setPadding(pad,pad,pad,pad);hero.setOnClickListener(v->choosePage(1));
         bridge=line(home,"",14,muted);
-        line(home,"Read-only test • No physical release approval. For shell evidence, inspect with Shizuku first, then run the check within 60 seconds. Local checks work without it.",14,muted);
-        button(home,R.string.connect,this::connect);
+        line(home,"Use split screen with Wireless debugging. Choose Pair device with pairing code. Enter only the port after the colon and the six digits. Keep the code private.",14,muted);
+        pairPort=digits(home,"Pairing port",false);
+        codeInput=digits(home,"Six-digit code",true);
+        button(home,R.string.pair,()->wireless(true));
+        line(home,"Already paired? Use the port next to IP address and port on the main Wireless debugging screen. This only reads your phone.",14,muted);
+        portInput=digits(home,"Connection port",false);
+        button(home,R.string.connect,()->wireless(false));
         button(home,R.string.field_run,this::captureField);
         button(home,R.string.field_save,this::saveField);
         line(home,"Only record tests you observed on this phone. Answers start untested and stay in memory until the activity is recreated.",14,muted);
@@ -269,7 +239,7 @@ public final class MainActivity extends Activity {
         button(games,R.string.game_hints,()->report.setText(String.join("  •  ",GameBook.HINTS)));
         line(games,"Safe uses normal sampling. Endurance samples less often. Both are read-only. Removing a game here keeps its protection.",14,muted);
         heading(protect,"Protected apps");
-        line(protect,"Add Hush, AdGuard, App Finder, Truecaller, Shizuku and personal exceptions individually. Check each package and signer. Games stay protected. Chat and media cleanup is off.",15,muted);
+        line(protect,"Add Hush, AdGuard, App Finder, Truecaller, and personal exceptions individually. Check each package and signer. Games stay protected. Chat and media cleanup is off.",15,muted);
         button(protect,R.string.protect_app,()->pick(R.string.protect_app));
         button(protect,R.string.my_protections,()->runtimeTask(r->{
             var out=new StringBuilder("Saved protections  ·  "+r.permanent().size()+"\n");
@@ -281,7 +251,7 @@ public final class MainActivity extends Activity {
         button(protect,R.string.review_candidate,()->pick(R.string.review_candidate));
         line(protect,getString(R.string.inventory_reason),14,muted);
         button(protect,R.string.inventory,this::inventory);
-        button(protect,R.string.next_page,()->{if(inventory!=null&&!inventory.rows().isEmpty()){cancelWork();unbind();inventoryOffset=(inventoryOffset+50>=inventory.rows().size())?0:inventoryOffset+50;report.setText(AndroidInventory.page(inventory,inventoryOffset));}});
+        button(protect,R.string.next_page,()->{if(inventory!=null&&!inventory.rows().isEmpty()){cancelWork();inventoryOffset=(inventoryOffset+50>=inventory.rows().size())?0:inventoryOffset+50;report.setText(AndroidInventory.page(inventory,inventoryOffset));}});
         heading(history,"Local history");
         line(history,"Optional. Keep up to 96 recent monitor samples on this device. Trends use up to 12 matching readings for the same installation, version, profile and thermal state. These are diagnostics while this screen is open.",15,muted);
         var save=new CheckBox(this);save.setText(R.string.remember);save.setTextColor(ink);save.setMinHeight(dp(48));
@@ -299,19 +269,18 @@ public final class MainActivity extends Activity {
         button(settings,R.string.acknowledge,()->runtimeTask(r->{r.acknowledgeInterrupted();return r.review();}));
         line(settings,getString(R.string.scope),15,muted);
         line(settings,"No automatic actions. Aggressive modes and chat or media cleanup remain unavailable. Keep old data and verify recovery in the original app before migrating. A different signing certificate prevents an in-place update.",15,muted);
-        button(column,R.string.cancel,()->{cancelWork();unbind();report.setText(R.string.canceled);});
+        button(column,R.string.cancel,()->{cancelWork();report.setText(R.string.canceled);});
         report=line(column,"",15,ink);report.setTextIsSelectable(true);report.setFreezesText(false);
         scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.addView(column);
         outer.addView(scroll,new LinearLayout.LayoutParams(-1,0,1f));setContentView(outer);
         choosePage(state==null?0:state.getInt("page",0));
-        Shizuku.addBinderDeadListener(dead);Shizuku.addRequestPermissionResultListener(permission);
     }
     @Override protected void onStart(){super.onStart();started=true;refreshHero();
         var packages=new IntentFilter();packages.addAction(Intent.ACTION_PACKAGE_ADDED);packages.addAction(Intent.ACTION_PACKAGE_REMOVED);packages.addAction(Intent.ACTION_PACKAGE_CHANGED);packages.addAction(Intent.ACTION_PACKAGE_REPLACED);packages.addDataScheme("package");registerReceiver(changes,packages,Context.RECEIVER_NOT_EXPORTED);
         var screen=new IntentFilter(Intent.ACTION_SCREEN_OFF);screen.addAction(Intent.ACTION_MANAGED_PROFILE_ADDED);screen.addAction(Intent.ACTION_MANAGED_PROFILE_REMOVED);registerReceiver(changes,screen,Context.RECEIVER_NOT_EXPORTED);receivers=true;
         worker.submit(()->{try{SafetyRuntime r=((App)getApplication()).runtime();r.observer(started?this::updateStatus:null);r.visible(started);updateStatus();}catch(Exception e){runOnUiThread(()->recoveryStatus.setText(getString(R.string.error_report,e.getClass().getSimpleName())));}});try{power.addThermalStatusListener(getMainExecutor(),thermalListener);thermal=power.getCurrentThermalStatus();thermalKnown=true;}catch(RuntimeException e){thermalKnown=false;}}
     private void inventory(){
-        cancelWork();unbind();long expected=generation.incrementAndGet();
+        cancelWork();long expected=generation.incrementAndGet();
         task=worker.submit(()->{
             try{
                 var snapshot=AndroidInventory.collect(this);
@@ -321,12 +290,12 @@ public final class MainActivity extends Activity {
     }
     interface RuntimeAction {String run(SafetyRuntime runtime)throws Exception;}
     private void runtimeTask(RuntimeAction action){
-        cancelWork();unbind();long expected=generation.incrementAndGet();
+        cancelWork();long expected=generation.incrementAndGet();
         task=worker.submit(()->{try{SafetyRuntime r=((App)getApplication()).runtime();display(expected,action.run(r));updateStatus();}catch(Exception e){display(expected,getString(R.string.error_report,e.getClass().getSimpleName()));updateStatus();}});
     }
     private void updateStatus(){runOnUiThread(()->{SafetyRuntime r=((App)getApplication()).existingRuntime();if(recoveryStatus!=null&&r!=null&&!isDestroyed())recoveryStatus.setText(r.status());});}
     private void pick(@androidx.annotation.StringRes int action){
-        cancelWork();unbind();long expected=generation.incrementAndGet();
+        cancelWork();long expected=generation.incrementAndGet();
         task=worker.submit(()->{
             try{
                 var budget=new Budget(SystemClock.elapsedRealtime());
@@ -365,7 +334,7 @@ public final class MainActivity extends Activity {
         });
     }
     private void gameList(boolean savedOnly){
-        cancelWork();unbind();
+        cancelWork();
         long expected=generation.get();
         report.setText(R.string.loading);
         task=worker.submit(()->{
@@ -434,7 +403,7 @@ public final class MainActivity extends Activity {
             .setNegativeButton(android.R.string.cancel,null)
             .setPositiveButton(R.string.save_game,(d,w)->{
                 boolean slow=((AlertDialog)d).getListView().getCheckedItemPosition()==1;
-                cancelWork();unbind();
+                cancelWork();
                 long expected=generation.get();
                 task=worker.submit(()->{
                     try{
@@ -522,7 +491,7 @@ public final class MainActivity extends Activity {
     private void togglePressure(){
         if(monitor!=null){stopPressure(R.string.pressure_stopped);return;}
         cancelWork();
-        unbind();
+
         monitor=new AdaptiveScan(current!=null&&current.slow());
         monitorStart=SystemClock.elapsedRealtime();
         pressureStatus.setText(R.string.pressure_starting);
@@ -568,26 +537,56 @@ public final class MainActivity extends Activity {
         });
     }
     private void local(){
-        cancelWork();unbind();localSnapshot=true;long expected=generation.incrementAndGet();
+        cancelWork();localSnapshot=true;long expected=generation.incrementAndGet();
         task=worker.submit(()->{
             try{
                 var memory=new ActivityManager.MemoryInfo();getSystemService(ActivityManager.class).getMemoryInfo(memory);
                 SafetyRuntime owner=((App)getApplication()).runtime();
                 String recovery=owner.status();
-                String text=getString(R.string.local_report,Build.MODEL,Build.VERSION.SDK_INT,Boolean.toString(Process.myUid()/100000==0),memory.availMem/1048576,memory.totalMem/1048576,Boolean.toString(memory.lowMemory),thermalKnown?Integer.toString(thermal):"UNKNOWN",Boolean.toString(getSystemService(KeyguardManager.class).isKeyguardLocked()),recovery);
+                String text=getString(R.string.local_report,Build.MODEL,Build.VERSION.SDK_INT,Boolean.toString(AndroidIdentity.primaryReader(this)),memory.availMem/1048576,memory.totalMem/1048576,Boolean.toString(memory.lowMemory),thermalKnown?Integer.toString(thermal):"UNKNOWN",Boolean.toString(getSystemService(KeyguardManager.class).isKeyguardLocked()),recovery);
                 display(expected,text);
             }catch(Exception e){display(expected,getString(R.string.error_report,e.getClass().getSimpleName()));}
         });
     }
-    private void connect(){
-        recentShell=null;pendingField=null;
-        cancelWork();unbind();
-        try{
-            if(!Shizuku.pingBinder()){report.setText(R.string.shizuku_unavailable);return;}
-            if(Process.myUid()/100000!=0||Shizuku.getUid()!=2000||Shizuku.getVersion()<13){report.setText(R.string.shizuku_root);return;}
-            if(Shizuku.checkSelfPermission()!=PackageManager.PERMISSION_GRANTED){Shizuku.requestPermission(7);return;}
-            report.setText(R.string.connecting);bound=true;connection=connectionFor(generation.get());Shizuku.bindUserService(serviceArgs,connection);
-        }catch(RuntimeException e){bound=false;report.setText(getString(R.string.error_report,e.getClass().getSimpleName()));}
+    private EditText portInput,codeInput,pairPort;
+    private EditText digits(LinearLayout parent,String hint,boolean secret){
+        EditText field=new EditText(this);
+        field.setHint(hint);
+        field.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|(secret?android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD:0));
+        field.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        field.setSaveEnabled(false);field.setSingleLine(true);
+        field.setTextColor(ink);field.setHintTextColor(muted);
+        field.setMinHeight(dp(48));
+        parent.addView(field);
+        return field;
+    }
+    private void wireless(boolean pair){
+        int port=WirelessReader.port((pair?pairPort:portInput).getText().toString());
+        String code=pair?codeInput.getText().toString():null;
+        codeInput.getText().clear();
+        recentShell=null;pendingField=null;cancelWork();
+        if(port<0||(pair&&!WirelessReader.validCode(code))){
+            bridge.setText(R.string.wireless_invalid);return;
+        }
+        long expected=generation.get();
+        bridge.setText(R.string.connecting);
+        task=worker.submit(()->{
+            try{
+                String raw=WirelessReader.run(getApplicationContext(),port,code);
+                var snapshot=FieldReport.parse(raw,SystemClock.elapsedRealtime());
+                if(!pair&&snapshot==null)throw new java.io.IOException();
+                runOnUiThread(()->{
+                    if(!started||expected!=generation.get())return;
+                    recentShell=snapshot;
+                    bridge.setText(pair?R.string.paired:R.string.inspected);
+                    if(!pair)report.setText(raw);
+                });
+            }catch(Exception|LinkageError failure){
+                int message=failure instanceof SecurityException?R.string.wireless_scope:
+                    pair?R.string.pair_failed:R.string.inspect_failed;
+                runOnUiThread(()->{if(started&&expected==generation.get())bridge.setText(message);});
+            }
+        });
     }
     private void display(long expected,String text){
         runOnUiThread(()->{
@@ -602,13 +601,11 @@ public final class MainActivity extends Activity {
         stopPressure(R.string.pressure_stopped);
         localSnapshot=false;
         generation.incrementAndGet();if(task!=null)task.cancel(true);worker.purge();
-        // Removing the service closes its lane; no Binder wait on the UI thread.
     }
-    private void unbind(){ServiceConnection old=connection;connection=null;if(bound&&old!=null){bound=false;try{Shizuku.unbindUserService(serviceArgs,old,true);}catch(RuntimeException ignored){/* binder may be dead */}}remote=null;}
     @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(!focus){windows.focusLost(SystemClock.elapsedRealtime());interruptSession();}}
     @Override public void onMultiWindowModeChanged(boolean active,android.content.res.Configuration config){super.onMultiWindowModeChanged(active,config);if(active){windows.multiWindow(SystemClock.elapsedRealtime());interruptSession();}}
     @Override public void onPictureInPictureModeChanged(boolean active,android.content.res.Configuration config){super.onPictureInPictureModeChanged(active,config);if(active){windows.picture(SystemClock.elapsedRealtime());interruptSession();}}
     private void interruptSession(){stopPressure(R.string.pressure_stopped);if(windows.active())windowStatus.setText(windows.summary());SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Window interrupted");}
-    @Override protected void onStop(){started=false;recentShell=null;if(!choosingDestination)pendingField=null;current=null;selected=null;if(windows.active())endReview();dismissPicker();SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null){r.observer(null);r.visible(false);}if(receivers){unregisterReceiver(changes);receivers=false;}cancelWork();unbind();try{power.removeThermalStatusListener(thermalListener);}catch(RuntimeException ignored){/* unavailable */}thermalKnown=false;super.onStop();}
-    @Override protected void onDestroy(){Shizuku.removeBinderDeadListener(dead);Shizuku.removeRequestPermissionResultListener(permission);worker.shutdownNow();super.onDestroy();}
+    @Override protected void onStop(){started=false;codeInput.getText().clear();recentShell=null;if(!choosingDestination)pendingField=null;current=null;selected=null;if(windows.active())endReview();dismissPicker();SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null){r.observer(null);r.visible(false);}if(receivers){unregisterReceiver(changes);receivers=false;}cancelWork();try{power.removeThermalStatusListener(thermalListener);}catch(RuntimeException ignored){/* unavailable */}thermalKnown=false;super.onStop();}
+    @Override protected void onDestroy(){worker.shutdownNow();super.onDestroy();}
 }

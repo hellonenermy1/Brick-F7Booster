@@ -14,7 +14,7 @@ expected = os.environ['GITHUB_SHA']
 assert (build / 'SOURCE_COMMIT.txt').read_text().strip() == expected
 build_log = (build / 'BUILD_LOG.txt').read_text()
 assert 'PASS: 2188 assertions' in build_log
-assert "PASS F1 release interlock" in build_log
+assert "PASS F2 release interlock" in build_log
 assert 'PASS Phase D 1028 scheduler checks' in build_log
 assert 'PASS paired frame arithmetic' in build_log
 assert "PASS Phase C 288 checks including 35 journal interruptions" in build_log
@@ -40,18 +40,18 @@ with zipfile.ZipFile(build / 'PhaseF-Exact-Source.zip') as source:
 assert "PASS disposable signer continuity" in (build/"SIGNING_TEST.txt").read_text()
 for version in (2,3):
     assert f"Verified using v{version} scheme (APK Signature Scheme v{version}): true" in (build/"SIGNING_TEST.txt").read_text()
-assert len(json.loads((build/"runtime.cdx.json").read_text())["components"])==5
+assert len(json.loads((build/"runtime.cdx.json").read_text())["components"])==4
 results = {}
 for api in (33, 35):
     reports = collected / f'phase-f-android-smoke-reports-api-{api}'
     installed = list(reports.rglob('installed-apk.sha256'))
     assert len(installed) == 1
     installed_digest = installed[0].read_text().split()[0]
-    assert installed_digest == hashlib.sha256((build / 'Brick-F7Booster-PhaseF-Field.apk').read_bytes()).hexdigest()
+    assert installed_digest == hashlib.sha256((build / 'Brick-F7Booster-PhaseF-Wireless.apk').read_bytes()).hexdigest()
     results[str(api)] = {'installed_apk_sha256': installed_digest}
     probe=json.loads(next(reports.rglob("disposable.json")).read_text())
     assert probe["attempted"] and probe["accepted"] and probe["foreground_refused"] and probe["elapsed_ms"]<5000
-    assert probe["effect"]=="original process absent twice" and probe["apk_sha256"]==hashlib.sha256((build/"PhaseF1-AndroidTest.apk").read_bytes()).hexdigest()
+    assert probe["effect"]=="original process absent twice" and probe["apk_sha256"]==hashlib.sha256((build/"PhaseF2-AndroidTest.apk").read_bytes()).hexdigest()
     assert probe["policy"]=="InitialCleanup fixture only" and "pressure" not in probe["simulated"]
     assert not probe['idle']['attempted'] and probe['idle']['decision']=='IDLE_BLOCKED'
     assert len(probe['readings'])==len(probe['idle']['readings'])==2
@@ -130,7 +130,7 @@ shutil.copytree(collected, output / 'ci-reports', dirs_exist_ok=True)
 (output / 'VERIFIED_RESULTS.json').write_text(json.dumps({
     'source_commit': expected,
     'workflow_run': os.environ['GITHUB_RUN_ID'],
-    'scope': 'Phase F1 read-only field preflight; no real F7/Shizuku qualification or enabled mutations',
+    'scope': 'Phase F2 read-only field preflight; no real F7/wireless qualification or enabled mutations',
     'jvm_assertions': 2188,
     'restriction_checks': 288,
     'manifest_test_methods': 5,
@@ -146,7 +146,7 @@ for file in sorted(output.rglob('*')):
     if file.is_file() and file.name != 'PACKAGE_SHA256SUMS':
         hashes.append(hashlib.sha256(file.read_bytes()).hexdigest() + '  ' + str(file.relative_to(output)))
 (output / 'PACKAGE_SHA256SUMS').write_text('\n'.join(hashes) + '\n')
-bundle = root / 'Brick-F7Booster-PhaseF1-Verified-Package.zip'
+bundle = root / 'Brick-F7Booster-PhaseF2-Verified-Package.zip'
 with zipfile.ZipFile(bundle, 'w', zipfile.ZIP_DEFLATED) as archive:
     for file in sorted(output.rglob('*')):
         if file.is_file():

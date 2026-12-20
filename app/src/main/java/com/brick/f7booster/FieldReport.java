@@ -10,13 +10,12 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.*;
 import org.json.*;
-import rikka.shizuku.Shizuku;
 
 /** One foreground observation. No inventory, raw shell output or persistent device identifier. */
 final class FieldReport {
     static final List<String> CASES=List.of("WhatsApp","Instagram","Discord","Telegram","Snapchat","Gmail",
         "Hush","AdGuard","Spotify local","Spotify cast","Call","Download","Navigation","Screen lock",
-        "Split screen","Picture in picture","Notification shade","Shizuku revocation","Shizuku restart","Recovery review");
+        "Split screen","Picture in picture","Notification shade","Wireless revocation","Wireless restart","Recovery review");
     static final String[] STATES={"Untested","Observed OK","Problem","Unavailable"};
     private FieldReport(){}
     private static String hash(byte[] bytes)throws Exception{
@@ -30,7 +29,7 @@ final class FieldReport {
     }
     record Shell(long at,Map<String,String> sources){}
     static Shell parse(String raw,long at){
-        if(raw==null||raw.length()>4096||at<0||!raw.startsWith("Shizuku read-only sources\n")
+        if(raw==null||raw.length()>4096||at<0||!raw.startsWith("Wireless read-only sources\n")
                 ||!raw.endsWith("\nMutations: DISABLED"))return null;
         var values=new TreeMap<String,String>();
         for(String row:raw.split("\n"))for(String name:List.of("SHELL_UID","MEMORY","CPU_PSI","MEMORY_PSI","IO_PSI")){
@@ -46,7 +45,7 @@ final class FieldReport {
     }
     static JSONObject capture(Activity a,SafetyRuntime runtime,Shell shell,int[] answers,Budget budget)throws Exception{
         guard(budget);
-        var result=new JSONObject().put("schema",1).put("phase","F1").put("release","BLOCKED")
+        var result=new JSONObject().put("schema",1).put("phase","F2").put("release","BLOCKED")
             .put("app",BuildConfig.APPLICATION_ID).put("version",BuildConfig.VERSION_CODE)
             .put("capturedUtcMs",System.currentTimeMillis()).put("model",Build.MODEL).put("brand",Build.BRAND)
             .put("device",Build.DEVICE).put("api",Build.VERSION.SDK_INT).put("incremental",Build.VERSION.INCREMENTAL)
@@ -54,13 +53,23 @@ final class FieldReport {
             .put("emulatorHint",Build.FINGERPRINT.contains("generic")||Build.HARDWARE.contains("ranchu")
                     ||Build.MODEL.contains("sdk_gphone")||Build.HARDWARE.contains("goldfish"));
         try(var input=new FileInputStream(a.getApplicationInfo().sourceDir)){
-            byte[] apk=input.readNBytes(3145729);
-            if(apk.length==0||apk.length>=3145728)throw new IOException("unqualified package size");
-            result.put("apkSha256",hash(apk));
+            var digest=MessageDigest.getInstance("SHA-256");
+            byte[] bytes=new byte[32768];int total=0;
+            for(int n;(n=input.read(bytes))!=-1;){guard(budget);total+=n;if(total>33554432)throw new IOException("APK size");digest.update(bytes,0,n);}
+            if(total==0)throw new IOException("Empty APK");
+            result.put("apkSha256",String.format(Locale.ROOT,"%064x",new java.math.BigInteger(1,digest.digest())));
         }
         result.put("signer",AndroidIdentity.resolve(a,BuildConfig.APPLICATION_ID).cert());
         guard(budget);
-        var capabilities=CapabilityMatrix.collect(a);
+        var capabilities=new EnumMap<Capabilities.Key,Capabilities.Observation>(CapabilityMatrix.collect(a));
+        long sample=SystemClock.elapsedRealtime();
+        if(fresh(shell,sample)&&AndroidIdentity.primaryReader(a)){
+            for(var key:List.of(Capabilities.Key.WIRELESS_ADB,Capabilities.Key.ADB_TRANSPORT,Capabilities.Key.SHELL_UID))
+                capabilities.put(key,new Capabilities.Observation(Capabilities.Status.SUPPORTED,sample,"Recent loopback TLS snapshot, connection closed. No live authority"));
+            result.put("shell",new JSONObject().put("transport","loopback-tls").put("user",0).put("uid",2000).put("atMs",shell.at()).put("sources",new JSONObject(shell.sources())));
+        }
+        try{result.put("visibleProfiles",a.getSystemService(UserManager.class).getUserProfiles().size());}catch(RuntimeException unavailable){result.put("visibleProfiles",-1);}
+        result.put("crossProfileActions",false);
         var matrix=new JSONObject();
         for(var key:Capabilities.Key.values()){
             var o=capabilities.get(key);
@@ -98,14 +107,6 @@ final class FieldReport {
         for(var op:ReleaseGate.Operation.values())if(!ReleaseGate.permits(op))denied.put(op.name());
         result.put("disabled",denied);
         long now=SystemClock.elapsedRealtime();
-        if(fresh(shell,now)&&capabilities.get(Capabilities.Key.SHIZUKU).status()==Capabilities.Status.SUPPORTED
-                &&capabilities.get(Capabilities.Key.SHELL_UID).status()==Capabilities.Status.SUPPORTED){
-            try{
-                if(Shizuku.pingBinder()&&Shizuku.getUid()==2000&&Shizuku.getVersion()>=13)
-                    result.put("shell",new JSONObject().put("api",Shizuku.getVersion()).put("uid",2000)
-                        .put("atMs",shell.at()).put("sources",new JSONObject(shell.sources())));
-            }catch(RuntimeException lost){/* no current service evidence */}
-        }
         guard(budget);
         result.put("elapsedMs",SystemClock.elapsedRealtime());
         if(result.toString().length()>32768)throw new IOException("oversize");
@@ -120,7 +121,7 @@ final class FieldReport {
         }
         return "Read-only field check  ·  Release blocked\n"+o.getString("brand")+" "+o.getString("model")
             +"  ·  API "+o.getInt("api")+"\nBuild "+o.getString("incremental")
-            +"\nShizuku read "+(o.has("shell")?"observed":"unverified")+"  ·  Journal "+o.getString("journal")
+            +"\nWireless read "+(o.has("shell")?"observed":"unverified")+"  ·  Journal "+o.getString("journal")
             +"\nThermal "+o.getString("thermal")+"  ·  Available RAM "+o.getLong("availableBytes")/1048576+" MiB"
             +"\nManual observations  ·  "+tested+" OK  ·  "+failed+" problems  ·  "+(CASES.size()-tested-failed)+" pending"
             +"\nThis check cannot verify real-game performance or authorize changes.";

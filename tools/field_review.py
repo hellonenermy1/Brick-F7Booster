@@ -9,8 +9,8 @@ from paired_frames import analyze
 
 CASES=('WhatsApp','Instagram','Discord','Telegram','Snapchat','Gmail','Hush','AdGuard','Spotify local',
        'Spotify cast','Call','Download','Navigation','Screen lock','Split screen','Picture in picture',
-       'Notification shade','Shizuku revocation','Shizuku restart','Recovery review')
-KEYS=set('MODEL BUILD API PRIMARY_USER INVENTORY SHIZUKU SHELL_UID BINDER FOREGROUND PACKAGE_STATE APPOPS_READ CPU MEMORY CPU_PSI MEMORY_PSI IO_PSI GPU THERMAL MEDIA SCREEN_LOCK GAME_MODE FRAME_TRACE STORAGE'.split())
+       'Notification shade','Wireless revocation','Wireless restart','Recovery review')
+KEYS=set('MODEL BUILD API PRIMARY_USER INVENTORY WIRELESS_ADB SHELL_UID ADB_TRANSPORT FOREGROUND PACKAGE_STATE APPOPS_READ CPU MEMORY CPU_PSI MEMORY_PSI IO_PSI GPU THERMAL MEDIA SCREEN_LOCK GAME_MODE FRAME_TRACE STORAGE'.split())
 STATUS={'SUPPORTED','UNAVAILABLE','DENIED','UNVERIFIED'}
 DISABLED={'CACHED_CLEANUP','RESTRICT','RESTORE'}
 PIN='OS4.0.3.0.XOLMIXM'
@@ -35,8 +35,8 @@ def read(path,limit):
 
 
 def review(data,digest,cert,frames=None):
-    require(data['schema']==1 and data['phase']=='F1' and data['version']==10014
-            and data['app']=='com.brick.f7booster.field' and data['release']=='BLOCKED','wrong build')
+    require(data['schema']==1 and data['phase']=='F2' and data['version']==10015
+            and data['app']=='com.brick.f7booster.wireless' and data['release']=='BLOCKED','wrong build')
     for key in ('firmwareHash','apkSha256','signer'):
         require(re.fullmatch('[a-f0-9]{64}',data[key]),'malformed digest')
     require(data['apkSha256']==digest and data['signer']==cert,'APK or signer mismatch')
@@ -63,12 +63,12 @@ def review(data,digest,cert,frames=None):
     if pending:issues.append('incomplete capability coverage')
     if 'shell' in data:
         shell=data['shell']
-        require(shell['uid']==2000 and type(shell['api']) is int and shell['api']>=13
+        require(shell['uid']==2000 and shell['transport']=='loopback-tls' and shell['user']==0
                 and type(shell['atMs']) is int and 0<=data['elapsedMs']-shell['atMs']<=60000,'invalid shell')
         require(set(shell['sources'])==set('SHELL_UID CPU_PSI MEMORY_PSI IO_PSI MEMORY'.split())
                 and all(v in STATUS for v in shell['sources'].values()) and shell['sources']['SHELL_UID']=='SUPPORTED'
-                and not {'BINDER','SHIZUKU','SHELL_UID'}.intersection(pending),'inconsistent shell report')
-    else:issues.append('no recent authenticated shell read')
+                and not {'ADB_TRANSPORT','WIRELESS_ADB','SHELL_UID'}.intersection(pending),'inconsistent shell report')
+    else:issues.append('no recent loopback shell observation')
     require(all(v in ('Untested','Observed OK','Problem','Unavailable') for v in data['manual'].values()),'unknown outcome')
     failed=[n for n in CASES if data['manual'][n]=='Problem']
     untested=[n for n in CASES if data['manual'][n] in ('Untested','Unavailable')]
@@ -100,7 +100,7 @@ def review(data,digest,cert,frames=None):
 
 if __name__=='__main__':
     root=Path(sys.argv[1])
-    apk=root/'Brick-F7Booster-PhaseF-Field.apk'
+    apk=root/'Brick-F7Booster-PhaseF-Wireless.apk'
     digest=hashlib.sha256(apk.read_bytes()).hexdigest()
     cert=re.search('Signer #1 certificate SHA-256 digest: ([0-9a-f]{64})',(root/'APK_SIGNATURE.txt').read_text())[1]
     result=review(read(sys.argv[2],65536),digest,cert,read(sys.argv[3],128*1024*1024) if len(sys.argv)>3 else None)

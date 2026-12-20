@@ -79,8 +79,7 @@ public final class SafetyRuntime {
     }
     public synchronized void observe(){
         if(token==null)return;
-        boolean connected=false;try{connected=rikka.shizuku.Shizuku.pingBinder()&&rikka.shizuku.Shizuku.checkSelfPermission()==android.content.pm.PackageManager.PERMISSION_GRANTED&&rikka.shizuku.Shizuku.getUid()==2000;}catch(RuntimeException unavailable){/* disconnected */}
-        // A local-only read-only session can inspect without Shizuku; it never gains write authority.
+        boolean connected=false; // A closed one-shot inspection never grants live session authority.
         Session.Thermal thermal=Session.Thermal.UNKNOWN;
         try{int status=context.getSystemService(PowerManager.class).getCurrentThermalStatus();thermal=status>=PowerManager.THERMAL_STATUS_SEVERE?Session.Thermal.SEVERE:status>=PowerManager.THERMAL_STATUS_MODERATE?Session.Thermal.MODERATE:Session.Thermal.NORMAL;}catch(RuntimeException unavailable){/* unknown */}
         if(!connected){end("Permission/binder unavailable");return;}

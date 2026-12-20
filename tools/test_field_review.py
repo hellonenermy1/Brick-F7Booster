@@ -2,13 +2,13 @@
 from copy import deepcopy
 from field_review import review,KEYS,CASES,DISABLED,PIN,unique
 digest,cert='0'*64,'1'*64
-base=dict(schema=1,phase='F1',version=10014,app='com.brick.f7booster.field',release='BLOCKED',
+base=dict(schema=1,phase='F2',version=10015,app='com.brick.f7booster.wireless',release='BLOCKED',
           firmwareHash='2'*64,apkSha256=digest,signer=cert,disabled=list(DISABLED),brand='POCO',model='fixture',
           incremental=PIN,api=35,emulatorHint=False,interactive=True,locked=False,charging=False,interrupted=False,
           lowMemory=False,thermal='NORMAL',journal='EMPTY',availableBytes=2000000000,totalBytes=8000000000,
           elapsedMs=70000,storageAvailable=9000000000,capturedUtcMs=1,scanMs=10,
           capabilities={k:dict(status='SUPPORTED',atMs=69999,reason='fixture') for k in KEYS},
-          manual=dict.fromkeys(CASES,'Observed OK'),shell=dict(uid=2000,api=13,atMs=69999,
+          manual=dict.fromkeys(CASES,'Observed OK'),shell=dict(uid=2000,user=0,transport='loopback-tls',atMs=69999,
           sources=dict.fromkeys('SHELL_UID CPU_PSI MEMORY_PSI IO_PSI MEMORY'.split(),'SUPPORTED')))
 def check(x):
     result=review(x,digest,cert)
@@ -24,7 +24,7 @@ for k in KEYS:
 for key,bad in [('signer',digest),('apkSha256',cert),('release','PASS'),('api',32),('journal',None),
                 ('schema',2),('manual',{}),('capabilities',{}),('disabled',[]),('scanMs',5000),
                 ('elapsedMs',80000),('availableBytes',-1),('locked',0),('emulatorHint',None),
-                ('shell',dict(base['shell'],uid=0)),('shell',dict(base['shell'],atMs=1))]:
+                ('shell',dict(base['shell'],user=999)),('shell',dict(base['shell'],uid=0)),('shell',dict(base['shell'],atMs=1))]:
     x=dict(base);x[key]=bad
     try:result=check(x)
     except (ValueError,TypeError,KeyError):continue
@@ -32,4 +32,4 @@ for key,bad in [('signer',digest),('apkSha256',cert),('release','PASS'),('api',3
 try:unique([('a',0),('a',1)])
 except ValueError:pass
 else:raise AssertionError('duplicate accepted')
-print('PASS F1 release interlock, 20 manual failures, 23 missing capabilities and malformed controls')
+print('PASS F2 release interlock, 20 manual failures, 23 missing capabilities and malformed controls')

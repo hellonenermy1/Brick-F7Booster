@@ -23,9 +23,9 @@ def sign(source,destination,keystore,alias,pin):
     require(os.environ.get('F7_STORE_PASSWORD') and os.environ.get('F7_KEY_PASSWORD'),'missing local passwords')
     with zipfile.ZipFile(source) as archive:
         require(archive.testzip() is None and len(set(archive.namelist()))==len(archive.namelist()),'APK inventory')
-        require(not any(name.startswith('lib/') for name in archive.namelist()),'unexpected native library')
+        require({n for n in archive.namelist() if n.startswith('lib/')}=={f'lib/{abi}/libconscrypt_jni.so' for abi in ('armeabi-v7a','arm64-v8a','x86','x86_64')},'unexpected native library')
     manifest=run('aapt','dump','badging',source)
-    require("package: name='com.brick.f7booster.field' versionCode='10014' versionName='1.0-phaseF1'" in manifest
+    require("package: name='com.brick.f7booster.wireless' versionCode='10015' versionName='1.0-phaseF2'" in manifest
             and 'application-debuggable' not in manifest,'wrong release variant')
     run('zipalign','-c','4',source)
     with tempfile.TemporaryDirectory(dir=destination.parent) as folder:

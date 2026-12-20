@@ -57,8 +57,17 @@ public final class DiagnosticsTest {
         for(var row:snapshot.rows())assertTrue(row.reasons().contains("Live safety evidence incomplete: no intervention approved"));
         assertTrue(AndroidInventory.page(snapshot,0).contains("All entries blocked from intervention"));
     }
-    @Test public void ordinaryProcessCannotConstructPrivilegedService()throws Exception {
-        try{new ReadService(context());fail("Non-shell process accepted");}catch(SecurityException expected){assertTrue(expected.getMessage().contains("2000"));}
+    @Test public void wirelessGuards()throws Exception {
+        for(String s:new String[]{"0","1023","65536","1.2.3.4:1234"," 1234","4444;id","-1234"})
+            assertEquals(-1,WirelessReader.port(s));
+        assertEquals(65535,WirelessReader.port("65535"));
+        assertTrue(WirelessReader.validCode("012345"));
+        assertFalse(WirelessReader.validCode("12345"));
+        assertFalse(WirelessReader.validCode("abcdef"));
+        assertFalse(WirelessReader.allowed("0","0"));
+        assertFalse(WirelessReader.allowed("2000","999"));
+        assertTrue(WirelessReader.allowed("2000","0"));
+        try(var key=new WirelessReader(true)){assertNull(key.getPrivateKey().getEncoded());}
     }
     @Test public void journalSurvivesReopenAndBlocksCoordinator()throws Exception {
         Path dir=Files.createTempDirectory(context().getNoBackupFilesDir().toPath(),"android-journal-");
@@ -71,7 +80,7 @@ public final class DiagnosticsTest {
             Files.write(dir.resolve("journal.bin"),new byte[]{1,2,3});assertEquals(RecoveryStartup.Status.UNAVAILABLE,RecoveryStartup.inspect(store).status());
         }finally{try(var files=Files.list(dir)){for(Path p:files.toArray(Path[]::new))Files.delete(p);}Files.delete(dir);}
     }
-    @Test public void diagnosticsAndRecreationWorkWithoutShizuku()throws Exception {
+    @Test public void diagnosticsAndRecreationWorkWithoutPairing()throws Exception {
         try(ActivityScenario<MainActivity> activity=ActivityScenario.launch(MainActivity.class)){
             activity.onActivity(a->{View button=find(a.getWindow().getDecorView(),a.getString(R.string.inspect));assertNotNull(button);button.performClick();});
             long end=android.os.SystemClock.elapsedRealtime()+10000;boolean[] completed={false};
@@ -81,7 +90,7 @@ public final class DiagnosticsTest {
             }
             assertTrue("Local snapshot must complete on Android",completed[0]);
             activity.recreate();
-            activity.onActivity(a->{View b=find(a.getWindow().getDecorView(),a.getString(R.string.connect));assertNotNull(b);b.performClick();assertTrue(allText(a.getWindow().getDecorView()).contains(a.getString(R.string.shizuku_unavailable)));});
+            activity.onActivity(a->{View b=find(a.getWindow().getDecorView(),a.getString(R.string.connect));assertNotNull(b);b.performClick();assertTrue(allText(a.getWindow().getDecorView()).contains(a.getString(R.string.wireless_invalid)));});
             activity.onActivity(a->find(a.getWindow().getDecorView(),a.getString(R.string.cancel)).performClick());
         }
     }
