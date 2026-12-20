@@ -37,6 +37,8 @@ with zipfile.ZipFile(build / 'PhaseE-Exact-Source.zip') as source:
         if not name.endswith('/'):
             assert (root / name).read_bytes() == source.read(name), name
 assert "PASS disposable signer continuity" in (build/"SIGNING_TEST.txt").read_text()
+for version in (2,3):
+    assert f"Verified using v{version} scheme (APK Signature Scheme v{version}): true" in (build/"SIGNING_TEST.txt").read_text()
 assert len(json.loads((build/"runtime.cdx.json").read_text())["components"])==5
 results = {}
 for api in (33, 35):

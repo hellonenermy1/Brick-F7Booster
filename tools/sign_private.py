@@ -31,11 +31,23 @@ def sign(source,destination,keystore,alias,pin):
     with tempfile.TemporaryDirectory(dir=destination.parent) as folder:
         apk=Path(folder)/'signed.apk'
         run('apksigner','sign','--ks',keystore,'--ks-key-alias',alias,'--ks-pass','env:F7_STORE_PASSWORD',
-            '--key-pass','env:F7_KEY_PASSWORD','--v2-signing-enabled','true','--out',apk,source)
+            '--key-pass','env:F7_KEY_PASSWORD','--min-sdk-version','24','--v2-signing-enabled','true',
+            '--v3-signing-enabled','true','--out',apk,source)
         report=run('apksigner','verify','--verbose','--print-certs',apk)
         require(re.findall(r'^Signer #\d+ certificate SHA-256 digest: ([a-f0-9]+)$',report,re.M)==[pin],
                 'signing certificate mismatch')
-        require('Verified using v2 scheme (APK Signature Scheme v2): true' in report,'v2 required')
+        # The default verification range begins at the actual manifest minSdk
+        # (33), where verification can skip the older v2 block. Exercise that
+        # block separately. This does not change the APK install requirements.
+        legacy=run('apksigner','verify','--min-sdk-version','24','--max-sdk-version','27',
+                   '--verbose','--print-certs',apk)
+        require(re.findall(r'^Signer #\d+ certificate SHA-256 digest: ([a-f0-9]+)$',legacy,re.M)==[pin],
+                'legacy certificate mismatch')
+        for version,result in [(2,legacy),(3,report)]:
+            expected=f'Verified using v{version} scheme (APK Signature Scheme v{version}): true'
+            require(expected in result,'signature check failed: '+result[:500])
+            print(expected)
+        require("sdkVersion:'33'" in run('aapt','dump','badging',apk),'unexpected minimum SDK')
         run('zipalign','-c','4',apk)
         digest=hashlib.sha256(apk.read_bytes()).hexdigest()
         os.link(apk,destination)
