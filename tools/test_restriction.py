@@ -28,9 +28,22 @@ with patch.object(probe, 'identity', return_value=fake), patch.object(probe, 'sh
 
 with tempfile.TemporaryDirectory() as tmp, patch.object(probe,'LOG',Path(tmp)/'test.json'), \
      patch.object(probe,'shell',return_value='') as shell, patch.object(probe,'read') as read:
+    shell.return_value='35'
+    read.return_value=probe.CLEAR
+    with patch.object(probe, 'identity',return_value=fake):
+        probe.apply()
+    shell.assert_called_once_with('getprop','ro.build.version.sdk')
+    assert json.loads(probe.LOG.read_bytes())['attempted'] is False
+    shell.reset_mock()
+    assert probe.qualified('33',probe.CLEAR)
+    for api in ('32','34','35','36','',None):
+        assert not probe.qualified(api,probe.CLEAR)
+    for mode in ('allow',probe.IGNORE,probe.OP+': allow',None):
+        assert not probe.qualified('33',mode)
     def prepare(phase):
-        record=dict(schema=1,original=probe.CLEAR,expected=probe.CLEAR,requested=probe.IGNORE,target=fake,history=[])
+        record=dict(schema=1,api='33',attempted=True,original=probe.CLEAR,expected=probe.CLEAR,requested=probe.IGNORE,target=fake,history=[])
         probe.save(record,phase,probe.CLEAR)
+    shell.side_effect=lambda *args: '33' if args[0]=='getprop' else ''
     prepare('PREPARED')
     read.side_effect=[probe.IGNORE]
     rejected(probe.recover)
@@ -42,11 +55,13 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(probe,'LOG',Path(tmp)/'t
     prepare('APPLIED_VERIFIED')
     read.side_effect=[probe.IGNORE,probe.CLEAR]
     rejected(probe.recover)
-    shell.assert_not_called()
+    assert all(call.args[0]=='getprop' for call in shell.call_args_list)
+    shell.reset_mock()
     prepare('RESTORE_PENDING')
     read.side_effect=[probe.IGNORE,probe.IGNORE,probe.CLEAR]
     probe.recover()
-    shell.assert_called_once_with('cmd','appops','set','--user','0',probe.TARGET,probe.OP,'allow')
+    assert [call.args for call in shell.call_args_list if call.args[0]!='getprop']==[
+        ('cmd','appops','set','--user','0',probe.TARGET,probe.OP,'allow')]
     probe.LOG.write_text('{')
     rejected(probe.recover)
     with patch('os.fsync',side_effect=OSError('disk full')):

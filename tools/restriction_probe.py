@@ -57,17 +57,31 @@ def save(record, phase, observed):
     require(LOG.read_bytes() == raw, 'journal readback')
 
 
+def qualified(api, original):
+    # API 35 returned a stored allow after restoring a previously absent entry.
+    # Accept only the proven emulator case, never normalize the two states.
+    return api == '33' and original == CLEAR
+
+
 def apply():
     require(not LOG.exists(), 'prior transaction')
     target = identity()
-    require(read(target) == CLEAR, 'original unsupported')
+    original = read(target)
+    api = shell('getprop','ro.build.version.sdk')
+    if not qualified(api, original):
+        require(read(target) == original, 'state changed during no-op')
+        record = dict(schema=1, api=api, target=target, original=original, attempted=False,
+                      reason='exact restoration unqualified', benefit='unmeasured', history=[])
+        save(record, 'DISABLED', original)
+        return
+    require(api == '33' and original == CLEAR, 'original unsupported')
     shell('am','start','-W','--user','0','-n',TARGET+'/com.brick.f7booster.CacheFixtureActivity')
     key = process()
     shell('am','start','-W','--user','0','-n',APP+'/com.brick.f7booster.MainActivity')
     time.sleep(2)
     windows = window_check.observe(shell, APP)
     require(windows['exclusive_control'], 'window veto')
-    record = dict(schema=1, session=str(uuid.uuid4()), tx=str(uuid.uuid4()), target=target,
+    record = dict(schema=1, api=api, attempted=True, session=str(uuid.uuid4()), tx=str(uuid.uuid4()), target=target,
                   original=CLEAR, expected=CLEAR, requested=IGNORE, windows=windows,
                   purpose='disposable capability only', benefit='unmeasured', history=[])
     save(record, 'PREPARED', CLEAR)
@@ -81,7 +95,8 @@ def apply():
 
 def recover():
     record = json.loads(LOG.read_bytes())
-    require(record['schema'] == 1 and record['original'] == record['expected'] == CLEAR
+    require(record['schema'] == 1 and record['api'] == '33' and record['attempted'] is True
+            and shell('getprop','ro.build.version.sdk') == '33' and record['original'] == record['expected'] == CLEAR
             and record['requested'] == IGNORE and record['history'][-1]['phase'] in
             ('PREPARED','APPLYING','APPLIED_VERIFIED','RESTORE_PENDING'), 'review required')
     target = record['target']
@@ -103,6 +118,10 @@ if __name__ == '__main__':
         try:
             result = subprocess.run([sys.executable,__file__,'apply'], timeout=50, check=False)
         finally:
-            if LOG.exists():
+            if LOG.exists() and json.loads(LOG.read_bytes()).get('attempted') is True:
                 recover()
-        require(result.returncode == 73, 'expected interrupted worker')
+        final = json.loads(LOG.read_bytes())
+        if final['attempted']:
+            require(result.returncode == 73, 'expected interrupted worker')
+        else:
+            require(result.returncode == 0 and final['history'][-1]['phase'] == 'DISABLED', 'no-op failed')

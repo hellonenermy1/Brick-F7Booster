@@ -72,9 +72,15 @@ for api in (33, 35):
     assert record['target']['package']==TARGET and record['target']['apk']==probe['apk_sha256']
     assert record['target']['signer']==probe['signer'] and record['target']['uid']==probe['uid']
     history=record['history']
-    assert [x['phase'] for x in history]==['PREPARED','APPLYING','APPLIED_VERIFIED','RESTORE_PENDING','RESTORED_VERIFIED']
-    assert [x['observed'] for x in history]==[CLEAR,CLEAR,IGNORE,IGNORE,CLEAR]
-    assert history[2]['pid']!=history[3]['pid'] and record['windows']['exclusive_control']
+    assert record['api']==str(api) and record['original']==CLEAR
+    if api==35:
+        assert record['attempted'] is False and record['reason']=='exact restoration unqualified'
+        assert len(history)==1 and history[0]['phase']=='DISABLED' and history[0]['observed']==CLEAR
+    else:
+        assert api==33 and record['attempted'] is True
+        assert [x['phase'] for x in history]==['PREPARED','APPLYING','APPLIED_VERIFIED','RESTORE_PENDING','RESTORED_VERIFIED']
+        assert [x['observed'] for x in history]==[CLEAR,CLEAR,IGNORE,IGNORE,CLEAR]
+        assert history[2]['pid']!=history[3]['pid'] and record['windows']['exclusive_control']
     results[str(api)]['restriction']=record
     for name, count in [('diagnostics', 9), ('interruptions', 3), ('boundary', 4), ('review', 3), ('window', 2), ('before-process-death', 1), ('after-process-death', 1)]:
         matches = list(reports.rglob(name + '.txt'))
@@ -99,7 +105,7 @@ shutil.copytree(collected, output / 'ci-reports', dirs_exist_ok=True)
 (output / 'VERIFIED_RESULTS.json').write_text(json.dumps({
     'source_commit': expected,
     'workflow_run': os.environ['GITHUB_RUN_ID'],
-    'scope': 'Phase C1 disposable AppOps capability and recovery; no real F7/Shizuku qualification or enabled mutations',
+    'scope': 'Phase C1 API 33 disposable AppOps recovery and API 35 no-op; no real F7/Shizuku qualification or enabled mutations',
     'jvm_assertions': 2188,
     'restriction_checks': 288,
     'manifest_test_methods': 5,
