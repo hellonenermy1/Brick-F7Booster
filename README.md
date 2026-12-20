@@ -1,6 +1,14 @@
 # F7 Game Booster V1
 
-## Phase C · Restriction model and disposable recovery
+## Phase D · Adaptive pressure monitoring and benchmarks
+
+20 December 2026, 17:10 SGT. Start adaptive pressure monitoring on the diagnostics screen to inspect available memory, thermal state, stall counters and scan cost. Monitoring stops when focus is lost. **The phone APK is read-only.** Five alternating sampler pairs on each emulator measure overhead only. Real POCO F7 frame, power and safety evidence remains open under [#2](https://github.com/hellonenermy1/Brick-F7Booster/issues/2).
+
+- [Tested source 3bc0d8584f](https://github.com/hellonenermy1/Brick-F7Booster/commit/3bc0d8584f04279e73a6abff16206a68db413325) · [Measured costs and audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-d/docs/phase-d/D1_VERIFICATION.md) · [Draft PR #5](https://github.com/hellonenermy1/Brick-F7Booster/pull/5)
+- [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50605357521) · [Android build and emulator tests](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50605357653) · [Temporary package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50605357653/artifacts/17357622809)
+- Diagnostics APK SHA-256 `c895df23c47cf9e2ee1002e47b081c7a0360486b9efb314d04704fc556b07a7b`. The debug signer differs from Phase C. Use a clean test environment and preserve earlier app data.
+
+## Historical Phase C · Restriction model and disposable recovery
 
 20 December 2026, 15:12 SGT. The Phase C session model passed 288 checks, including 35 journal interruptions. In a separate capability test on Android API 33, an emulator-only worker applied a temporary restriction to the test APK and exited. A different host process reopened the journal and verified the original AppOps readback. On API 35 an earlier test left an explicit allow entry, so the final test verified the no-op fallback. **The phone APK remains read-only.** Real Shizuku and F7 acceptance remain open under [#2](https://github.com/hellonenermy1/Brick-F7Booster/issues/2).
 
