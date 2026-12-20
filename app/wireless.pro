@@ -3,6 +3,7 @@
 -dontoptimize
 -keep class com.brick.** { *; }
 -keep class f7.core.** { *; }
+-keep class io.github.muntashirakon.adb.AbsAdbConnectionManager { *; }
 -keep class org.conscrypt.** { *; }
 -keep class io.github.muntashirakon.adb.SslUtils { *; }
 -keep class androidx.test.** { *; }
