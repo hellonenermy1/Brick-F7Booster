@@ -1,6 +1,16 @@
 # F7 Game Booster V1
 
-## Phase E · Personalized library and private history
+## Phase F · Field build available, physical release blocked
+
+20 December 2026, 19:27 SGT. No POCO F7 was attached. The Android 13 and 15 emulators both produced reports that the reviewer correctly classified as blocked. No real phone, Shizuku, FPS or battery qualification is claimed. Keep [#2](https://github.com/hellonenermy1/Brick-F7Booster/issues/2) open.
+
+Install only the debug field APK. The separate ID com.brick.f7booster.field keeps Phase E data isolated. On Home use **Inspect with Shizuku** if already available, then **Run phone check** and **Save report**. Keep the JSON private. [Phone instructions](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md).
+
+- [Tested source c7e8639de8](https://github.com/hellonenermy1/Brick-F7Booster/commit/c7e8639de8cf9a16308784b6791529724c26d6a3) · [Release decision and hashes](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F1_VERIFICATION.md) · [Draft PR #7](https://github.com/hellonenermy1/Brick-F7Booster/pull/7)
+- [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50618496241) · [Android build and tests](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50618496291) · [Temporary package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50618496291/artifacts/17363446741)
+- Field APK SHA-256 `96479406562f634218c29447c873b89756c9b063b9c71f3ede06e14bc34d1333`. Package contents are verified. Device interventions are disabled.
+
+## Historical Phase E · Personalized library and private history
 
 20 December 2026, 19:15 SGT. Confirm installed games under Games, choose Safe or Endurance, and use History to opt into local monitor trends. **The phone APK remains read-only.** The signing rehearsal used a throwaway certificate. The debug signer changed since Phase D. Preserve previous data and use a clean test environment.
 
