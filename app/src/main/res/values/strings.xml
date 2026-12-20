@@ -7,7 +7,7 @@
     <string name="partial_list">%1$s · Partial list, scan limit reached</string>
     <string name="cleanup_check">Why is initial cleanup blocked?</string>
     <string name="app_name">Brick F7 Diagnostics</string>
-    <string name="title">Brick F7 · Phase D diagnostics</string>
+    <string name="title">Brick F7 · Pressure monitor</string>
     <string name="scope">Read-only build. Cleanup and restrictions are disabled. This separate diagnostics app does not inspect an older booster app’s recovery journal.</string>
     <string name="inspect">Refresh local diagnostics</string>
     <string name="connect">Inspect with Shizuku</string>
@@ -15,7 +15,6 @@
     <string name="next_page">Next inventory page</string>
     <string name="inventory_reason">Package visibility is used only for your installed-app safety preview. Every app remains blocked from intervention.</string>
     <string name="cancel">Cancel diagnostics</string>
-    <string name="initial">Tap Refresh to collect a single snapshot. No continuous scanning.</string>
     <string name="local_report">Model: %1$s\nAndroid API: %2$d\nPrimary user: %3$s\nAvailable memory: %4$d MiB / %5$d MiB\nSystem low-memory flag: %6$s\nThermal status: %7$s\nKeyguard locked: %8$s\nJournal: %9$s\n\nCPU attribution, GPU utilization, actual FPS, foreground exclusivity, media state and AppOps semantics: UNVERIFIED\nMutations: DISABLED</string>
     <string name="error_report">Diagnostics unavailable: %1$s</string>
     <string name="shizuku_unavailable">Shizuku is unavailable. Local read-only diagnostics still work.</string>
@@ -25,7 +24,7 @@
     <string name="canceled">Diagnostics canceled.</string>
     <string name="disconnected">Shizuku disconnected. Previous privileged readings are stale.</string>
     <string name="recovery_checking">Checking recovery status…</string>
-    <string name="choose_game">Choose verified game</string>
+    <string name="choose_game">Add an installed game</string>
     <string name="start_session">Start read-only session</string>
     <string name="end_session">End session</string>
     <string name="recovery_review">Review recovery</string>
@@ -37,13 +36,34 @@
     <string name="protected_saved">Protection saved for %1$s. App selection is bound to its package and certificate. Hush, AdGuard, App Finder, Truecaller and custom chats can be selected here; no name matching is used.</string>
     <string name="game_selected">Selected %1$s. Review the session confirmation before starting.</string>
     <string name="confirm_session">Game: %1$s
-Profile: Diagnostics
+Profile: %2$s
 Approved write targets: none
-Cleanup, restriction and restoration writes are disabled. Independent exclusive-foreground evidence is unqualified, so the session pauses when that evidence is unknown. This visible-only Phase C session ends when you leave the diagnostics app. No game is launched automatically.</string>
+Cleanup, restriction and restoration writes are disabled. Independent exclusive-foreground evidence is unqualified, so the session pauses when that evidence is unknown. This visible-only diagnostic session ends when you leave the diagnostics app. No game is launched automatically.</string>
     <string name="pressure_toggle">Start or stop adaptive pressure monitoring</string>
     <string name="pressure_hint">Visible only. Reads memory, thermal state and available stall counters. Stops when this screen loses focus.</string>
     <string name="pressure_starting">Measuring pressure…</string>
     <string name="pressure_stopped">Monitoring stopped. No pending samples.</string>
     <string name="pressure_timeout">Monitoring stopped. The sample expired or was unavailable.</string>
     <string name="pressure_thermal">Monitoring stopped because of heat. Restart after cooling.</string>
+    <string name="saved_games">Open saved games</string>
+    <string name="game_hints">View 24 game suggestions</string>
+    <string name="my_protections">View saved identities</string>
+    <string name="remember">Save monitor samples locally</string>
+    <string name="trends">Show trends and recent scans</string>
+    <string name="export_history">Export JSON</string>
+    <string name="export_notice">Export all saved scan times, readings and profiles without package names or signing identities? Choose a trusted destination.</string>
+    <string name="export_failed">Export unavailable. Check your destination.</string>
+    <string name="exported">Scan history exported.</string>
+    <string name="erase">Delete scan history</string>
+    <string name="erase_confirm">Delete local samples and rolling averages? Saved games, protections, exports and the recovery journal are unaffected.</string>
+    <string name="erased">Local history and averages deleted.</string>
+    <string name="theme">Switch light or dark theme</string>
+    <string name="duration">Choose monitoring time limit</string>
+    <string name="loading">Checking installed games…</string>
+    <string name="remove_note">Remove this library entry? Its permanent protection stays in place.</string>
+    <string name="remove_game">Remove</string>
+    <string name="removed">Game removed. Protection retained.</string>
+    <string name="verify_game">Confirm installation and profile</string>
+    <string name="save_game">Save and select</string>
+    <string name="save_failed">Sample unavailable or installation changed. Confirm the game again.</string>
 </resources>
