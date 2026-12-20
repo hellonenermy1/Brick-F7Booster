@@ -31,7 +31,7 @@ def sign(source,destination,keystore,alias,pin):
     with tempfile.TemporaryDirectory(dir=destination.parent) as folder:
         apk=Path(folder)/'signed.apk'
         run('apksigner','sign','--ks',keystore,'--ks-key-alias',alias,'--ks-pass','env:F7_STORE_PASSWORD',
-            '--key-pass','env:F7_KEY_PASSWORD','--out',apk,source)
+            '--key-pass','env:F7_KEY_PASSWORD','--v2-signing-enabled','true','--out',apk,source)
         report=run('apksigner','verify','--verbose','--print-certs',apk)
         require(re.findall(r'^Signer #\d+ certificate SHA-256 digest: ([a-f0-9]+)$',report,re.M)==[pin],
                 'signing certificate mismatch')

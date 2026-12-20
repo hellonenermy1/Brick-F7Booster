@@ -59,7 +59,7 @@ jobs:
           gradle --no-daemon --offline :app:dependencies --configuration releaseRuntimeClasspath > dist/RELEASE_DEPENDENCIES.txt
           python3 tools/runtime_bom.py
           python3 tools/verify_manifest.py app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml
-          F7_STORE_PASSWORD=android F7_KEY_PASSWORD=android python3 tools/check_signing.py > dist/SIGNING_TEST.txt
+          python3 tools/check_signing.py > dist/SIGNING_TEST.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging dist/Brick-F7Booster-PhaseE-Diagnostics.apk > dist/APK_MANIFEST.txt
           sha256sum dist/Brick-F7Booster-PhaseE-Diagnostics.apk dist/PhaseE-Exact-Source.zip dist/PhaseE1-AndroidTest.apk > dist/SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
