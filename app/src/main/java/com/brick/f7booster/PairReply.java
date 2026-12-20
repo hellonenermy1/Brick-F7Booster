@@ -33,7 +33,7 @@ public final class PairReply extends BroadcastReceiver {
         manager.createNotificationChannel(channel);
         if(manager.getNotificationChannel(CHANNEL).getImportance()==NotificationManager.IMPORTANCE_NONE)throw new SecurityException();
         String nonce=UUID.randomUUID().toString();
-        var intent=new Intent(c,PairReply.class).setAction(c.getPackageName()+".PAIR").putExtra("challenge",nonce);
+        var intent=new Intent(c,PairReply.class).addFlags(Intent.FLAG_RECEIVER_FOREGROUND).setAction(c.getPackageName()+".PAIR").putExtra("challenge",nonce);
         var reply=PendingIntent.getBroadcast(c,ID,intent,PendingIntent.FLAG_MUTABLE|PendingIntent.FLAG_ONE_SHOT|PendingIntent.FLAG_CANCEL_CURRENT);
         var input=new RemoteInput.Builder(INPUT).setLabel("Six-digit pairing code").setAllowFreeFormInput(true).build();
         var action=new Notification.Action.Builder((android.graphics.drawable.Icon)null,"Enter code",reply)

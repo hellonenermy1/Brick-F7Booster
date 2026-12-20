@@ -167,7 +167,7 @@ public final class DiagnosticsTest {
         var prefs=PairReply.prefs(c);
         long until=android.os.SystemClock.elapsedRealtime()+3000;
         while(!prefs.contains(PairReply.STATE)&&android.os.SystemClock.elapsedRealtime()<until)Thread.sleep(25);
-        assertFalse(prefs.contains("challenge"));
+        assertFalse("Reply still pending after 3 seconds",prefs.contains("challenge"));
         assertFalse(prefs.contains(PairReply.READY));
         assertFalse(prefs.getAll().toString().contains("012345"));
         assertTrue(prefs.getString(PairReply.STATE,"").contains("six digits"));
