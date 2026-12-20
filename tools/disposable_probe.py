@@ -71,6 +71,19 @@ def reading(kind):
     print(kind,line,flush=True)
     return line
 
+def fresh_sample(kind,previous):
+    # A slow producer can leave its last atomic snapshot in place. Wait only
+    # for identical bytes, never resample a distinct low or unsafe observation.
+    for attempt in range(4):
+        sample=reading(kind)
+        if sample!=previous:
+            return sample
+        if attempt<3 and deadline-time.monotonic()>.8:
+            time.sleep(.15)
+        else:
+            break
+    raise RuntimeError("duplicate CPU window")
+
 def policy(identity,uid,before,times,samples,readings,pressure,idle):
     uptime=shell('cat','/proc/uptime').split()[0]
     require(re.fullmatch(r'[0-9]+[.][0-9]+',uptime),'uptime')
@@ -139,7 +152,7 @@ def experiment(identity,uid,path,digest):
             require(process()==before,'process changed')
             samples.append(state(uid))
             require(cached(samples[-1]),'not cached')
-            readings.append(reading(kind))
+            readings.append(fresh_sample(kind,readings[-1] if readings else None))
             end=uptime()
             interval=end[0]-previous[0]
             idle_ticks=end[1]-previous[1]

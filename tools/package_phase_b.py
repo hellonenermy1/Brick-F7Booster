@@ -16,6 +16,7 @@ build_log = (build / 'BUILD_LOG.txt').read_text()
 assert 'PASS: 2188 assertions' in build_log
 assert build_log.count('Ran 5 tests')==2
 assert 'PASS 1 fullscreen control and 24 window vetoes' in build_log
+assert 'PASS duplicate, frozen and low sample controls' in build_log
 assert '13 host control-flow cases passed' in build_log
 assert 'PASS nine counter denials and idle control' in build_log
 assert 'PASS 1 positive and 16 Java bridge denials' in build_log
