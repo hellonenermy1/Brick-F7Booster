@@ -9,3 +9,6 @@
 -keep class org.junit.** { *; }
 -keep class junit.** { *; }
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,SourceFile,LineNumberTable
+# Conscrypt adapters for KitKat or older. Neither runs on minSdk 33.
+-dontwarn com.android.org.conscrypt.SSLParametersImpl
+-dontwarn org.apache.harmony.xnet.provider.jsse.SSLParametersImpl
