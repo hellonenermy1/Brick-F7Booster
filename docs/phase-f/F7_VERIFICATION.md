@@ -30,3 +30,11 @@ Confirm CPU availability, memory costs, service visibility and reconnection on t
 - Certificate SHA-256 `a36024ab9ad2d6fb3ef204361d6b06dac3cf47a7e1ca46e2936c32bd1e3ce017`
 - Source SHA-256 `874ed0d7369b44771e531afd05a52d91908f3cd441921e84aec9c4d35b4c723e`
 - Verified package SHA-256 `e7eb72f575c77949f613f29d3a20f3441dd3a319a7586901d939af16c286279d`
+
+## Field follow-up · 21 December 2026, 13:06 SGT
+
+The supplied report matches the tested APK and signing certificate digests. Offline review of transcribed fields returned BLOCKED. The closed user 0 shell snapshot was 646 ms old. CPU busy time across cores was 49.8% over 365 ms. This confirms the alternative counter worked once. There is no evidence of sustained contention or any particular app causing it. CPU and memory pressure remained denied. The I/O pressure source was readable. Of 23 capabilities, 15 were supported, two denied and six unverified.
+
+Android reported 4.97 GiB available, above the 216 MiB threshold, with no low-memory flag and normal thermal state. The seven app memory categories sum to the 90.25 MiB single PSS sample. Graphics was the largest at 30.41 MiB. The empty visible monitor array precludes any steady estimate. No game performance or causal memory saving is inferred.
+
+Code review showed a 180-second interval when PSS reaches 35 MiB, so the previous two-minute instructions cannot guarantee a second sample. The first sample is requested immediately. Starting another run or stopping the activity clears history. The report cannot determine why this particular array was empty. Collect by displayed count and export directly from the monitor. No repeat wireless check needed for this memory question. All 20 manual cases are untested. Issue #2 remains open. Documentation only.

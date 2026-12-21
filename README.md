@@ -6,7 +6,7 @@
 
 - [Source 90b935c45f](https://github.com/hellonenermy1/Brick-F7Booster/commit/90b935c45f6b815716790781a834ad2069c8e416) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50731377348) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50731377396) · [Temporary package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50731377396/artifacts/17409305740)
 - Brick-F7Booster-PhaseF-Pulse.apk · 461,221 bytes · SHA-256 `42d6d9887adb5fbfe7ed404dea77775d3fcf9fdc709a3d1b3851c40ae766f1d3`
-- 47 checks passed per emulator on API 33 and 35. Physical Pulse results pending. Local checks work without pairing. Wireless measurements require pairing in this separate installation.
+- 47 checks passed per emulator on API 33 and 35. 21 December 2026, 13:06 SGT. A matching POCO report confirms one aggregate CPU estimate and Android RAM threshold read. Visible memory history was empty. Combined overhead and release safety remain open. Local checks work without pairing. Wireless measurements require pairing in this separate installation.
 
 ## Historical Phase F6 · Brick F7 Meter
 

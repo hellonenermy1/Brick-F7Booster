@@ -17,9 +17,9 @@ The wireless debugging entry for this build is Brick-F7-Pulse. A saved pairing i
 
 A wireless snapshot closes after use. Inspect again to check reconnection. A recent verified port can be reused for five minutes in the same activity. A refused cached connection can trigger one fresh lookup. Certificate or permission failures stop the attempt. After a failed attempt tap Find connection and inspect again for fresh discovery or use Manual ports. Turning off wireless debugging ends wireless access. Local diagnostics remain available.
 
-Optional memory check on Home — select Start or stop adaptive pressure monitoring, keep the app visible and wait for multiple readings. Tap again to stop. This range covers up to 12 recent visible samples in the current run. Tap Run phone check before leaving the activity. The JSON includes the latest monitor series, the current app memory breakdown and an Android RAM signal. The series clears on a new run or when the activity stops. Unknown samples are excluded from the range.
+For the memory check alone, no pairing or game is needed. On Home tap **Start or stop adaptive pressure monitoring** once. Stay on the page with the screen awake. Wait for **Visible app PSS** to show at least two valid samples. The first reading starts immediately and another may take 180 seconds. Tap **Run phone check** directly while monitoring. It stops the monitor and captures the recent series. Select **View JSON** or **Save report**. Send only the visibleAppPssKiB array and appMemoryKiB breakdown when troubleshooting memory.
 
-For local measurements only, skip pairing and use Run phone check. For combined evidence, pair once, run the visible monitor until several readings appear, stop it and select Find connection and inspect followed by Run phone check within 60 seconds. No game is required. Ignore the older single-sample-only export description in the original build archive.
+Starting another run or stopping the activity clears the series. Losing focus stops the monitor. If the first count never appears, record the monitor status before restarting. Missing samples are excluded from the range. The series holds up to 12 readings. For fresh wireless measurements separately use the connection steps above.
 
 ## Wireless boundary
 
