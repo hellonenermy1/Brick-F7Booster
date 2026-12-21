@@ -31,6 +31,9 @@ final class LocalDiscovery {
         try{return local(InetAddresses.parseNumericAddress(host),port)?port:-1;}
         catch(IllegalArgumentException invalid){return -1;}
     }
+    static boolean reusable(int port,long verified,long now){
+        return port>=1024&&port<=65535&&verified>0&&now>=verified&&now-verified<=300000;
+    }
     static boolean occupied(int port){
         if(port<1024||port>65535)return false;
         try(ServerSocket probe=new ServerSocket()){

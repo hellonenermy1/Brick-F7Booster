@@ -4,8 +4,8 @@
 
 ## First check on the phone
 
-1. Install Brick-F7Booster-PhaseF-Link.apk in the main space. This debug package uses com.brick.f7booster.link. Keep previous apps and their recovery records intact. Never install the AndroidTest APK on a personal phone.
-2. Open Brick F7 Link. Choose Pair by notification and allow notifications. On the Developer options screen open Wireless debugging and enable it on trusted Wi-Fi. Tap Pair device with pairing code.
+1. Install Brick-F7Booster-PhaseF-Meter.apk in the main space. This debug package uses com.brick.f7booster.meter. Keep previous apps and their recovery records intact. Never install the AndroidTest APK on a personal phone.
+2. Open Brick F7 Meter. Choose Pair by notification and allow notifications. On the Developer options screen open Wireless debugging and enable it on trusted Wi-Fi. Tap Pair device with pairing code.
 3. Keep the pairing dialog open. Expand the notification. When the pairing port is found, tap Enter code and send the six digits. If discovery stalls, tap Port + code and send the port from that dialog, one space and the code. Keep replies private. A visible foreground service runs for at most two minutes. Tap Cancel to stop the search.
 4. Tap the success notification to connect. If the connection port cannot be found, leave Wireless debugging on and use the main Wireless debugging page. Paste the full IP:port from that page or just the port into Connection IP:port or port, then tap Connect and inspect. Pairing and connection ports differ. For manual pairing, use split screen and the IP:port in the pairing code dialog. Addresses must belong to this phone. Turn off wireless debugging after testing.
 5. Keep Second Space and Dual Apps intact. Primary user measures the app's current unmanaged user 0. Visible profiles are a partial count. Cross-profile operations stay disabled. Game selection and intervention previews keep their stricter profile gate.

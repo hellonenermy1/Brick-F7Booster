@@ -6,8 +6,8 @@
     <string name="no_candidates">No supported installations found. No action taken.</string>
     <string name="partial_list">%1$s · Partial list, scan limit reached</string>
     <string name="cleanup_check">Why is initial cleanup blocked?</string>
-    <string name="app_name">Brick F7 Link</string>
-    <string name="title">Brick F7 · Link</string>
+    <string name="app_name">Brick F7 Meter</string>
+    <string name="title">Brick F7 · Meter</string>
     <string name="scope">Read-only build. Cleanup and restrictions are disabled. This separate diagnostics app does not inspect an older booster app’s recovery journal.</string>
     <string name="inspect">Refresh local diagnostics</string>
     <string name="connect">Connect and inspect</string>

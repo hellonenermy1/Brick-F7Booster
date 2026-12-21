@@ -46,7 +46,7 @@ final class WirelessReader extends AbsAdbConnectionManager {
     }
     @Override protected PrivateKey getPrivateKey(){return key;}
     @Override protected Certificate getCertificate(){return certificate;}
-    @Override protected String getDeviceName(){return "Brick-F7";}
+    @Override protected String getDeviceName(){return "Brick-F7-Meter";}
     private enum Read {
         UID("id -u"), USER("am get-current-user"), MEMORY("cat /proc/meminfo"),
         CPU_PSI("cat /proc/pressure/cpu"), MEMORY_PSI("cat /proc/pressure/memory"), IO_PSI("cat /proc/pressure/io");
@@ -58,17 +58,18 @@ final class WirelessReader extends AbsAdbConnectionManager {
         try(var stream=openStream("shell:"+source.command+"; echo __BRICK_END__")){
             var buffer=new ByteArrayOutputStream();
             byte[] bytes=new byte[2048];
-            while(buffer.size()<=16384){
-                int n=stream.read(bytes,0,bytes.length);
+            while(buffer.size()<16384){
+                int n=stream.read(bytes,0,Math.min(bytes.length,16384-buffer.size()));
                 if(n<=0)break;
                 buffer.write(bytes,0,n);
+                if(bytes[n-1]!=10)continue;
                 String value=buffer.toString(StandardCharsets.US_ASCII.name()).replace("\r","");
                 if(value.endsWith("__BRICK_END__\n"))return value.substring(0,value.length()-14).strip();
             }
             throw new IOException("Incomplete observation");
         }
     }
-    static synchronized String run(Context context,int port,String code)throws Exception{
+    static synchronized ShellSnapshot run(Context context,int port,String code)throws Exception{
         if(port<1024||port>65535||(code!=null&&!validCode(code))||!AndroidIdentity.primaryReader(context))
             throw new SecurityException();
         String[] owners=context.getPackageManager().getPackagesForUid(android.os.Process.myUid());
@@ -89,18 +90,13 @@ final class WirelessReader extends AbsAdbConnectionManager {
             if(previous!=null&&!previous.equals(fingerprint))throw new java.security.cert.CertificateException("Re-pair after daemon change");
             String uid=client.read(Read.UID);
             if(!"2000".equals(uid)||!allowed(uid,client.read(Read.USER)))throw new SecurityException();
-            StringBuilder result=new StringBuilder("Wireless read-only sources\nSHELL_UID: SUPPORTED\n");
             var memory=MeminfoParser.parse(client.read(Read.MEMORY));
-            result.append(memory.isPresent()?"MEMORY: SUPPORTED\n":"MEMORY: UNVERIFIED\n");
-            memory.ifPresent(m->result.append("Available MiB: ").append(m.availableBytes()/1048576).append('\n'));
-            for(Read source:new Read[]{Read.CPU_PSI,Read.MEMORY_PSI,Read.IO_PSI}){
-                var psi=PsiParser.parse(client.read(source));
-                result.append(source.name()).append(psi.isPresent()?": SUPPORTED\n":": UNVERIFIED\n");
-                psi.ifPresent(p->result.append("Stalled over 10 s: ").append(p.some().avg10()).append("%\n"));
-            }
+            var readings=new java.util.EnumMap<Capabilities.Key,ShellSnapshot.Reading>(Capabilities.Key.class);
+            for(var key:ShellSnapshot.PSI)
+                readings.put(key,ShellSnapshot.Reading.read(client.read(Read.valueOf(key.name()))));
             if(!allowed(uid,client.read(Read.USER))||!AndroidIdentity.primaryReader(context))throw new SecurityException();
             if(previous==null&&!prefs.edit().putString("daemon",fingerprint).commit())throw new IOException();
-            return result.append("Mutations: DISABLED").toString();
+            return new ShellSnapshot(android.os.SystemClock.elapsedRealtime(),memory.map(m->m.availableBytes()).orElse(-1L),readings);
         }catch(Exception|LinkageError failure){
             if(code!=null)throw PairFailure.classify(gate.stage(),failure);
             throw failure;

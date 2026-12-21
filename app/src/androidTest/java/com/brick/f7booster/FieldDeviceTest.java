@@ -10,18 +10,61 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public final class FieldDeviceTest {
-    private static final String PREFIX="Wireless read-only sources\nSHELL_UID: SUPPORTED\nCPU_PSI: UNAVAILABLE\nMEMORY_PSI: SUPPORTED\nIO_PSI: DENIED\nMEMORY: SUPPORTED\n";
-    private static final String END="Mutations: DISABLED";
+    private static final String VALID="some avg10=0.00 avg60=1.00 avg300=0.25 total=900";
+    private static ShellSnapshot fixture(long at){
+        return new ShellSnapshot(at,0,java.util.Map.of(
+            Capabilities.Key.IO_PSI,ShellSnapshot.Reading.read(VALID),
+            Capabilities.Key.CPU_PSI,ShellSnapshot.Reading.read("cat: /proc/pressure/cpu: Permission denied"),
+            Capabilities.Key.MEMORY_PSI,ShellSnapshot.Reading.read("cat: /proc/pressure/memory: No such file or directory")));
+    }
     @Test public void shellRejectsMissingAndStale(){
-        var shell=FieldReport.parse(PREFIX+END,5);
-        assertNotNull(shell);
-        assertTrue(FieldReport.fresh(shell,60005));
-        assertFalse(FieldReport.fresh(shell,60006));
-        assertFalse(FieldReport.fresh(shell,4));
-        assertNull(FieldReport.parse(PREFIX+"MEMORY: DENIED\n"+END,5));
-        assertNull(FieldReport.parse(PREFIX.replace("SHELL_UID: SUPPORTED","SHELL_UID: DENIED")+END,5));
-        assertNull(FieldReport.parse(PREFIX+"x".repeat(4096)+END,5));
-        assertNull(FieldReport.parse(PREFIX,5));
+        var shell=fixture(5);
+        assertTrue(ShellSnapshot.fresh(shell,60005));
+        assertFalse(ShellSnapshot.fresh(shell,60006));
+        assertFalse(ShellSnapshot.fresh(shell,4));
+        assertFalse(ShellSnapshot.fresh(null,4));
+        try{new ShellSnapshot(1,0,java.util.Map.of());fail("missing");}catch(IllegalArgumentException expected){}
+    }
+    @Test public void pressureExportMatchesDisplay()throws Exception{
+        var shell=fixture(11);
+        var display=new java.util.EnumMap<Capabilities.Key,Capabilities.Observation>(Capabilities.Key.class);
+        shell.overlay(display);
+        var json=shell.json();
+        for(var key:ShellSnapshot.PSI){
+            assertEquals(display.get(key).status().name(),json.getJSONObject("sources").getString(key.name()));
+            assertEquals(11,display.get(key).at());
+        }
+        assertEquals(Capabilities.Status.DENIED,display.get(Capabilities.Key.CPU_PSI).status());
+        assertEquals(Capabilities.Status.UNAVAILABLE,display.get(Capabilities.Key.MEMORY_PSI).status());
+        var rows=json.getJSONObject("pressure");
+        assertEquals(0,rows.getJSONObject("IO_PSI").getDouble("someAvg10Percent"),0);
+        assertFalse(rows.getJSONObject("CPU_PSI").has("someAvg10Percent"));
+        assertFalse(json.toString().contains("/proc"));
+    }
+    @Test public void unknownNeverBecomesZero(){
+        for(String raw:new String[]{"",VALID+" extra",VALID.replace("0.00","100.1"),"x".repeat(1025),"arbitrary output"}){
+            var result=ShellSnapshot.Reading.read(raw);
+            assertNull(result.value());
+            assertEquals(Capabilities.Status.UNVERIFIED,result.status());
+        }
+    }
+    @Test public void hintExpires(){
+        assertTrue(LocalDiscovery.reusable(42000,1,300001));
+        assertFalse(LocalDiscovery.reusable(42000,1,300002));
+        assertFalse(LocalDiscovery.reusable(42000,5,4));
+        assertFalse(LocalDiscovery.reusable(0,1,1));
+        assertFalse(LocalDiscovery.reusable(65536,1,1));
+    }
+    @Test public void boundedMemory(){
+        var samples=new PssWindow();
+        samples.add(0);
+        assertTrue(samples.describe().contains("unknown"));
+        samples.add(35840);
+        assertTrue(samples.describe().contains("at or above"));
+        for(int i=0;i<12;i++)samples.add(100+i);
+        assertTrue(samples.describe().contains("12/12 valid · 100–111 KiB"));
+        samples.clear();
+        assertTrue(samples.describe().contains("0/0"));
     }
     @Test public void neverEnables(){
         assertEquals(20,FieldReport.CASES.size());
@@ -48,7 +91,7 @@ public final class FieldDeviceTest {
             assertEquals(64,data.getString("apkSha256").length());
             assertTrue(FieldReport.summary(data).contains("20 pending"));
             String raw=data.toString(2);
-            assertFalse(raw.contains("com.brick.f7booster.link.test"));
+            assertFalse(raw.contains("com.brick.f7booster.meter.test"));
             assertFalse(raw.contains("serial"));
             Files.write(ctx.getFilesDir().toPath().resolve("field-control.json"),raw.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         }

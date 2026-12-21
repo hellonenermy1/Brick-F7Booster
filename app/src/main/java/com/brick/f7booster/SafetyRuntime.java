@@ -96,7 +96,12 @@ public final class SafetyRuntime {
         interrupted=false;coordinator.acknowledgeResolved();changed();
     }
     public synchronized void refreshCapabilities(){epoch=UUID.randomUUID().toString();capabilities.invalidate(epoch);for(var item:CapabilityMatrix.collect(context).entrySet())capabilities.put(epoch,item.getKey(),item.getValue());}
-    public synchronized String capabilityReport(){refreshCapabilities();StringBuilder out=new StringBuilder();for(var key:Capabilities.Key.values()){var o=capabilities.snapshot().get(key);out.append(key).append(": ").append(o.status()).append(" · ").append(o.reason()).append(" · ").append(o.at()).append(" ms\n");}return out.toString();}
+    public synchronized String capabilityReport(ShellSnapshot shell){
+        refreshCapabilities();
+        var display=new java.util.EnumMap<Capabilities.Key,Capabilities.Observation>(capabilities.snapshot());
+        if(ShellSnapshot.fresh(shell,android.os.SystemClock.elapsedRealtime())&&AndroidIdentity.primaryReader(context))
+            shell.overlay(display);
+        StringBuilder out=new StringBuilder();for(var key:Capabilities.Key.values()){var o=display.get(key);out.append(key).append(": ").append(o.status()).append(" · ").append(o.reason()).append(" · ").append(o.at()).append(" ms\n");}return out.toString();}
     public synchronized String status(){var recovery=coordinator.recovery();return "Session: "+coordinator.state()+" · journal: "+recovery.status()+" ("+recovery.records()+")\nInterrupted read-only session: "+interrupted+"\nTransaction write authority: "+(authority.writable()?"ERROR":"DISABLED")+(game==null?"":"\nSelected: "+game.pkg()+" · elapsed "+((SystemClock.elapsedRealtime()-started)/1000)+" s");}
     public synchronized String review()throws IOException {
         StringBuilder out=new StringBuilder(status()).append('\n');

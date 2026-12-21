@@ -27,25 +27,9 @@ final class FieldReport {
         if(Thread.currentThread().isInterrupted()||budget.remaining(SystemClock.elapsedRealtime())==0)
             throw new java.util.concurrent.CancellationException();
     }
-    record Shell(long at,Map<String,String> sources){}
-    static Shell parse(String raw,long at){
-        if(raw==null||raw.length()>4096||at<0||!raw.startsWith("Wireless read-only sources\n")
-                ||!raw.endsWith("\nMutations: DISABLED"))return null;
-        var values=new TreeMap<String,String>();
-        for(String row:raw.split("\n"))for(String name:List.of("SHELL_UID","MEMORY","CPU_PSI","MEMORY_PSI","IO_PSI")){
-            if(!row.startsWith(name+": "))continue;
-            String status=row.substring(name.length()+2);
-            if(!Set.of("SUPPORTED","UNVERIFIED","UNAVAILABLE","DENIED").contains(status)
-                    ||values.put(name,status)!=null)return null;
-        }
-        return values.size()==5&&"SUPPORTED".equals(values.get("SHELL_UID"))?new Shell(at,Map.copyOf(values)):null;
-    }
-    static boolean fresh(Shell shell,long now){
-        return shell!=null&&now>=shell.at()&&now-shell.at()<=60000;
-    }
-    static JSONObject capture(Activity a,SafetyRuntime runtime,Shell shell,int[] answers,Budget budget)throws Exception{
+    static JSONObject capture(Activity a,SafetyRuntime runtime,ShellSnapshot shell,int[] answers,Budget budget)throws Exception{
         guard(budget);
-        var result=new JSONObject().put("schema",1).put("phase","F5").put("release","BLOCKED")
+        var result=new JSONObject().put("schema",1).put("phase","F6").put("release","BLOCKED")
             .put("app",BuildConfig.APPLICATION_ID).put("version",BuildConfig.VERSION_CODE)
             .put("capturedUtcMs",System.currentTimeMillis()).put("model",Build.MODEL).put("brand",Build.BRAND)
             .put("device",Build.DEVICE).put("api",Build.VERSION.SDK_INT).put("incremental",Build.VERSION.INCREMENTAL)
@@ -63,10 +47,9 @@ final class FieldReport {
         guard(budget);
         var capabilities=new EnumMap<Capabilities.Key,Capabilities.Observation>(CapabilityMatrix.collect(a));
         long sample=SystemClock.elapsedRealtime();
-        if(fresh(shell,sample)&&AndroidIdentity.primaryReader(a)){
-            for(var key:List.of(Capabilities.Key.WIRELESS_ADB,Capabilities.Key.ADB_TRANSPORT,Capabilities.Key.SHELL_UID))
-                capabilities.put(key,new Capabilities.Observation(Capabilities.Status.SUPPORTED,sample,"Recent loopback TLS snapshot, connection closed. No live authority"));
-            result.put("shell",new JSONObject().put("transport","loopback-tls").put("user",0).put("uid",2000).put("atMs",shell.at()).put("sources",new JSONObject(shell.sources())));
+        if(ShellSnapshot.fresh(shell,sample)&&AndroidIdentity.primaryReader(a)){
+            shell.overlay(capabilities);
+            result.put("shell",shell.json());
         }
         try{result.put("visibleProfiles",a.getSystemService(UserManager.class).getUserProfiles().size());}catch(RuntimeException unavailable){result.put("visibleProfiles",-1);}
         result.put("crossProfileActions",false);
@@ -106,7 +89,7 @@ final class FieldReport {
         var denied=new JSONArray();
         for(var op:ReleaseGate.Operation.values())if(!ReleaseGate.permits(op))denied.put(op.name());
         result.put("disabled",denied);
-        if(result.has("shell")&&!fresh(shell,SystemClock.elapsedRealtime()))throw new IOException("Expired read");
+        if(result.has("shell")&&!ShellSnapshot.fresh(shell,SystemClock.elapsedRealtime()))throw new IOException("Expired read");
         guard(budget);
         result.put("elapsedMs",SystemClock.elapsedRealtime());
         if(result.toString().length()>32768)throw new IOException("oversize");
@@ -123,6 +106,7 @@ final class FieldReport {
             +"  ·  API "+o.getInt("api")+"\nBuild "+o.getString("incremental")
             +"\nWireless read "+(o.has("shell")?"observed":"unverified")+"  ·  Journal "+o.getString("journal")
             +"\nThermal "+o.getString("thermal")+"  ·  Available RAM "+o.getLong("availableBytes")/1048576+" MiB"
+            +"\nApp PSS  ·  "+(o.isNull("appPssKiB")?"unknown":o.getLong("appPssKiB")/1024+" MiB (single sample)")
             +"\nManual observations  ·  "+tested+" OK  ·  "+failed+" problems  ·  "+(CASES.size()-tested-failed)+" pending"
             +"\nThis check cannot verify real-game performance or authorize changes.";
     }

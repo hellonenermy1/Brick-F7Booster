@@ -1,0 +1,66 @@
+package com.brick.f7booster;
+
+import f7.core.*;
+import f7.core.Capabilities.*;
+import java.util.*;
+import org.json.*;
+
+/** One closed connection. Only the display and field export consume these observations. */
+record ShellSnapshot(long at, long availableBytes, Map<Key,Reading> pressure) {
+    static final List<Key> PSI=List.of(Key.CPU_PSI,Key.MEMORY_PSI,Key.IO_PSI);
+    ShellSnapshot {
+        pressure=Map.copyOf(pressure);
+        if(at<0 || !pressure.keySet().equals(Set.copyOf(PSI)))throw new IllegalArgumentException();
+    }
+    record Reading(Status status,String reason,PsiParser.Snapshot value) {
+        static Reading read(String raw){
+            var parsed=PsiParser.parse(raw);
+            if(parsed.isPresent())return new Reading(Status.SUPPORTED,"System pressure, some avg10",parsed.get());
+            if(raw==null||raw.isBlank())return new Reading(Status.UNVERIFIED,"Empty response",null);
+            if(raw.startsWith("cat: ")&&!raw.contains("\n")){
+                if(raw.endsWith(": Permission denied")||raw.endsWith(": Operation not permitted"))
+                    return new Reading(Status.DENIED,"Access denied",null);
+                if(raw.endsWith(": No such file or directory"))
+                    return new Reading(Status.UNAVAILABLE,"File missing",null);
+            }
+            return new Reading(Status.UNVERIFIED,raw.length()>1024?"Oversize response":"Unrecognized response",null);
+        }
+        String detail(){
+            return value==null?reason:reason+" "+value.some().avg10()+"%";
+        }
+    }
+    static boolean fresh(ShellSnapshot shell,long now){
+        return shell!=null&&now>=shell.at&&now-shell.at<=60000;
+    }
+    void overlay(Map<Key,Observation> display){
+        for(var key:List.of(Key.WIRELESS_ADB,Key.ADB_TRANSPORT,Key.SHELL_UID))
+            display.put(key,new Observation(Status.SUPPORTED,at,"Wireless snapshot. Connection closed, read only"));
+        pressure.forEach((key,r)->display.put(key,new Observation(r.status,at,"Wireless snapshot. "+r.detail())));
+    }
+    JSONObject json()throws JSONException{
+        var sources=new JSONObject().put("SHELL_UID","SUPPORTED").put("MEMORY",availableBytes>=0?"SUPPORTED":"UNVERIFIED");
+        var readings=new JSONObject();
+        for(var key:PSI){
+            var r=pressure.get(key);
+            sources.put(key.name(),r.status.name());
+            var item=new JSONObject().put("reason",r.reason);
+            if(r.value!=null){
+                item.put("someAvg10Percent",r.value.some().avg10());
+                if(key!=Key.CPU_PSI&&r.value.full().isPresent())item.put("fullAvg10Percent",r.value.full().get().avg10());
+            }
+            readings.put(key.name(),item);
+        }
+        return new JSONObject().put("transport","loopback-tls").put("user",0).put("uid",2000)
+            .put("atMs",at).put("sources",sources).put("pressure",readings)
+            .put("availableBytes",availableBytes>=0?availableBytes:JSONObject.NULL);
+    }
+    String describe(){
+        var out=new StringBuilder("Wireless read-only sources\nSHELL_UID: SUPPORTED\n");
+        out.append(availableBytes>=0?"Available MiB: "+availableBytes/1048576:"Memory unknown");
+        for(var key:PSI){
+            var r=pressure.get(key);
+            out.append("\n").append(key).append(": ").append(r.status).append(" · ").append(r.detail());
+        }
+        return out.append("\nMutations: DISABLED").toString();
+    }
+}

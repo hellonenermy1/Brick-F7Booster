@@ -26,7 +26,7 @@ public final class BoundaryTest {
         var ctx=inst.getTargetContext();
         var owner=AndroidIdentity.resolve(ctx,ctx.getPackageName());
         var target=AndroidIdentity.resolve(ctx,inst.getContext().getPackageName());
-        assertEquals("com.brick.f7booster.link.test",target.pkg());
+        assertEquals("com.brick.f7booster.meter.test",target.pkg());
         assertNotEquals(owner.uid(),target.uid());
         assertEquals(owner.cert(),target.cert());
         assertArrayEquals(new String[]{target.pkg()},ctx.getPackageManager().getPackagesForUid(target.uid()));
