@@ -6,7 +6,7 @@
 
 - [Source 6c5e6f6a06](https://github.com/hellonenermy1/Brick-F7Booster/commit/6c5e6f6a064240dcef8a630e0485cd508b14aec9) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50735815244) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50735815262) · [Temporary package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50735815262/artifacts/17410312927)
 - Brick-F7Booster-PhaseF-Scope.apk · 469,257 bytes · SHA-256 `961f451eaf7b8c42e66d4c8f75eb4c78e0500c1fb16ff7469744ff201de2c245`
-- 54 checks passed per emulator on API 33 and 35. Physical Scope results pending. Existing installations stay separate. The optional wireless features require their own pairing.
+- 54 checks passed per emulator on API 33 and 35. 21 December 2026, 13:43 SGT. One POCO run retained all three readings over 20.157 seconds. Visible app PSS averaged 90.06 MiB. Performance and release gates remain open. Existing installations stay separate. The optional wireless features require their own pairing.
 
 ## Historical Phase F7 · Brick F7 Pulse
 
