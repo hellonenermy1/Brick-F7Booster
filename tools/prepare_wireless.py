@@ -76,3 +76,31 @@ for anchor,stage in [('socket = LocalSocketGate.open(mHost,mPort);','SOCKET'),
                      ('if (!doExchangePeerInfo())','PEER'),
                      ('PeerInfo theirPeerInfo = PeerInfo.readFrom','COMPLETE')]:
     change('PairingConnectionCtx',anchor,None,'LocalSocketGate.mark("'+stage+'");\n        '+anchor)
+
+# Compile the pinned upstream Android binding. Its native dependency is
+# identified by the gitlink in the exact source revision above.
+import os
+sp=root/'spake2-java'
+sub='android/src/main/cpp/spake2-c'
+rev=subprocess.check_output(['git','rev-parse','HEAD:'+sub],cwd=sp,text=True).strip()
+subdir=sp/sub
+subdir.mkdir(exist_ok=True)
+subprocess.run(['git','init','-q'],cwd=subdir,check=True)
+subprocess.run(['git','fetch','--depth=1','https://github.com/MuntashirAkon/spake2-c.git',rev],cwd=subdir,check=True)
+subprocess.run(['git','checkout','--detach',rev],cwd=subdir,check=True)
+assert subprocess.check_output(['git','rev-parse','HEAD'],cwd=subdir,text=True).strip()==rev
+(root/'native-revision').write_text(rev)
+ndk=pathlib.Path(os.environ['ANDROID_HOME'])/'ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin'
+for abi,arch in [('arm64-v8a','aarch64'),('x86_64','x86_64')]:
+    cc=str(ndk/(arch+'-linux-android33-clang'))
+    dest=(root/'native'/abi).resolve()
+    dest.mkdir(exist_ok=True,parents=True)
+    args=['-O2','-fPIC','-fvisibility=hidden','-Ispake2-c/include']
+    objects=[]
+    for unit in ['sha512','spake2']:
+        obj=(root/(unit+'-'+abi+'.o')).resolve()
+        subprocess.run([cc,*args,'-c','spake2-c/'+unit+'.c','-o',obj],cwd=subdir.parent,check=True)
+        objects.append(obj)
+    subprocess.run([cc+'++',*args,'-std=c++17','-static-libstdc++','-fno-exceptions','-fno-rtti',
+        '-shared','-Wl,-z,max-page-size=16384','-Wl,-soname,libspake2.so','-Wl,--no-undefined',
+        '-Wl,--exclude-libs,ALL','-s','spake2_jni.cpp',*objects,'-o',dest/'libspake2.so'],cwd=subdir.parent,check=True)

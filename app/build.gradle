@@ -1,7 +1,8 @@
 plugins { id 'com.android.application' }
 android {
     namespace 'com.brick.f7booster'
-    sourceSets.main.java.srcDirs += ["../build/wireless/libadb-android/libadb/src/main/java","../build/wireless/spake2-java/java/src/main/java"]
+    sourceSets.main.java.srcDirs += ["../build/wireless/libadb-android/libadb/src/main/java","../build/wireless/spake2-java/android/src/main/java"]
+    sourceSets.main.jniLibs.srcDir '../build/wireless/native'
     compileSdk 35
     buildToolsVersion '35.0.0'
     defaultConfig {

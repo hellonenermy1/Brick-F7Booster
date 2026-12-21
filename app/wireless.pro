@@ -15,3 +15,4 @@
 -dontwarn org.apache.harmony.xnet.provider.jsse.SSLParametersImpl
 -keep class io.github.muntashirakon.adb.PairingAuthCtx { *; }
 -keep class io.github.muntashirakon.adb.PairingConnectionCtx { *; }
+-keep class io.github.muntashirakon.crypto.spake2.** { *; }

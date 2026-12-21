@@ -40,7 +40,7 @@ with zipfile.ZipFile(build / 'PhaseF-Exact-Source.zip') as source:
 assert "PASS disposable signer continuity" in (build/"SIGNING_TEST.txt").read_text()
 for version in (2,3):
     assert f"Verified using v{version} scheme (APK Signature Scheme v{version}): true" in (build/"SIGNING_TEST.txt").read_text()
-assert len(json.loads((build/"runtime.cdx.json").read_text())["components"])==4
+assert len(json.loads((build/"runtime.cdx.json").read_text())["components"])==5
 results = {}
 for api in (33, 35):
     reports = collected / f'phase-f-android-smoke-reports-api-{api}'

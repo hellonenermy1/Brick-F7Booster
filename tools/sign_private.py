@@ -23,7 +23,7 @@ def sign(source,destination,keystore,alias,pin):
     require(os.environ.get('F7_STORE_PASSWORD') and os.environ.get('F7_KEY_PASSWORD'),'missing local passwords')
     with zipfile.ZipFile(source) as archive:
         require(archive.testzip() is None and len(set(archive.namelist()))==len(archive.namelist()),'APK inventory')
-        require({n for n in archive.namelist() if n.startswith('lib/')}=={f'lib/{abi}/libconscrypt_jni.so' for abi in ('arm64-v8a','x86_64')},'unexpected native library')
+        require({n for n in archive.namelist() if n.startswith('lib/')}=={f'lib/{abi}/{lib}.so' for lib in ('libconscrypt_jni','libspake2') for abi in ('arm64-v8a','x86_64')},'unexpected native library')
     manifest=run('aapt','dump','badging',source)
     require("package: name='com.brick.f7booster.paircheck' versionCode='10017' versionName='1.0-phaseF4'" in manifest
             and 'application-debuggable' not in manifest,'wrong release variant')
