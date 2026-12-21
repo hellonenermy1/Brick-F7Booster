@@ -6,7 +6,7 @@
 
 - [Source f6c6125424](https://github.com/hellonenermy1/Brick-F7Booster/commit/f6c612542435ef5bb1b98717cd93abbf51b0b9ba) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50727197974) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50727197984) · [Temporary package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50727197984/artifacts/17407371796)
 - Brick-F7Booster-PhaseF-Meter.apk · 454,237 bytes · SHA-256 `f753f83c700db03e3e7cd6abc2bcb6fe3f070208cfcb90ba6b30334e20df13f7`
-- 41 tests passed per emulator on API 33 and 35. Physical F6 results pending. The separate installation requires its own pairing. Keep existing installations intact.
+- 41 tests passed per emulator on API 33 and 35. 21 December 2026, 12:48 SGT. A POCO F7 field report matches the F6 APK and signer. A wireless read succeeded. Both views agree on I/O pressure support and denied CPU and memory pressure reads. Steady overhead and intervention safety remain open. The separate installation requires its own pairing. Keep existing installations intact.
 
 ## Historical Phase F5 · Brick F7 Link
 
