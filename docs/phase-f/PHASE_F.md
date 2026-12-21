@@ -15,9 +15,11 @@
 
 The wireless debugging entry for this build is Brick-F7-Pulse. A saved pairing is local history. Select Find connection and inspect for a new check. After Snapshot complete, tap Run phone check within 60 seconds and select View JSON or Save report. Keep the pairing code private. No screenshots of the pairing dialog are needed.
 
-A wireless snapshot closes after use. Inspect again to check reconnection. A recent verified port can be reused for five minutes in the same activity. After a failed attempt tap Find connection and inspect again for fresh discovery or use Manual ports. Turning off wireless debugging ends wireless access. Local diagnostics remain available.
+A wireless snapshot closes after use. Inspect again to check reconnection. A recent verified port can be reused for five minutes in the same activity. A refused cached connection can trigger one fresh lookup. Certificate or permission failures stop the attempt. After a failed attempt tap Find connection and inspect again for fresh discovery or use Manual ports. Turning off wireless debugging ends wireless access. Local diagnostics remain available.
 
-Optional memory check on Home — select Start or stop adaptive pressure monitoring, keep the app visible and wait for multiple readings. Tap again to stop. This range covers up to 12 recent visible samples in the current run. Only the individual phone-check sample appears in the JSON. Unknown samples are excluded from the range.
+Optional memory check on Home — select Start or stop adaptive pressure monitoring, keep the app visible and wait for multiple readings. Tap again to stop. This range covers up to 12 recent visible samples in the current run. Tap Run phone check before leaving the activity. The JSON includes the latest monitor series, the current app memory breakdown and an Android RAM signal. The series clears on a new run or when the activity stops. Unknown samples are excluded from the range.
+
+For local measurements only, skip pairing and use Run phone check. For combined evidence, pair once, run the visible monitor until several readings appear, stop it and select Find connection and inspect followed by Run phone check within 60 seconds. No game is required. Ignore the older single-sample-only export description in the original build archive.
 
 ## Wireless boundary
 
