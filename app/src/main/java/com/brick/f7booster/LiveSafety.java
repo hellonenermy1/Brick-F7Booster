@@ -69,7 +69,10 @@ public final class LiveSafety {
         }catch(RuntimeException ignored){/* absence of process visibility never clears protection */}
         try{
             var info=pm.getPackageInfo(identity.pkg(),PackageManager.PackageInfoFlags.of(PackageManager.GET_SERVICES));
-            if(info.services!=null)for(var service:info.services)protectService(safety,service.permission,now);
+            if(info.services!=null)for(var service:info.services){
+                protectService(safety,service.permission,now);
+                protectTypes(safety,service.getForegroundServiceType(),now);
+            }
         }catch(RuntimeException unavailable){/* a missing declaration never proves safety */}
         if(app.category==ApplicationInfo.CATEGORY_SOCIAL)
             safety.record(Protection.Risk.CHAT,SafetySnapshot.State.PROTECTED,"Social app category",now);
@@ -78,6 +81,23 @@ public final class LiveSafety {
         // Vendor/privileged roles, calls/navigation/transfers/dependencies are not proven clear
         // by these public APIs. The complete flag remains false and intervention is denied.
         return safety;
+    }
+    static void protectTypes(SafetySnapshot safety,int types,long now){
+        if(types<=0)return;
+        String source="Declared service capability, current usage unknown";
+        if((types&ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL)!=0)
+            safety.record(Protection.Risk.CALL,SafetySnapshot.State.PROTECTED,source,now);
+        if((types&ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)!=0)
+            safety.record(Protection.Risk.NAVIGATION,SafetySnapshot.State.PROTECTED,source,now);
+        if((types&ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)!=0)
+            safety.record(Protection.Risk.MEDIA,SafetySnapshot.State.PROTECTED,source,now);
+        if((types&ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)!=0)
+            safety.record(Protection.Risk.TRANSFER,SafetySnapshot.State.PROTECTED,source,now);
+        if((types&ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)!=0)
+            safety.record(Protection.Risk.BLUETOOTH_WEARABLE,SafetySnapshot.State.PROTECTED,source,now);
+        if((types&(ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA|ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE|
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION))!=0)
+            safety.record(Protection.Risk.DEPENDENCY,SafetySnapshot.State.PROTECTED,source,now);
     }
     static void protectService(SafetySnapshot safety,String permission,long now){
         if(permission==null)return;

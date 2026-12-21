@@ -29,7 +29,7 @@ final class FieldReport {
     }
     static JSONObject capture(Activity a,SafetyRuntime runtime,ShellSnapshot shell,int[] answers,Budget budget)throws Exception{
         guard(budget);
-        var result=new JSONObject().put("schema",1).put("phase","F8").put("release","BLOCKED")
+        var result=new JSONObject().put("schema",1).put("phase","F9").put("release","BLOCKED")
             .put("app",BuildConfig.APPLICATION_ID).put("version",BuildConfig.VERSION_CODE)
             .put("capturedUtcMs",System.currentTimeMillis()).put("model",Build.MODEL).put("brand",Build.BRAND)
             .put("device",Build.DEVICE).put("api",Build.VERSION.SDK_INT).put("incremental",Build.VERSION.INCREMENTAL)
@@ -101,6 +101,29 @@ final class FieldReport {
         if(result.toString().length()>32768)throw new IOException("oversize");
         return result;
     }
+    static String costSummary(JSONObject report)throws JSONException{
+        var pss=report.getJSONArray("visibleAppPssKiB");
+        var ms=report.getJSONArray("monitorAtMs");
+        var cpu=report.getJSONArray("appProcessCpuPercentOneCore");
+        var renderer=report.getJSONArray("sampleRenderer");
+        if(pss.length()==0)return "";
+        long sum=0;
+        int count=0;
+        double weighted=0;
+        long duration=0;
+        for(int i=0;i<pss.length();i++){
+            if(!pss.isNull(i)){count++;sum+=pss.getLong(i);}
+            if(i>0&&!cpu.isNull(i-1)){
+                long delta=ms.getLong(i)-ms.getLong(i-1);
+                weighted+=delta*cpu.getDouble(i-1);
+                duration+=delta;
+            }
+        }
+        return "\n"+renderer.getString(0)+" · "+(count==0?"PSS unknown":String.format(Locale.ROOT,
+            "mean PSS %.1f MiB",sum/(count*1024.0)))+
+            (duration==0||duration!=ms.getLong(ms.length()-1)-ms.getLong(0)?" · CPU unknown":
+            String.format(Locale.ROOT," · app CPU %.2f%% of one core",weighted/duration));
+    }
     static String summary(JSONObject o)throws JSONException{
         int tested=0,failed=0;
         for(var name:CASES){
@@ -116,6 +139,7 @@ final class FieldReport {
             +(o.has("shell")?"\n"+o.getJSONObject("capabilities").getJSONObject("CPU").getString("reason"):"")
             +"\nApp PSS  ·  "+(o.isNull("appPssKiB")?"unknown":o.getLong("appPssKiB")/1024+" MiB (single sample)")
             +"\nMonitor · "+o.getString("monitorKind")+" · "+o.getJSONArray("visibleAppPssKiB").length()+" samples · "+o.getString("monitorState")
+            +costSummary(o)
             +"\nManual observations  ·  "+tested+" OK  ·  "+failed+" problems  ·  "+(CASES.size()-tested-failed)+" pending"
             +"\nThis check cannot verify real-game performance or authorize changes.";
     }

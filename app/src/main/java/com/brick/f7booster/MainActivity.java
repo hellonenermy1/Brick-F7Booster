@@ -42,8 +42,8 @@ public final class MainActivity extends Activity {
         // Package invalidation still clears identity and wireless evidence above.
         // A visible, process-only short check has no package selection or write authority.
         boolean packageChange="package".equals(intent.getScheme());
-        if(packageChange&&monitor!=null&&quick){
-            historyBuffer.packageChanged(monitorId);
+        if(packageChange&&monitor!=null&&monitor.quick()){
+            monitor.packageChanged();
         }else if(!localSnapshot||!packageChange){
             stopPressure(R.string.pressure_stopped,"DEVICE_CHANGE");
             cancelWork();report.setText(R.string.invalidated);
@@ -184,7 +184,7 @@ public final class MainActivity extends Activity {
         var entry=current;
         String text=entry==null?"Choose a game\nSafe  ·  Read-only":entry.line();
         hero.setText(text);
-        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Wireless snapshot • Closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in Scope");
+        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Wireless snapshot • Closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in Gauge");
         String status=link+"  ·  Boost and restore writes disabled";
         bridge.setText(status);
     }
@@ -195,6 +195,10 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         historyBuffer=((App)getApplication()).readings;
         preferences=getSharedPreferences("display-v1",MODE_PRIVATE);
+        if(preferences.getBoolean("hardware",false)){
+            int flag=WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED;
+            getWindow().setFlags(flag,flag);
+        }
         boolean dark=preferences.getBoolean("dark",true);
         setTheme(dark?android.R.style.Theme_Material_NoActionBar:android.R.style.Theme_Material_Light_NoActionBar);
         ink=dark?0xfff3f7fa:0xff122335;muted=dark?0xffb6c9d7:0xff45576a;
@@ -222,6 +226,19 @@ public final class MainActivity extends Activity {
         for(var section:pages)column.addView(section);
         var home=pages[0];
         heading(home,getString(R.string.title));
+        button(home,R.string.quick_memory,()->startMonitor(true));
+        memorySummary=line(home,"",14,muted);
+        memorySummary.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        button(home,R.string.field_run,this::captureField);
+        button(home,R.string.clear_samples,()->{
+            cancelWork();
+            historyBuffer.clear();
+            pendingField=null;
+            report.setText("");
+            pressureStatus.setText(R.string.pressure_hint);
+            refreshMemory();
+        });
+
         hero=line(home,"",20,contrast);hero.setBackground(surface(accent,20));
         hero.setPadding(pad,pad,pad,pad);hero.setOnClickListener(v->choosePage(1));
         bridge=line(home,"",14,muted);
@@ -238,18 +255,6 @@ public final class MainActivity extends Activity {
         line(fallback,"2. Already paired? Use IP address and port from the main Wireless debugging page. This is a different port.",14,muted);
         portInput=digits(fallback,"Connection IP:port or port",false);
         button(fallback,R.string.connect,()->wireless(false));
-        button(home,R.string.quick_memory,()->startMonitor(true));
-        memorySummary=line(home,"",14,muted);
-        memorySummary.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        button(home,R.string.field_run,this::captureField);
-        button(home,R.string.clear_samples,()->{
-            cancelWork();
-            historyBuffer.clear();
-            pendingField=null;
-            report.setText("");
-            pressureStatus.setText(R.string.pressure_hint);
-            refreshMemory();
-        });
         button(home,R.string.field_save,this::saveField);
         line(home,"Only record tests you observed on this phone. Answers start untested and stay in memory until the activity is recreated.",14,muted);
         button(home,R.string.field_manual,this::observeCases);
@@ -316,6 +321,14 @@ public final class MainActivity extends Activity {
         if(which==4){
             var settings=pages[which];
             heading(settings,"Display and privacy");
+            line(settings,"This screen uses "+(scroll.isHardwareAccelerated()?"hardware":"software")+" rendering. Switching clears monitor samples and reloads this screen. Only Brick is affected.",14,muted);
+            button(settings,R.string.renderer,()->{
+                cancelWork();
+                historyBuffer.clear();
+                pendingField=null;
+                preferences.edit().putBoolean("hardware",!preferences.getBoolean("hardware",false)).apply();
+                recreate();
+            });
             button(settings,R.string.theme,()->{preferences.edit().putBoolean("dark",!dark).apply();recreate();});
             button(settings,R.string.duration,()->new AlertDialog.Builder(this).setTitle(R.string.duration)
                 .setItems(new String[]{"15 minutes","30 minutes","60 minutes","120 minutes"},(d,i)->preferences.edit().putInt("minutes",15<<i).apply()).show());
@@ -526,14 +539,11 @@ public final class MainActivity extends Activity {
     private TextView pressureStatus;
     private MonitorHistory historyBuffer;
     private TextView memorySummary;
-    private boolean quick;
-    private int count;
-    private long monitorId;
+
     private void refreshMemory(){
         memorySummary.setText(historyBuffer.describe(SystemClock.elapsedRealtime()));
     }
-    private AdaptiveScan monitor;
-    private long monitorStart;
+    private MonitorRun monitor;
     private final Runnable nextSample=this::samplePressure;
     private final Runnable timeoutSample=()->stopPressure(R.string.pressure_timeout);
     private void stopPressure(int message){
@@ -542,7 +552,7 @@ public final class MainActivity extends Activity {
     }
     private void stopPressure(int message,String reason){
         if(monitor==null)return;
-        historyBuffer.stop(monitorId,quick&&count==3,reason);
+        monitor.stop(reason);
         monitor=null;
         refreshMemory();
         pressureStatus.removeCallbacks(nextSample);
@@ -556,14 +566,10 @@ public final class MainActivity extends Activity {
         startMonitor(false);
     }
     private void startMonitor(boolean shortCheck){
-        if(monitor!=null&&quick&&shortCheck){stopPressure(R.string.pressure_stopped);return;}
+        if(monitor!=null&&monitor.quick()&&shortCheck){stopPressure(R.string.pressure_stopped);return;}
         cancelWork();
         pendingField=null;
-        quick=shortCheck;
-        count=0;
-        monitorId=historyBuffer.begin();
-        monitor=new AdaptiveScan(current!=null&&current.slow());
-        monitorStart=SystemClock.elapsedRealtime();
+        monitor=new MonitorRun(historyBuffer,shortCheck,current!=null&&current.slow(),SystemClock.elapsedRealtime());
         refreshMemory();
         pressureStatus.setText(R.string.pressure_starting);
         samplePressure();
@@ -572,7 +578,7 @@ public final class MainActivity extends Activity {
         if(monitor==null)return;
         long now=SystemClock.elapsedRealtime();
         if(!started||!hasWindowFocus()||isInMultiWindowMode()||isInPictureInPictureMode()
-                ||now-monitorStart>=Math.min(120,Math.max(15,preferences.getInt("minutes",120)))*60000L||getSystemService(KeyguardManager.class).isKeyguardLocked()){
+                ||monitor.expired(now,preferences.getInt("minutes",120))||getSystemService(KeyguardManager.class).isKeyguardLocked()){
             stopPressure(R.string.pressure_stopped,"WINDOW_OR_EXPIRY");return;
         }
         var run=monitor;
@@ -581,34 +587,27 @@ public final class MainActivity extends Activity {
         pressureStatus.postDelayed(timeoutSample,5000);
         task=worker.submit(()->{
             try{
-                var sample=PressureMonitor.sample(this,budget,thermalKnown?thermal:-1);
+                var sample=PressureMonitor.sample(getApplicationContext(),budget,thermalKnown?thermal:-1,run.quick());
                 runOnUiThread(()->{
                     if(!started||expected!=generation.get()||run!=monitor)return;
                     pressureStatus.removeCallbacks(timeoutSample);
                     long end=SystemClock.elapsedRealtime();
                     if(budget.remaining(end)==0){stopPressure(R.string.pressure_timeout);return;}
-                    var plan=run.accept(sample.input(),end);
-                    if(quick&&(plan.seconds()==0||sample.input().thermal()!=Session.Thermal.NORMAL||
-                            sample.input().memory().lowMemory()||sample.input().pssKiB()<=0)){
-                        stopPressure(R.string.pressure_stopped,"SAMPLE_UNAVAILABLE");return;
-                    }
-                    if(!historyBuffer.add(monitorId,quick,end,Process.getElapsedCpuTime(),sample.input().pssKiB())){
-                        stopPressure(R.string.pressure_stopped);return;
-                    }
-                    count++;
-                    refreshMemory();
-                    if(quick){
-                        if(count==3){
+                    var plan=run.accept(sample.input(),end,Process.getElapsedCpuTime(),Debug.threadCpuTimeNanos(),
+                        sample.breakdown().getOrDefault("graphics",-1L),scroll.isHardwareAccelerated());
+                    if(plan==null){stopPressure(R.string.pressure_stopped,"SAMPLE_UNAVAILABLE");return;}
+                    if(run.quick()){
+                        if(run.complete()){
                             stopPressure(0);
                             pressureStatus.setText(R.string.quick_done);
                             memorySummary.setText(getString(R.string.pressure_summary,getString(R.string.quick_done),historyBuffer.describe(end)));
-
                         }else{
-                            memorySummary.setText(getString(R.string.quick_progress,count));
+                            memorySummary.setText(getString(R.string.quick_progress,run.count()));
                             pressureStatus.postDelayed(nextSample,10000);
                         }
                         return;
                     }
+                    refreshMemory();
                     pressureStatus.setText(getString(R.string.pressure_summary,sample.describe(plan),historyBuffer.describe(end)));
                     if(preferences.getBoolean("save",false)){
                         var entry=current;

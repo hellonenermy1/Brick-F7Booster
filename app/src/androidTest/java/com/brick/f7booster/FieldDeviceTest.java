@@ -201,7 +201,77 @@ public final class FieldDeviceTest {
         }
         return null;
     }
-    @Test public void quickCheckSurvivesRecreationAndExport()throws Exception{
+    private static AdaptiveScan.Input local(long t,long kib,boolean low){
+        var memory=new Pressure.Memory(4194304000L,8000000000L,low,java.util.OptionalDouble.empty());
+        return new AdaptiveScan.Input(t,t+10,memory,java.util.OptionalDouble.empty(),java.util.OptionalDouble.empty(),
+                java.util.OptionalDouble.empty(),Session.Thermal.NORMAL,2000000,kib);
+    }
+    @Test public void monitorRejectsCancelledAndStale()throws Exception{
+        var history=new MonitorHistory();
+        var old=new MonitorRun(history,true,false,0);
+        var current=new MonitorRun(history,true,false,10);
+        assertNull(old.accept(local(20,1000,false),30,0,0,0,true));
+        assertNull(current.accept(local(5,1000,false),15,0,0,0,true));
+        current.stop("CANCELLED");
+        assertNull(current.accept(local(50,1000,false),60,0,0,0,true));
+        assertEquals(0,dump(history,100).getJSONArray("visibleAppPssKiB").length());
+    }
+    @Test public void quickCostSummary()throws Exception{
+        var h=new MonitorHistory();
+        var r=new MonitorRun(h,true,false,1);
+        for(int i=0;i<3;i++){
+            long t=10000L*i+1;
+            assertNotNull(r.accept(local(t,40960,false),t+10,30*i,10000000L*i,1234,false));
+        }
+        assertTrue(r.complete());
+        assertNull(r.accept(local(30001,1234,false),30011,0,0,0,true));
+        r.stop("FINISHED");
+        var data=dump(h,31000);
+        assertEquals(0.1,data.getJSONArray("mainThreadCpuPercentOneCore").getDouble(0),0.00001);
+        assertEquals(2000000,data.getJSONArray("sampleWorkerCpuNs").getLong(0));
+        assertEquals(1234,data.getJSONArray("sampleGraphicsKiB").getLong(2));
+        assertTrue(FieldReport.costSummary(data).contains("40.0 MiB"));
+        assertTrue(FieldReport.costSummary(data).contains("0.30%"));
+    }
+    @Test public void noImpossibleThreadCost(){
+        assertNull(MonitorHistory.threadPercent(-1,0,10000));
+        assertNull(MonitorHistory.threadPercent(99,98,10000));
+        assertNull(MonitorHistory.threadPercent(0,3000000000L,1000));
+        assertNull(MonitorHistory.threadPercent(0,999,900));
+        assertEquals(0.0,MonitorHistory.threadPercent(0,0,10000),0.0);
+    }
+    @Test public void quickRejectsPressureAndExpiry(){
+        var run=new MonitorRun(new MonitorHistory(),true,false,0);
+        assertNull(run.accept(local(0,40000,true),10,0,0,0,true));
+        assertNull(run.accept(local(1000,-1,false),1010,0,0,0,true));
+        assertTrue(run.expired(35000,15));
+        assertNull(run.accept(local(36000,41000,false),36010,0,0,0,true));
+    }
+    @Test public void declaredServiceTypesProtectOnly()throws Exception{
+        var ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        var safety=new SafetySnapshot(AndroidIdentity.resolve(ctx,ctx.getPackageName()));
+        LiveSafety.protectTypes(safety,0,1);
+        assertTrue(safety.evidence(1,5).risks().isEmpty());
+        int types=android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                |android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+                |android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+                |android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+                |android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL
+                |android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
+        LiveSafety.protectTypes(safety,types,2);
+        var evidence=safety.evidence(2,5);
+        assertEquals(6,evidence.risks().size());
+        assertFalse(evidence.complete());
+    }
+    @Test public void hardwareComparison()throws Exception{
+        var ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        var prefs=ctx.getSharedPreferences("display-v1",0);
+        assertTrue(prefs.edit().putBoolean("hardware",true).commit());
+        try{checkRenderer(true);}
+        finally{assertTrue(prefs.edit().remove("hardware").commit());}
+    }
+    @Test public void quickCheckSurvivesRecreationAndExport()throws Exception{checkRenderer(false);}
+    private void checkRenderer(boolean requested)throws Exception{
         var ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
         var app=(App)ctx.getApplicationContext();
         app.readings.clear();
@@ -230,6 +300,14 @@ public final class FieldDeviceTest {
             assertEquals(evidence.toString(),"COMPLETE",state);
             assertTrue(evidence.getInt("monitorPackageEvents")>=1);
             assertEquals("FINISHED",evidence.getString("monitorStopReason"));
+            var modes=evidence.getJSONArray("sampleRenderer");
+            for(int i=0;i<3;i++)assertEquals(requested?"HARDWARE":"SOFTWARE",modes.getString(i));
+            assertEquals(3,evidence.getJSONArray("sampleGraphicsKiB").length());
+            assertEquals(3,evidence.getJSONArray("sampleWorkerCpuNs").length());
+            assertEquals(2,evidence.getJSONArray("mainThreadCpuPercentOneCore").length());
+            var status=new android.os.Bundle();
+            status.putString("f9_cost",evidence.toString());
+            InstrumentationRegistry.getInstrumentation().sendStatus(2,status);
             scenario.recreate();
             var ref=new AtomicReference<MainActivity>();
             scenario.onActivity(ref::set);
@@ -267,7 +345,7 @@ public final class FieldDeviceTest {
             assertEquals(64,data.getString("apkSha256").length());
             assertTrue(FieldReport.summary(data).contains("20 pending"));
             String raw=data.toString(2);
-            assertFalse(raw.contains("com.brick.f7booster.scope.test"));
+            assertFalse(raw.contains("com.brick.f7booster.gauge.test"));
             assertFalse(raw.contains("serial"));
             Files.write(ctx.getFilesDir().toPath().resolve("field-control.json"),raw.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         }

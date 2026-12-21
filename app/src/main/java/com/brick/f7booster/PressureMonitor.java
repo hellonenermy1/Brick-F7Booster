@@ -59,15 +59,18 @@ final class PressureMonitor {
         }
     }
     static Result sample(Context context,Budget b,int status){
+        return sample(context,b,status,false);
+    }
+    static Result sample(Context context,Budget b,int status,boolean localCostOnly){
         guard(b);
         long start=SystemClock.elapsedRealtime(),cpu=Debug.threadCpuTimeNanos();
         var mem=new ActivityManager.MemoryInfo();
         context.getSystemService(ActivityManager.class).getMemoryInfo(mem);
         var heat=thermal(status);
         boolean safe=mem.availMem>=858993460L&&heat==Session.Thermal.NORMAL;
-        Optional<PsiParser.Snapshot> c=safe?psi("/proc/pressure/cpu",b):Optional.empty();
-        Optional<PsiParser.Snapshot> m=safe?psi("/proc/pressure/memory",b):Optional.empty();
-        Optional<PsiParser.Snapshot> io=safe?psi("/proc/pressure/io",b):Optional.empty();
+        Optional<PsiParser.Snapshot> c=safe&&!localCostOnly?psi("/proc/pressure/cpu",b):Optional.empty();
+        Optional<PsiParser.Snapshot> m=safe&&!localCostOnly?psi("/proc/pressure/memory",b):Optional.empty();
+        Optional<PsiParser.Snapshot> io=safe&&!localCostOnly?psi("/proc/pressure/io",b):Optional.empty();
         guard(b);
         long pss=-1;
         var breakdown=new TreeMap<String,Long>();
@@ -75,7 +78,7 @@ final class PressureMonitor {
             var info=new Debug.MemoryInfo();
             Debug.getMemoryInfo(info);
             pss=info.getTotalPss();
-            for(String key:List.of("java-heap","native-heap","code","stack","graphics","private-other","system")){
+            for(String key:localCostOnly?List.of("graphics"):List.of("java-heap","native-heap","code","stack","graphics","private-other","system")){
                 try{
                     long value=Long.parseLong(info.getMemoryStat("summary."+key));
                     if(value>=0)breakdown.put(key,value);
@@ -84,7 +87,7 @@ final class PressureMonitor {
         }
         guard(b);
         var memory=new Pressure.Memory(mem.availMem,mem.totalMem,mem.lowMemory,some(m));
-        String detail="Available "+mem.availMem/1048576+" MiB · OS threshold "+mem.threshold/1048576+" MiB · low "+mem.lowMemory
+        String detail=localCostOnly?"Visible app cost only":"Available "+mem.availMem/1048576+" MiB · OS threshold "+mem.threshold/1048576+" MiB · low "+mem.lowMemory
             +"\nAndroid RAM signal · "+fallback(mem.availMem,mem.threshold,mem.lowMemory)
             +"\nPSI avg10 · some / full · "+(safe?"local procfs":"skipped")
             +"\nCPU "+fmt(c)+" · RAM "+fmt(m)+" · I/O "+fmt(io);

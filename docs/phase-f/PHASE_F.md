@@ -4,22 +4,28 @@
 
 ## First check on the phone
 
-1. Install Brick-F7Booster-PhaseF-Scope.apk in the main space. This debug package uses com.brick.f7booster.scope. Keep previous apps and their recovery records intact. Never install the AndroidTest APK on a personal phone.
-2. Open Brick F7 Scope. Choose Pair by notification and allow notifications. On the Developer options screen open Wireless debugging and enable it on trusted Wi-Fi. Tap Pair device with pairing code.
+1. Install Brick-F7Booster-PhaseF-Gauge.apk in the main space. This debug package uses com.brick.f7booster.gauge. Keep previous apps and their recovery records intact. Never install the AndroidTest APK on a personal phone.
+2. Open Brick F7 Gauge. Choose Pair by notification and allow notifications. On the Developer options screen open Wireless debugging and enable it on trusted Wi-Fi. Tap Pair device with pairing code.
 3. Keep the pairing dialog open. Expand the notification. When the pairing port is found, tap Enter code and send the six digits. If discovery stalls, tap Port + code and send the port from that dialog, one space and the code. Keep replies private. A visible foreground service runs for at most two minutes. Tap Cancel to stop the search.
 4. Tap the success notification to connect. If the connection port cannot be found, leave Wireless debugging on and use the main Wireless debugging page. Paste the full IP:port from that page or just the port into Connection IP:port or port, then tap Connect and inspect. Pairing and connection ports differ. For manual pairing, use split screen and the IP:port in the pairing code dialog. Addresses must belong to this phone. Turn off wireless debugging after testing.
 5. Keep Second Space and Dual Apps intact. Primary user measures the app's current unmanaged user 0. Visible profiles are a partial count. Cross-profile operations stay disabled. Game selection and intervention previews keep their stricter profile gate.
 6. Check the phone's actual model and HyperOS version manually. Recheck after an update or reboot. Display refresh rate cannot establish game FPS.
 
-## Checking Scope without a game
+## Checking Gauge without a game
 
-The wireless debugging entry for this build is Brick-F7-Scope. A saved pairing is local history. Select Find connection and inspect for a new check. After Snapshot complete, tap Run phone check within 60 seconds and select View JSON or Save report. Keep the pairing code private. No screenshots of the pairing dialog are needed.
+The wireless debugging entry for this build is Brick-F7-Gauge. A saved pairing is local history. Select Find connection and inspect for a new check. After Snapshot complete, tap Run phone check within 60 seconds and select View JSON or Save report. Keep the pairing code private. No screenshots of the pairing dialog are needed.
 
 A wireless snapshot closes after use. Inspect again to check reconnection. A recent verified port can be reused for five minutes in the same activity. A refused cached connection can trigger one fresh lookup. Certificate or permission failures stop the attempt. After a failed attempt tap Find connection and inspect again for fresh discovery or use Manual ports. Turning off wireless debugging ends wireless access. Local diagnostics remain available.
 
 For a local check skip wireless setup entirely. On Home tap **Start or stop 20-second memory check**. Keep the app in focus until the completion message after three samples. Tap **Run phone check**, then **View JSON**. The short check uses separate visible samples about ten seconds apart. The adaptive monitor keeps its longer intervals. Both stop when focus is lost. No game, shell or notification permission is required for the local test.
 
-The latest run stays in process memory across activity stops and recreation. A new run replaces the previous series when a reading arrives. Clear it with **Clear monitor samples**. Process death discards it. Exports omit the series after ten minutes without a new sample. The report includes up to 12 app PSS samples, monotonic times and process CPU percentages relative to one core between samples. These describe Scope itself, excluding the shell and system services. The phone check's separate snapshot is outside the series.
+The latest run stays in process memory across activity stops and recreation. A new run replaces the previous series when a reading arrives. Clear it with **Clear monitor samples**. Process death discards it. Exports omit the series after ten minutes without a new sample. The report includes up to 12 app PSS samples, monotonic times and process CPU percentages relative to one core between samples. These describe Gauge itself, excluding the shell and system services. The phone check's separate snapshot is outside the series.
+
+## Renderer comparison
+
+Gauge starts with software drawing for its own activity. This is an experiment. It may trade lower graphics allocations for higher CPU cost. No device or game rendering settings change. The local check is at the top of Home. The first and second process CPU intervals include all threads. The main-thread series uses the same intervals. Worker times are measured per reading in nanoseconds. Do not add these overlapping numbers. A zero graphics entry records the platform return and does not establish zero graphics cost.
+
+For an optional comparison, save the first report before using **Settings → Switch diagnostic renderer**. This clears the monitor series and recreates the activity. Return to Home and run the same local check. Match brightness, charging, temperature and time since startup. Resources may survive the switch, so one comparison cannot establish a sustained gain.
 
 ## Wireless boundary
 

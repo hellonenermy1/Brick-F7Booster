@@ -2,7 +2,7 @@
 from copy import deepcopy
 from field_review import review,KEYS,CASES,DISABLED,PIN,unique
 digest,cert='0'*64,'1'*64
-base=dict(visibleProfiles=2,crossProfileActions=False,schema=1,phase='F8',version=10021,app='com.brick.f7booster.scope',release='BLOCKED',
+base=dict(visibleProfiles=2,crossProfileActions=False,schema=1,phase='F9',version=10022,app='com.brick.f7booster.gauge',release='BLOCKED',
           firmwareHash='2'*64,apkSha256=digest,signer=cert,disabled=list(DISABLED),brand='POCO',model='fixture',
           incremental=PIN,api=35,emulatorHint=False,interactive=True,locked=False,charging=False,interrupted=False,
           lowMemory=False,thermal='NORMAL',journal='EMPTY',availableBytes=2000000000,totalBytes=8000000000,
@@ -11,7 +11,7 @@ base=dict(visibleProfiles=2,crossProfileActions=False,schema=1,phase='F8',versio
           manual=dict.fromkeys(CASES,'Observed OK'),shell=dict(uid=2000,user=0,transport='loopback-tls',atMs=69999,
           sources=dict.fromkeys('CPU SHELL_UID CPU_PSI MEMORY_PSI IO_PSI MEMORY'.split(),'SUPPORTED')))
 wireless=set('CPU WIRELESS_ADB ADB_TRANSPORT SHELL_UID CPU_PSI MEMORY_PSI IO_PSI'.split())
-base.update(visibleAppPssKiB=[],monitorAtMs=[],appProcessCpuPercentOneCore=[],monitorKind='NONE',monitorState='NO_RUN')
+base.update(mainThreadCpuPercentOneCore=[],sampleGraphicsKiB=[],sampleWorkerCpuNs=[],sampleRenderer=[],visibleAppPssKiB=[],monitorAtMs=[],appProcessCpuPercentOneCore=[],monitorKind='NONE',monitorState='NO_RUN')
 base['osThresholdBytes']=500000000
 base['ramSignal']='ABOVE_THRESHOLD'
 base['shell']['cpu']=dict(scope='system',busyPercent=40,windowMs=300)
@@ -60,7 +60,8 @@ for key,value in [('ramSignal','CRITICAL'),('visibleAppPssKiB',[1]*13),('osThres
     try:check(y)
     except ValueError:continue
     raise AssertionError('bad memory evidence')
-series=dict(base,visibleAppPssKiB=[31000,31500,31800],monitorAtMs=[1000,11000,21000],
+series=dict(base,mainThreadCpuPercentOneCore=[0.04,0.06],sampleGraphicsKiB=[None,0,4],
+            sampleWorkerCpuNs=[1,2,3],sampleRenderer=['SOFTWARE']*3,visibleAppPssKiB=[31000,31500,31800],monitorAtMs=[1000,11000,21000],
             appProcessCpuPercentOneCore=[0.1,0.2],monitorKind='QUICK',monitorState='COMPLETE')
 check(series)
 for key,value in [('monitorAtMs',[1,1,2]),('monitorAtMs',[1,2,70001]),('monitorKind','NONE'),
@@ -69,7 +70,13 @@ for key,value in [('monitorAtMs',[1,1,2]),('monitorAtMs',[1,2,70001]),('monitorK
     try:check(dict(series,**{key:value}))
     except ValueError:continue
     raise AssertionError('invalid monitor data')
+for key,value in [('monitorAtMs',[1,2,3]),('mainThreadCpuPercentOneCore',[0,101]),
+                  ('sampleRenderer',['SOFTWARE','HARDWARE','HARDWARE']),('sampleWorkerCpuNs',[1,False,3]),
+                  ('sampleGraphicsKiB',[0,-1,2]),('mainThreadCpuPercentOneCore',[0])]:
+    try:check(dict(series,**{key:value}))
+    except ValueError:continue
+    raise AssertionError('invalid cost evidence')
 try:unique([('a',0),('a',1)])
 except ValueError:pass
 else:raise AssertionError('duplicate accepted')
-print('PASS F8 release interlock, 20 manual failures, 23 missing capabilities and malformed controls')
+print('PASS F9 release interlock, 20 manual failures, 23 missing capabilities and malformed controls')

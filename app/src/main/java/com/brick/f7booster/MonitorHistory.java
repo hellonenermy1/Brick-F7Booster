@@ -6,7 +6,13 @@ import org.json.*;
 /** Process-local diagnostic samples. No activity, package, socket or permission references. */
 final class MonitorHistory {
     static final long TTL=600000;
-    private record Point(long at,long cpu,long kib){}
+    record Cost(long uiNs,long workerNs,long graphicsKiB,boolean hardware){}
+    private record Point(long at,long cpu,long kib,Cost cost){}
+    static Double threadPercent(long before,long after,long ms){
+        if(before<0||after<before||ms<1000||ms>210000)return null;
+        double value=(after-before)/(ms*10000.0);
+        return value<=100.0?value:null;
+    }
     private final ArrayDeque<Point> points=new ArrayDeque<>(12);
     private long active,recorded;
     private String reason="NONE";
@@ -33,6 +39,9 @@ final class MonitorHistory {
         kind="NONE";
     }
     synchronized boolean add(long id,boolean quick,long at,long cpu,long kib){
+        return add(id,quick,at,cpu,kib,null);
+    }
+    synchronized boolean add(long id,boolean quick,long at,long cpu,long kib,Cost cost){
         if(id!=active||at<0||(!state.equals("WAITING")&&!state.equals("RUNNING")))return false;
         if(recorded!=id){
             points.clear();
@@ -41,7 +50,7 @@ final class MonitorHistory {
         }
         if(!points.isEmpty()&&at<=points.getLast().at())return false;
         if(points.size()==12)points.removeFirst();
-        points.addLast(new Point(at,cpu,kib));
+        points.addLast(new Point(at,cpu,kib,cost));
         state="RUNNING";
         return true;
     }
@@ -64,12 +73,22 @@ final class MonitorHistory {
         var values=new JSONArray();
         var times=new JSONArray();
         var cpu=new JSONArray();
+        var ui=new JSONArray();
+        var worker=new JSONArray();
+        var graphics=new JSONArray();
+        var render=new JSONArray();
         Point previous=null;
         for(var p:points){
             values.put(p.kib()>0?p.kib():JSONObject.NULL);
             times.put(p.at());
+            Cost cost=p.cost();
+            graphics.put(cost==null||cost.graphicsKiB()<0?JSONObject.NULL:cost.graphicsKiB());
+            worker.put(cost==null||cost.workerNs()<0?JSONObject.NULL:cost.workerNs());
+            render.put(cost==null?"UNKNOWN":cost.hardware()?"HARDWARE":"SOFTWARE");
             if(previous!=null){
                 long ms=p.at()-previous.at();
+                Double main=previous.cost()==null||cost==null?null:threadPercent(previous.cost().uiNs(),cost.uiNs(),ms);
+                ui.put(main==null?JSONObject.NULL:main);
                 if(previous.cpu()<0||p.cpu()<previous.cpu()||ms<1000||ms>210000)cpu.put(JSONObject.NULL);
                 else cpu.put(100.0*(p.cpu()-previous.cpu())/ms);
             }
@@ -78,6 +97,8 @@ final class MonitorHistory {
         report.put("visibleAppPssKiB",values).put("monitorAtMs",times)
             .put("monitorStopReason",reason).put("monitorPackageEvents",packageEvents)
             .put("monitorState",state).put("monitorKind",kind)
-            .put("appProcessCpuPercentOneCore",cpu);
+            .put("appProcessCpuPercentOneCore",cpu)
+            .put("mainThreadCpuPercentOneCore",ui).put("sampleWorkerCpuNs",worker)
+            .put("sampleGraphicsKiB",graphics).put("sampleRenderer",render);
     }
 }

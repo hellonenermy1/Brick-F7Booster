@@ -35,8 +35,8 @@ def read(path,limit):
 
 
 def review(data,digest,cert,frames=None):
-    require(data['schema']==1 and data['phase']=='F8' and data['version']==10021
-            and data['app']=='com.brick.f7booster.scope' and data['release']=='BLOCKED','wrong build')
+    require(data['schema']==1 and data['phase']=='F9' and data['version']==10022
+            and data['app']=='com.brick.f7booster.gauge' and data['release']=='BLOCKED','wrong build')
     require(data['crossProfileActions'] is False and type(data['visibleProfiles']) is int
             and data['visibleProfiles']>=-1,'profile guard')
     for key in ('firmwareHash' ,'apkSha256','signer'):
@@ -74,12 +74,25 @@ def review(data,digest,cert,frames=None):
     require(type(cpu_series) is list and len(cpu_series)==max(0,len(samples)-1),'process window count')
     for a,b,v in zip(times,times[1:],cpu_series):
         require(v is None or (type(v) in (int,float) and 0<=v<=102400 and 1000<=b-a<=210000),'invalid process CPU')
+    main=data['mainThreadCpuPercentOneCore']
+    require(type(main) is list and len(main)==len(cpu_series),'main CPU window count')
+    for a,b,v in zip(times,times[1:],main):
+        require(v is None or type(v) in (int,float) and 0<=v<=100 and 1000<=b-a<=210000,'invalid main CPU')
+    for key in ('sampleGraphicsKiB','sampleWorkerCpuNs','sampleRenderer'):
+        values=data[key]
+        require(type(values) is list and len(values)==len(samples),'cost sample count')
+        for v in values:
+            if key=='sampleRenderer':require(v in ('HARDWARE','SOFTWARE'),'invalid renderer')
+            else:require(v is None or type(v) is int and v>=0,'invalid sample cost')
     state=data['monitorState']
     kind=data['monitorKind']
     require(state in ('WAITING','STOPPED','NO_NEW_SAMPLE','COMPLETE','RUNNING','CLEARED','EXPIRED','NO_RUN')
             and kind in ('NONE','QUICK','ADAPTIVE') and (kind=='NONE')==(not samples),'monitor status')
     require(state!='COMPLETE' or (kind=='QUICK' and len(samples)==3 and None not in samples),'false completion')
     require(state not in ('EXPIRED','CLEARED','NO_RUN') or not samples,'stale monitor values')
+    if state=='COMPLETE':
+        require(all(9500<=b-a<=20000 for a,b in zip(times,times[1:])) and times[-1]-times[0]<=35000,'quick check timing')
+        require(len(set(data['sampleRenderer']))==1,'renderer changed')
     if not samples:issues.append('no retained monitor samples')
     pss=data.get('appPssKiB')
     require(pss is None or type(pss) is int and pss>0,'app PSS')
@@ -151,7 +164,7 @@ def review(data,digest,cert,frames=None):
 
 if __name__=='__main__':
     root=Path(sys.argv[1])
-    apk=root/'Brick-F7Booster-PhaseF-Scope.apk'
+    apk=root/'Brick-F7Booster-PhaseF-Gauge.apk'
     digest=hashlib.sha256(apk.read_bytes()).hexdigest()
     cert=re.search('Signer #1 certificate SHA-256 digest: ([0-9a-f]{64})',(root/'APK_SIGNATURE.txt').read_text())[1]
     result=review(read(sys.argv[2],65536),digest,cert,read(sys.argv[3],128*1024*1024) if len(sys.argv)>3 else None)
