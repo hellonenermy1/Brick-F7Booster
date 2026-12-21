@@ -11,6 +11,14 @@
 5. Keep Second Space and Dual Apps intact. Primary user measures the app's current unmanaged user 0. Visible profiles are a partial count. Cross-profile operations stay disabled. Game selection and intervention previews keep their stricter profile gate.
 6. Check the phone's actual model and HyperOS version manually. Recheck after an update or reboot. Display refresh rate cannot establish game FPS.
 
+## Checking Meter without a game
+
+The wireless debugging entry for this build is Brick-F7-Meter. A saved pairing is local history. Select Find connection and inspect for a new check. After Snapshot complete, tap Run phone check within 60 seconds and select View JSON or Save report. Keep the pairing code private. No screenshots of the pairing dialog are needed.
+
+A wireless snapshot closes after use. Inspect again to check reconnection. A recent verified port can be reused for five minutes in the same activity. After a failed attempt tap Find connection and inspect again for fresh discovery or use Manual ports. Turning off wireless debugging ends wireless access. Local diagnostics remain available.
+
+Optional memory check on Home — select Start or stop adaptive pressure monitoring, keep the app visible and wait for multiple readings. Tap again to stop. This range covers up to 12 recent visible samples in the current run. Only the individual phone-check sample appears in the JSON. Unknown samples are excluded from the range.
+
 ## Wireless boundary
 
 INTERNET enables Android service discovery and the loopback socket. POST_NOTIFICATIONS and FOREGROUND_SERVICE support a user-initiated shortService with a private one-shot reply. The app stores no code. Discovery validates local addresses, checks stale ports without opening a client connection, and renews the search after 20 seconds. It stops on submission, cancellation or timeout. Connection lookup runs separately for up to 9.5 seconds. Android platform TLS and SSLSockets export replace bundled Conscrypt. User 0, shell UID, certificate checks and read-only boundaries remain. The initial daemon key depends on a trusted phone and correct port. The visible profile count cannot establish cross-profile safety.
