@@ -547,7 +547,7 @@ public final class MainActivity extends Activity {
                     if(budget.remaining(end)==0){stopPressure(R.string.pressure_timeout);return;}
                     var plan=run.accept(sample.input(),end);
                     pssWindow.add(sample.input().pssKiB());
-                    pressureStatus.setText(sample.describe(plan)+"\n"+pssWindow.describe());
+                    pressureStatus.setText(getString(R.string.pressure_summary,sample.describe(plan),pssWindow.describe()));
                     if(preferences.getBoolean("save",false)){
                         var entry=current;
                         worker.submit(()->{

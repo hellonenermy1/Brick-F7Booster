@@ -88,4 +88,5 @@ Cleanup, restriction and restoration writes are disabled. Independent exclusive-
     <string name="key_changed">C02 · The wireless debugging identity changed. Pair again.</string>
     <string name="closed_port">C03 · Port closed. Copy IP address and port from the main Wireless debugging page.</string>
     <string name="connection_tls">C04 · Secure connection failed. Check the main connection port and pairing.</string>
+    <string name="pressure_summary">%1$s\n%2$s</string>
 </resources>
