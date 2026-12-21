@@ -6,7 +6,10 @@ import java.util.*;
 import org.json.*;
 
 /** One closed connection. Only the display and field export consume these observations. */
-record ShellSnapshot(long at, long availableBytes, Map<Key,Reading> pressure,CpuWindow.Estimate cpu) {
+record ShellSnapshot(long at, long availableBytes, Map<Key,Reading> pressure,CpuWindow.Estimate cpu,AppProbe.Result preview) {
+    ShellSnapshot(long at,long availableBytes,Map<Key,Reading> pressure,CpuWindow.Estimate cpu){
+        this(at,availableBytes,pressure,cpu,null);
+    }
     ShellSnapshot(long at,long availableBytes,Map<Key,Reading> pressure){
         this(at,availableBytes,pressure,CpuWindow.measure(null,null,0));
     }
@@ -60,12 +63,12 @@ record ShellSnapshot(long at, long availableBytes, Map<Key,Reading> pressure,Cpu
             }
             readings.put(key.name(),item);
         }
-        return new JSONObject().put("transport","loopback-tls").put("user",0).put("uid",2000)
+        return new JSONObject().put("appPreview",preview==null?null:preview.json()).put("transport","loopback-tls").put("user",0).put("uid",2000)
             .put("atMs",at).put("sources",sources).put("pressure",readings).put("cpu",usage)
             .put("availableBytes",availableBytes>=0?availableBytes:JSONObject.NULL);
     }
     String describe(){
-        var out=new StringBuilder("Wireless read-only sources\nSHELL_UID: SUPPORTED\n");
+        var out=new StringBuilder(preview==null?"":preview.describe()+"\n\n").append("Wireless read-only sources\nSHELL_UID: SUPPORTED\n");
         out.append(cpuSummary()).append("\n");
         out.append(availableBytes>=0?"Available MiB: "+availableBytes/1048576:"Memory unknown");
         for(var key:PSI){

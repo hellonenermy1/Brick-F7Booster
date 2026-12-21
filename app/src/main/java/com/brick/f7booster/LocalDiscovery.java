@@ -84,7 +84,10 @@ final class LocalDiscovery {
                         public void onResolveFailed(NsdServiceInfo info,int error){result.complete(null);}
                         public void onServiceResolved(NsdServiceInfo info){result.complete(info);}
                     });
-                    var info=result.get(Math.min(2200,end-SystemClock.elapsedRealtime()),TimeUnit.MILLISECONDS);
+                    long remaining=end-SystemClock.elapsedRealtime();
+                    if(remaining<=0)break;
+                    var info=result.get(Math.min(2200,remaining),TimeUnit.MILLISECONDS);
+                    if(events.stream().anyMatch(e->e.gone()&&e.info()!=null&&item.getServiceName().equals(e.info().getServiceName())))continue;
                     if(info==null)continue;
                     int port=info.getPort();
                     boolean own=false;
@@ -92,6 +95,7 @@ final class LocalDiscovery {
                         for(var address:info.getHostAddresses())if(local(address,port)){own=true;break;}
                     }else own=local(info.getHost(),port);
                     if(!own)continue;
+                    if(port<1024||port>65535)continue;
                     if(!occupied(port)){
                         Thread.sleep(500);
                         if(!events.stream().anyMatch(e->e.gone()&&e.info()!=null&&item.getServiceName().equals(e.info().getServiceName())))events.offer(event);

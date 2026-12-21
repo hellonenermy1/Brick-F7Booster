@@ -1,13 +1,15 @@
 <resources>
     <string name="window_check">Start or stop 60-second window check</string>
     <string name="window_explain">Start the check, then open the notification shade or split screen. Counts stay in memory and stop when you leave.</string>
+    <string name="preview_app">Preview one app · CPU and cleanup</string>
+    <string name="preview_hint">After pairing, choose an app you recently opened. This checks its processes twice and shows why it stays open. The report omits its name.</string>
     <string name="review_candidate">Check one app for cleanup blockers</string>
     <string name="invalidated">Device or app state changed. Refresh your snapshot.</string>
     <string name="no_candidates">No supported installations found. No action taken.</string>
     <string name="partial_list">%1$s · Partial list, scan limit reached</string>
     <string name="cleanup_check">Why is initial cleanup blocked?</string>
-    <string name="app_name">Brick F7 Gauge</string>
-    <string name="title">Brick F7 · Gauge</string>
+    <string name="app_name">Brick F7 Lens</string>
+    <string name="title">Brick F7 · Lens</string>
     <string name="scope">Read-only build. Cleanup and restrictions are disabled. This separate diagnostics app does not inspect an older booster app’s recovery journal.</string>
     <string name="inspect">Refresh local diagnostics</string>
     <string name="connect">Connect and inspect</string>
@@ -90,7 +92,7 @@ Cleanup, restriction and restoration writes are disabled. Independent exclusive-
     <string name="connection_tls">C04 · Secure connection failed. Check the main connection port and pairing.</string>
     <string name="pressure_summary">%1$s\n%2$s</string>
     <string name="quick_memory">Start or stop 20-second memory check</string>
-    <string name="quick_progress">Reading %1$d of 3 saved. Keep this screen open. Next reading in about 10 seconds.</string>
+    <string name="measuring">Measuring for 20 seconds. Keep this screen open.</string>
     <string name="quick_done">Check complete. Tap Run phone check below.</string>
     <string name="clear_samples">Clear monitor samples</string>
     <string name="renderer">Switch diagnostic renderer</string>

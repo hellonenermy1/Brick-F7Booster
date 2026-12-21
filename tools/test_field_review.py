@@ -2,7 +2,7 @@
 from copy import deepcopy
 from field_review import review,KEYS,CASES,DISABLED,PIN,unique
 digest,cert='0'*64,'1'*64
-base=dict(visibleProfiles=2,crossProfileActions=False,schema=1,phase='F9',version=10022,app='com.brick.f7booster.gauge',release='BLOCKED',
+base=dict(visibleProfiles=2,crossProfileActions=False,schema=1,phase='F10',version=10023,app='com.brick.f7booster.lens',release='BLOCKED',
           firmwareHash='2'*64,apkSha256=digest,signer=cert,disabled=list(DISABLED),brand='POCO',model='fixture',
           incremental=PIN,api=35,emulatorHint=False,interactive=True,locked=False,charging=False,interrupted=False,
           lowMemory=False,thermal='NORMAL',journal='EMPTY',availableBytes=2000000000,totalBytes=8000000000,
@@ -79,4 +79,4 @@ for key,value in [('monitorAtMs',[1,2,3]),('mainThreadCpuPercentOneCore',[0,101]
 try:unique([('a',0),('a',1)])
 except ValueError:pass
 else:raise AssertionError('duplicate accepted')
-print('PASS F9 release interlock, 20 manual failures, 23 missing capabilities and malformed controls')
+print('PASS F10 release interlock, 20 manual failures, 23 missing capabilities and malformed controls')

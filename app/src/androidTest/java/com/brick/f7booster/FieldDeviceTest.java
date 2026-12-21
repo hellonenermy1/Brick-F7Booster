@@ -345,9 +345,58 @@ public final class FieldDeviceTest {
             assertEquals(64,data.getString("apkSha256").length());
             assertTrue(FieldReport.summary(data).contains("20 pending"));
             String raw=data.toString(2);
-            assertFalse(raw.contains("com.brick.f7booster.gauge.test"));
+            assertFalse(raw.contains("com.brick.f7booster.lens.test"));
             assertFalse(raw.contains("serial"));
             Files.write(ctx.getFilesDir().toPath().resolve("field-control.json"),raw.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+    }
+    private static final String ROWS="2 (TOP)\n12 900 10 7\n13 999 1 1\nCOUNT 2";
+    @Test public void stableProcessCpu(){
+        var next="2 (TOP)\n13 999 2 1\n12 900 17 9\nCOUNT 2";
+        assertEquals(10.0,AppProbe.cpu(ROWS,next,1000,100,8),0.001);
+        assertEquals(0.0,AppProbe.cpu(ROWS,ROWS,500,100,8),0.001);
+    }
+    @Test public void processDiscontinuity(){
+        for(String invalid:new String[]{ROWS.replace("900","901"),ROWS.replace("13 ","12 "),
+            ROWS.replace("10 7","9 7"),ROWS.replace("COUNT 2","COUNT 1"),ROWS.replace("13 ","14 "),
+            ROWS+"\n", "Access denied", "2 (TOP)\nCOUNT 0",null}){
+            assertTrue(AppProbe.cpu(ROWS,invalid,650,100,8)<0);
+        }
+        assertTrue(AppProbe.cpu(ROWS,ROWS,100,100,8)<0);
+        assertTrue(AppProbe.cpu(ROWS,ROWS,600,0,8)<0);
+    }
+    @Test public void advisoryState(){
+        assertEquals(AppProbe.State.TOP,AppProbe.state("2 (TOP)"));
+        assertEquals(AppProbe.State.ACTIVE_SERVICE,AppProbe.state("4 (FOREGROUND_SERVICE)"));
+        assertEquals(AppProbe.State.CACHED_HINT,AppProbe.state("19 (CACHED_EMPTY)"));
+        assertEquals(AppProbe.State.UNKNOWN,AppProbe.state("2 (TOP)\n19 (CACHED_EMPTY)"));
+        assertEquals(AppProbe.State.UNKNOWN,AppProbe.state("permission denied"));
+    }
+    @Test public void previewPrivacy()throws Exception{
+        var r=new AppProbe.Result(AppProbe.State.UNKNOWN,AppProbe.State.TOP,-1,650,0,true,"private.package");
+        assertFalse(r.json().has("oneCorePercent"));
+        assertFalse(r.json().getBoolean("wouldClose"));
+        assertFalse(r.json().toString().contains("private.package"));
+        assertTrue(r.describe().contains("protected"));
+    }
+    @Test public void uidBoundary(){
+        for(int uid:new int[]{-1,0,2000,9999,20000,110001})try{
+            AppProbe.command(uid);fail("uid accepted");
+        }catch(SecurityException expected){}
+        assertTrue(AppProbe.command(10000).contains("u=10000;"));
+    }
+    @Test public void ownProcessProbe()throws Exception{
+        var inst=InstrumentationRegistry.getInstrumentation();
+        var c=inst.getTargetContext();
+        var id=AndroidIdentity.resolve(c,c.getPackageName());
+        AppProbe.validate(c,id);
+        var pipes=inst.getUiAutomation().executeShellCommandRw("sh");
+        try(var sink=new android.os.ParcelFileDescriptor.AutoCloseOutputStream(pipes[1]);
+            var source=new android.os.ParcelFileDescriptor.AutoCloseInputStream(pipes[0])){
+            sink.write((AppProbe.command(id.uid())+"\nexit\n").getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+            sink.flush();
+            String raw=new String(source.readNBytes(2048),java.nio.charset.StandardCharsets.US_ASCII).strip();
+            assertTrue("own counters missing: "+raw,AppProbe.parse(raw).containsKey(android.os.Process.myPid()));
         }
     }
 }

@@ -184,7 +184,7 @@ public final class MainActivity extends Activity {
         var entry=current;
         String text=entry==null?"Choose a game\nSafe  ·  Read-only":entry.line();
         hero.setText(text);
-        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Wireless snapshot • Closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in Gauge");
+        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Wireless snapshot • Closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in Lens");
         String status=link+"  ·  Boost and restore writes disabled";
         bridge.setText(status);
     }
@@ -245,6 +245,11 @@ public final class MainActivity extends Activity {
         line(home,"Open Wireless debugging → Pair device with pairing code. Keep the dialog open. When Brick says Pairing port found, tap Enter code and send the six digits. If it keeps searching, tap Port + code and send both separated by a space.",14,muted);
         button(home,R.string.quick_pair,this::quickPair);
         button(home,R.string.quick_check,this::inspectAuto);
+        line(home,getString(R.string.preview_hint),14,muted);
+        button(home,R.string.preview_app,()->{
+            if(!pairedHere()){bridge.setText(R.string.not_paired);return;}
+            pick(R.string.preview_app);
+        });
         fallback=stack();
         button(home,R.string.ports,()->fallback.setVisibility(fallback.getVisibility()==View.GONE?View.VISIBLE:View.GONE));
         home.addView(fallback);fallback.setVisibility(View.GONE);
@@ -377,6 +382,7 @@ public final class MainActivity extends Activity {
                     appPicker=new AlertDialog.Builder(this).setTitle(action).setItems(labels,(dialog,index)->{
                         if(!started || expected!=generation.get())return;
                         var pinned=list[index].identity().orElseThrow();
+                        if(action==R.string.preview_app){inspectAuto(pinned);return;}
                         runtimeTask(r->{
                             CleanupReview.requireSame(this,pinned);
                             if(action==R.string.review_candidate){
@@ -602,7 +608,8 @@ public final class MainActivity extends Activity {
                             pressureStatus.setText(R.string.quick_done);
                             memorySummary.setText(getString(R.string.pressure_summary,getString(R.string.quick_done),historyBuffer.describe(end)));
                         }else{
-                            memorySummary.setText(getString(R.string.quick_progress,run.count()));
+                            // Leave the visible layout unchanged between samples.
+                            if(run.count()==1)memorySummary.setText(R.string.measuring);
                             pressureStatus.postDelayed(nextSample,10000);
                         }
                         return;
@@ -683,6 +690,7 @@ public final class MainActivity extends Activity {
     }
     private final Runnable expireSnapshot=()->{
         if(started&&recentShell!=null&&!ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())){
+            if(recentShell.preview()!=null&&report.getText().toString().startsWith("Cleanup preview"))report.setText(R.string.invalidated);
             recentShell=null;
             refreshHero();
         }
@@ -694,11 +702,14 @@ public final class MainActivity extends Activity {
         lastPort=port;
         lastVerified=snapshot.at();
         bridge.setText(R.string.inspected);
-        report.setText(snapshot.describe());
+        if(snapshot.preview()!=null)display(generation.get(),snapshot.describe());
+        else report.setText(snapshot.describe());
         bridge.removeCallbacks(expireSnapshot);
         bridge.postDelayed(expireSnapshot,60001);
     }
-    private void inspectAuto(){
+    private void inspectAuto(){inspectAuto(null);}
+    private void inspectAuto(Identity target){
+        report.setText("");
         recentShell=null;pendingField=null;cancelWork();
         if(!pairedHere()){bridge.setText(R.string.not_paired);return;}
         long expected=generation.get();
@@ -712,7 +723,7 @@ public final class MainActivity extends Activity {
                 if(tried){
                     if(!started||generation.get()!=expected)return;
                     try{
-                        var cached=WirelessReader.run(context,hint,null);
+                        var cached=WirelessReader.run(context,hint,null,target);
                         runOnUiThread(()->{
                             if(started&&generation.get()==expected)showSnapshot(cached,hint);
                         });
@@ -724,7 +735,7 @@ public final class MainActivity extends Activity {
                 int port=LocalDiscovery.find(context,false);
                 if(tried&&hint==port)throw new java.net.ConnectException();
                 if(!started||generation.get()!=expected)return;
-                var snapshot=WirelessReader.run(context,port,null);
+                var snapshot=WirelessReader.run(context,port,null,target);
                 runOnUiThread(()->{
                     if(started&&generation.get()==expected)showSnapshot(snapshot,port);
                 });

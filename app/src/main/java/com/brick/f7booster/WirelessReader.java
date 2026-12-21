@@ -46,7 +46,7 @@ final class WirelessReader extends AbsAdbConnectionManager {
     }
     @Override protected PrivateKey getPrivateKey(){return key;}
     @Override protected Certificate getCertificate(){return certificate;}
-    @Override protected String getDeviceName(){return "Brick-F7-Gauge";}
+    @Override protected String getDeviceName(){return "Brick-F7-Lens";}
     private enum Read {
         UID("id -u"), USER("am get-current-user"), MEMORY("cat /proc/meminfo"),
         CPU_TOTAL("head -n 1 /proc/stat"),
@@ -54,9 +54,10 @@ final class WirelessReader extends AbsAdbConnectionManager {
         final String command;
         Read(String command){this.command=command;}
     }
-    private String read(Read source)throws Exception{
+    private String read(Read source)throws Exception{return collect(source.command);}
+    private String collect(String command)throws Exception{
         if(Thread.currentThread().isInterrupted())throw new InterruptedException();
-        try(var stream=openStream("shell:"+source.command+"; echo __BRICK_END__")){
+        try(var stream=openStream("shell:"+command+"; echo __BRICK_END__")){
             var buffer=new ByteArrayOutputStream();
             byte[] bytes=new byte[2048];
             while(buffer.size()<16384){
@@ -71,6 +72,13 @@ final class WirelessReader extends AbsAdbConnectionManager {
         }
     }
     static synchronized ShellSnapshot run(Context context,int port,String code)throws Exception{
+        return run(context,port,code,null);
+    }
+    static synchronized ShellSnapshot run(Context context,int port,String code,Identity target)throws Exception{
+        if(target!=null){
+            if(code!=null)throw new SecurityException();
+            AppProbe.validate(context,target);
+        }
         if(port<1024||port>65535||(code!=null&&!validCode(code))||!AndroidIdentity.primaryReader(context))
             throw new SecurityException();
         String[] owners=context.getPackageManager().getPackagesForUid(android.os.Process.myUid());
@@ -91,6 +99,8 @@ final class WirelessReader extends AbsAdbConnectionManager {
             if(previous!=null&&!previous.equals(fingerprint))throw new java.security.cert.CertificateException("Re-pair after daemon change");
             String uid=client.read(Read.UID);
             if(!"2000".equals(uid)||!allowed(uid,client.read(Read.USER)))throw new SecurityException();
+            String begin=target==null?null:client.collect(AppProbe.command(target.uid()));
+            long sampleStart=android.os.SystemClock.elapsedRealtime();
             String first=client.read(Read.CPU_TOTAL);
             long start=android.os.SystemClock.elapsedRealtime();
             var memory=MeminfoParser.parse(client.read(Read.MEMORY));
@@ -101,9 +111,19 @@ final class WirelessReader extends AbsAdbConnectionManager {
             if(first.startsWith("cpu ")&&remaining>0)Thread.sleep(remaining);
             String second=first.startsWith("cpu ")?client.read(Read.CPU_TOTAL):null;
             var cpu=CpuWindow.measure(first,second,android.os.SystemClock.elapsedRealtime()-start);
+            AppProbe.Result preview=null;
+            if(target!=null){
+                // The validated package is a fixed-string match only. Never return window titles.
+                String hits=client.collect("dumpsys window windows | grep -F mCurrentFocus | grep -Fc ' u0 "+target.pkg()+"/'");
+                long wait=650-(android.os.SystemClock.elapsedRealtime()-sampleStart);
+                if(wait>0)Thread.sleep(wait);
+                String end=client.collect(AppProbe.command(target.uid()));
+                long window=android.os.SystemClock.elapsedRealtime()-sampleStart;
+                preview=AppProbe.finish(context,target,begin,end,window,hits.matches("[1-9][0-9]*"));
+            }
             if(!allowed(uid,client.read(Read.USER))||!AndroidIdentity.primaryReader(context))throw new SecurityException();
             if(previous==null&&!prefs.edit().putString("daemon",fingerprint).commit())throw new IOException();
-            return new ShellSnapshot(android.os.SystemClock.elapsedRealtime(),memory.map(m->m.availableBytes()).orElse(-1L),readings,cpu);
+            return new ShellSnapshot(android.os.SystemClock.elapsedRealtime(),memory.map(m->m.availableBytes()).orElse(-1L),readings,cpu,preview);
         }catch(Exception|LinkageError failure){
             if(code!=null)throw PairFailure.classify(gate.stage(),failure);
             throw failure;
