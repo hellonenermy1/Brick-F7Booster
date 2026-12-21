@@ -6,7 +6,7 @@
 
 - [Source 32de65263f](https://github.com/hellonenermy1/Brick-F7Booster/commit/32de65263f713fa9a88629d1580a660a29ca4883) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50737986206) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50737986215) · [Temporary package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50737986215/artifacts/17411546140)
 - Brick-F7Booster-PhaseF-Gauge.apk · 474,681 bytes · SHA-256 `718b55f21585f983f469cae35638944fefa814015f964c1ab337f87d90078f6a`
-- 60 checks passed per emulator on API 33 and 35. Both rendering modes tested. Physical Gauge measurements pending. Existing installations stay separate.
+- 60 checks passed per emulator on API 33 and 35. Both rendering modes tested. 21 December 2026, 14:23 SGT. POCO quick check complete. Visible app memory averaged 38.91 MiB, down 56.8% from F8. Process CPU averaged 2.36% of one core over 20.107 seconds. Combined steady overhead remains unverified. Existing installations stay separate.
 
 ## Why this build exists
 
@@ -35,3 +35,18 @@ Software drawing recorded lower whole-process CPU in both intervals on each emul
 - Certificate SHA-256 `82b23a19182c5ec4ccaccf605400038030121efebac9209f84dee0cf0a90fe6c`
 - Source SHA-256 `cd4da09b8d190309a1cce5a01c89e1e03fc8a6d73cc622cced92b14847063909`
 - Verified package SHA-256 `21f9314d1fda99b5659f12ac50712309c58c934909d941c5f05b16851ba5c6d6`
+
+## POCO field review · 21 December 2026, 14:23 SGT
+
+The reported APK and signer hashes match build 10022. The quick check finished with three software-rendered samples and zero package events. Wireless ADB returned a read-only user 0 snapshot under shell UID 2000. CPU and memory pressure access was denied. The earlier system CPU reading covers 340 ms and cannot be attributed to Gauge.
+
+| Visible diagnostic | F8 | F9 |
+|---|---:|---:|
+| Mean app PSS across three samples | 90.06 MiB | 38.91 MiB |
+| Process CPU, first interval | 10.798% | 4.061% |
+| Process CPU, second interval | 0.813% | 0.666% |
+| Process CPU, weighted by elapsed time | 5.804% | 2.362% |
+
+CPU percentages use one core. F9 intervals lasted 10.046 and 10.061 seconds. Main-thread CPU was 3.376% and 0.196%, already included in process CPU. The main thread accounted for 83.1% of first-interval CPU time. Profile that thread before attributing the spike to sampling or drawing. F9 PSS ranged from 39,808 to 39,863 KiB. The separate 42,346 KiB phone check falls outside that window.
+
+The two short runs cannot isolate renderer effects or establish sustained combined costs below 35 MiB and 0.1% of one core. No frame performance conclusion follows. All 20 manual cases remain untested. Cross-profile actions, cleanup, restriction and restore stayed disabled. Keep release blocked pending overhead, foreground, per-app attribution, protection and recovery evidence.
