@@ -1,6 +1,14 @@
 # F7 Game Booster V1
 
-## Phase F6 · Brick F7 Meter
+## Phase F7 · Brick F7 Pulse
+
+21 December 2026, 13:01 SGT. **Release blocked.** Private read-only build for the POCO F7. Pulse checks system CPU counters separately from pressure stalls, reports Android RAM headroom and breaks down app memory. It never closes or restricts apps. [Phone steps](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md) · [Audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F7_VERIFICATION.md) · [Draft #7](https://github.com/hellonenermy1/Brick-F7Booster/pull/7)
+
+- [Source 90b935c45f](https://github.com/hellonenermy1/Brick-F7Booster/commit/90b935c45f6b815716790781a834ad2069c8e416) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50731377348) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50731377396) · [Temporary package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50731377396/artifacts/17409305740)
+- Brick-F7Booster-PhaseF-Pulse.apk · 461,221 bytes · SHA-256 `42d6d9887adb5fbfe7ed404dea77775d3fcf9fdc709a3d1b3851c40ae766f1d3`
+- 47 checks passed per emulator on API 33 and 35. Physical Pulse results pending. Local checks work without pairing. Wireless measurements require pairing in this separate installation.
+
+## Historical Phase F6 · Brick F7 Meter
 
 21 December 2026, 12:28 SGT. **Release blocked.** Private diagnostic APK. A successful F5 read exposed inconsistent reporting between the wireless results and exported pressure table. Meter uses one timestamped snapshot for both views, distinguishes saved pairing from live access and shows app memory over recent samples. [Phone steps](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md) · [Audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F6_VERIFICATION.md) · [Draft #7](https://github.com/hellonenermy1/Brick-F7Booster/pull/7)
 
