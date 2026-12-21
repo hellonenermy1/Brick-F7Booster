@@ -23,7 +23,7 @@
     <string name="wireless_scope">Read blocked. Use the main space and a non-root shell.</string>
     <string name="paired">Paired. Enter the connection port from the main Wireless debugging screen.</string>
     <string name="inspected">Snapshot complete. Connection closed. Tap Run phone check within 60 seconds.</string>
-    <string name="inspect_failed">Inspection failed. Check the connection port and pairing. Local checks still work.</string>
+    <string name="inspect_failed">C06 · Inspection failed. Check the connection port and pairing. Local checks still work.</string>
     <string name="canceled">Diagnostics canceled.</string>
     <string name="recovery_checking">Checking recovery status…</string>
     <string name="choose_game">Add an installed game</string>
@@ -83,5 +83,9 @@ Cleanup, restriction and restoration writes are disabled. Independent exclusive-
     <string name="reply_wait">Looking for the pairing port. Keep the code dialog open in Settings.</string>
     <string name="reply_disabled">Allow notifications for Brick and use the main space, or choose Manual ports.</string>
     <string name="discovering">Finding the local connection port…</string>
-    <string name="no_port">Connection port missing. Use the main Wireless debugging page and paste its IP:port into the connection field below.</string>
+    <string name="no_port">C05 · Connection port missing. Use the main Wireless debugging page and paste its IP:port into the connection field below.</string>
+    <string name="not_paired">C01 · Pair this installation first. Previous builds have separate keys.</string>
+    <string name="key_changed">C02 · The wireless debugging identity changed. Pair again.</string>
+    <string name="closed_port">C03 · Port closed. Copy IP address and port from the main Wireless debugging page.</string>
+    <string name="connection_tls">C04 · Secure connection failed. Check the main connection port and pairing.</string>
 </resources>

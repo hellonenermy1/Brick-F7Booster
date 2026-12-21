@@ -81,11 +81,12 @@ final class WirelessReader extends AbsAdbConnectionManager {
                 if(!prefs.edit().remove("daemon").putBoolean("paired",true).commit())throw new IOException();
                 return null;
             }
-            if(!prefs.getBoolean("paired",false)||!client.connect(HOST,port))throw new IOException();
+            if(!prefs.getBoolean("paired",false))throw new java.security.KeyStoreException("Pair this installation first");
+            if(!client.connect(HOST,port))throw new IOException();
             byte[] peer=client.getAdbConnection().localPeer();
             String fingerprint=android.util.Base64.encodeToString(MessageDigest.getInstance("SHA-256").digest(peer),android.util.Base64.NO_WRAP);
             String previous=prefs.getString("daemon",null);
-            if(previous!=null&&!previous.equals(fingerprint))throw new IOException("Re-pair after daemon change");
+            if(previous!=null&&!previous.equals(fingerprint))throw new java.security.cert.CertificateException("Re-pair after daemon change");
             String uid=client.read(Read.UID);
             if(!"2000".equals(uid)||!allowed(uid,client.read(Read.USER)))throw new SecurityException();
             StringBuilder result=new StringBuilder("Wireless read-only sources\nSHELL_UID: SUPPORTED\n");

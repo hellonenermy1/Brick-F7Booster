@@ -125,7 +125,7 @@ public final class PairReply extends Service {
         });
     }
     private void finish(String title,String message,boolean success){
-        var edit=prefs(this).edit().putString(STATE,message);
+        var edit=prefs(this).edit().remove("start").putString(STATE,message);
         if(success)edit.putLong(READY,SystemClock.elapsedRealtime());
         edit.apply();
         reset();

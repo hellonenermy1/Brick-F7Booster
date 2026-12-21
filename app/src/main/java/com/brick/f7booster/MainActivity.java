@@ -587,6 +587,15 @@ public final class MainActivity extends Activity {
             bridge.setText(R.string.reply_wait);
         }
     }
+    private static int connectionError(Throwable failure){
+        if(failure instanceof LocalDiscovery.EndpointMissing)return R.string.no_port;
+        if(failure instanceof SecurityException)return R.string.wireless_scope;
+        if(failure instanceof java.security.KeyStoreException)return R.string.not_paired;
+        if(failure instanceof java.security.cert.CertificateException)return R.string.key_changed;
+        if(failure instanceof java.net.ConnectException)return R.string.closed_port;
+        if(failure instanceof javax.net.ssl.SSLException)return R.string.connection_tls;
+        return R.string.inspect_failed;
+    }
     private void inspectAuto(){
         recentShell=null;pendingField=null;cancelWork();
         long expected=generation.get();
@@ -606,7 +615,7 @@ public final class MainActivity extends Activity {
                     }
                 });
             }catch(Exception|LinkageError unavailable){
-                int reason=unavailable instanceof LocalDiscovery.EndpointMissing?R.string.no_port:R.string.inspect_failed;
+                int reason=connectionError(unavailable);
                 runOnUiThread(()->{if(started&&generation.get()==expected){bridge.setText(reason);fallback.setVisibility(View.VISIBLE);portInput.requestFocus();}});
             }
         });
@@ -647,7 +656,7 @@ public final class MainActivity extends Activity {
                     if(!pair)report.setText(raw);
                 });
             }catch(Exception|LinkageError failure){
-                String message=pair?PairFailure.message(failure):getString(failure instanceof SecurityException?R.string.wireless_scope:R.string.inspect_failed);
+                String message=pair?PairFailure.message(failure):getString(connectionError(failure));
                 runOnUiThread(()->{if(started&&expected==generation.get())bridge.setText(message);});
             }
         });
