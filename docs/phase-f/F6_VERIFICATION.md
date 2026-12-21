@@ -30,3 +30,11 @@ F6 needs physical validation of discovery, repeated connections, pressure availa
 - Certificate SHA-256 `8b62c7529e75f2fc0a1358e9af0c7bf96c430af9025a01e1642451a1a228d418`
 - Source SHA-256 `e9ead50eda5568460d0d19cedcdeb4553e9b109d87efd92ba3218f48082e51d2`
 - Verified package SHA-256 `f7b66342c006cac7bf499d91f78719d641801459222cd151eafba938f737b5c0`
+
+## Field follow-up · 21 December 2026, 12:48 SGT
+
+The supplied POCO report matched the packaged APK digest and signing certificate. Offline triage of the transcribed fields returned BLOCKED. The report showed a closed loopback TLS snapshot for user 0 and shell UID 2000, 2.887 seconds old at export. This confirms one read. The discovery path and repeat connections remain untested.
+
+The shell and capability rows now agree on all three pressure readings. I/O some and full avg10 were 0.03% and 0.02%. The CPU and memory pressure reads returned access denied. Keep those readings unknown and preserve normal system protections. Available RAM remained readable. Of 23 capabilities, 14 were supported, two denied and seven unverified.
+
+One app-only PSS sample was 87.9 MiB, above the combined steady target of 35 MiB. The earlier F5 single sample was 101.3 MiB. The samples were uncontrolled, so no reduction is established. The local scan took 32 ms. Future measurements should distinguish UI and wireless setup from steady monitoring. The journal was empty, cross-profile actions disabled and all 20 manual observations untested. Issue #2 stays open. No app changes or release authorization.
