@@ -6,8 +6,8 @@
     <string name="no_candidates">No supported installations found. No action taken.</string>
     <string name="partial_list">%1$s · Partial list, scan limit reached</string>
     <string name="cleanup_check">Why is initial cleanup blocked?</string>
-    <string name="app_name">Brick F7 Quick Pair</string>
-    <string name="title">Brick F7 · Quick Pair</string>
+    <string name="app_name">Brick F7 Pair Check</string>
+    <string name="title">Brick F7 · Pair Check</string>
     <string name="scope">Read-only build. Cleanup and restrictions are disabled. This separate diagnostics app does not inspect an older booster app’s recovery journal.</string>
     <string name="inspect">Refresh local diagnostics</string>
     <string name="connect">Connect and inspect</string>
@@ -23,7 +23,6 @@
     <string name="wireless_scope">Read blocked. Use the main space and a non-root shell.</string>
     <string name="paired">Paired. Enter the connection port from the main Wireless debugging screen.</string>
     <string name="inspected">Snapshot complete. Connection closed. Tap Run phone check within 60 seconds.</string>
-    <string name="pair_failed">Pairing failed. Keep the pairing dialog open and try its new code and port.</string>
     <string name="inspect_failed">Inspection failed. Check the connection port and pairing. Local checks still work.</string>
     <string name="canceled">Diagnostics canceled.</string>
     <string name="recovery_checking">Checking recovery status…</string>

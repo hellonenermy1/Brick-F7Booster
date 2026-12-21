@@ -99,6 +99,15 @@ public final class DiagnosticsTest {
     // Disposable emulator only. Require client authentication and the first
     // pairing packet, then disconnect. An incomplete pairing must never pass.
     private void verifyWirelessHandshake(WirelessReader client)throws Exception{
+        exchange(client,null);
+    }
+    @Test public void completePairingAndRejectMismatch()throws Exception{
+        try(var client=new WirelessReader(true)){
+            exchange(client,"012345");
+            exchange(client,"654321");
+        }
+    }
+    private void exchange(WirelessReader client,String code)throws Exception{
         var keys=java.security.KeyStore.getInstance("AndroidKeyStore");
         keys.load(null);
         var km=javax.net.ssl.KeyManagerFactory.getInstance(javax.net.ssl.KeyManagerFactory.getDefaultAlgorithm());
@@ -108,7 +117,7 @@ public final class DiagnosticsTest {
         trust.setCertificateEntry("fixture",client.getCertificate());
         var tm=javax.net.ssl.TrustManagerFactory.getInstance(javax.net.ssl.TrustManagerFactory.getDefaultAlgorithm());
         tm.init(trust);
-        var tls=javax.net.ssl.SSLContext.getInstance("TLSv1.3");
+        var tls=javax.net.ssl.SSLContext.getInstance("TLSv1.3",new org.conscrypt.OpenSSLProvider());
         tls.init(km.getKeyManagers(),tm.getTrustManagers(),null);
         try(var server=(javax.net.ssl.SSLServerSocket)tls.getServerSocketFactory().createServerSocket(
                 0,1,java.net.InetAddress.getByName("127.0.0.1"))){
@@ -120,6 +129,7 @@ public final class DiagnosticsTest {
                     peer.setSoTimeout(4000);
                     peer.startHandshake();
                     assertEquals(client.getCertificate(),peer.getSession().getPeerCertificates()[0]);
+                    if(code!=null)return io.github.muntashirakon.adb.FixturePeer.confirm(peer);
                     var input=new java.io.DataInputStream(peer.getInputStream());
                     assertEquals(1,input.readUnsignedByte());
                     assertEquals(0,input.readUnsignedByte());
@@ -129,11 +139,14 @@ public final class DiagnosticsTest {
                 }
             });
             new Thread(task,"fixture-tls").start();
+            boolean accepted=false;
             try(var gate=new io.github.muntashirakon.adb.LocalSocketGate()){
-                client.pair("127.0.0.1",server.getLocalPort(),"012345");
-                fail("Incomplete pairing accepted");
-            }catch(java.io.IOException expected){/* peer ended the exchange */}
-            assertTrue(task.get(6,java.util.concurrent.TimeUnit.SECONDS));
+                accepted=client.pair("127.0.0.1",server.getLocalPort(),code==null?"012345":code);
+            }catch(java.io.IOException expected){
+                if("012345".equals(code))throw expected;
+            }
+            assertEquals("012345".equals(code),accepted);
+            assertEquals(!"654321".equals(code),task.get(6,java.util.concurrent.TimeUnit.SECONDS).booleanValue());
         }
     }
     @Test public void quickReplyBoundaries()throws Exception{
@@ -160,6 +173,18 @@ public final class DiagnosticsTest {
         bundle.putCharSequence(PairReply.INPUT,"012345");
         android.app.RemoteInput.addResultsToIntent(action.getRemoteInputs(),fill,bundle);
         assertEquals("012345",PairReply.extract(fill));
+        bundle.putCharSequence(PairReply.INPUT,"43210 012345");
+        android.app.RemoteInput.addResultsToIntent(action.getRemoteInputs(),fill,bundle);
+        assertEquals(43210,PairReply.parse(fill).port());
+        assertEquals("012345",PairReply.extract(fill));
+        assertFalse(PairReply.parse(fill).toString().contains("012345"));
+        for(String v:new String[]{"1 012345","65536 012345","192.0.2.1:43333 012345","5555 012345 extra"}){
+            bundle.putCharSequence(PairReply.INPUT,v);
+            android.app.RemoteInput.addResultsToIntent(action.getRemoteInputs(),fill,bundle);
+            assertNull(PairReply.parse(fill));
+        }
+        assertTrue(PairFailure.classify("PEER",new java.io.EOFException("private")).label.startsWith("P07"));
+        assertFalse(PairFailure.classify("TLS",new java.io.IOException("private")).label.contains("private"));
         bundle.putCharSequence(PairReply.INPUT,"12345");
         android.app.RemoteInput.addResultsToIntent(action.getRemoteInputs(),fill,bundle);
         assertNull(PairReply.extract(fill));

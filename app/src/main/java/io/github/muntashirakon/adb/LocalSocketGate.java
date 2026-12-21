@@ -7,6 +7,9 @@ import java.util.concurrent.*;
 /** One bounded socket per explicit request. Covers pairing before a stream exists. */
 public final class LocalSocketGate implements AutoCloseable {
     private static final ThreadLocal<LocalSocketGate> owner=new ThreadLocal<>();
+    private String stage="KEY";
+    static void mark(String step){var current=owner.get();if(current!=null)current.stage=step;}
+    public String stage(){return stage;}
     private final Socket socket=new Socket(Proxy.NO_PROXY);
     private final ScheduledExecutorService timer=Executors.newSingleThreadScheduledExecutor();
     private final Thread caller=Thread.currentThread();

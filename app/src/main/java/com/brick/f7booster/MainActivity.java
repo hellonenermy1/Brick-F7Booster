@@ -208,7 +208,7 @@ public final class MainActivity extends Activity {
         hero=line(home,"",20,contrast);hero.setBackground(surface(accent,20));
         hero.setPadding(pad,pad,pad,pad);hero.setOnClickListener(v->choosePage(1));
         bridge=line(home,"",14,muted);
-        line(home,"Tap Pair by notification, then open Wireless debugging → Pair device with pairing code. Keep the dialog open. Pull down, tap Enter code in the Brick notification and send the six digits. The reply may be visible while typing.",14,muted);
+        line(home,"Tap Pair by notification, then open Wireless debugging → Pair device with pairing code. Keep the dialog open. Pull down, tap Enter code in the Brick notification and send the six digits. If discovery fails, reply with the pairing port, a space and the code. The reply may be visible while typing.",14,muted);
         button(home,R.string.quick_pair,this::quickPair);
         button(home,R.string.quick_check,this::inspectAuto);
         var fallback=stack();
@@ -645,8 +645,7 @@ public final class MainActivity extends Activity {
                     if(!pair)report.setText(raw);
                 });
             }catch(Exception|LinkageError failure){
-                int message=failure instanceof SecurityException?R.string.wireless_scope:
-                    pair?R.string.pair_failed:R.string.inspect_failed;
+                String message=pair?PairFailure.message(failure):getString(failure instanceof SecurityException?R.string.wireless_scope:R.string.inspect_failed);
                 runOnUiThread(()->{if(started&&expected==generation.get())bridge.setText(message);});
             }
         });

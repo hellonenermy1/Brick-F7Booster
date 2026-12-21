@@ -67,3 +67,12 @@ change('AdbConnection','tlsSocket.startHandshake();',None,'''tlsSocket.startHand
 change('PairingConnectionCtx','mInputStream.close();',None,'if (mInputStream != null) mInputStream.close();')
 change('PairingConnectionCtx','mOutputStream.close();',None,'if (mOutputStream != null) mOutputStream.close();')
 change('PairingConnectionCtx','if (mState != State.Ready) {\n            mPairingAuthCtx.destroy();',None,'if (mPairingAuthCtx != null) {\n            mPairingAuthCtx.destroy();')
+# Stage identifiers only. Never forward raw protocol data into diagnostics.
+for anchor,stage in [('socket = LocalSocketGate.open(mHost,mPort);','SOCKET'),
+                     ('sslSocket.startHandshake();','TLS'),
+                     ('byte[] keyMaterial = exportKeyingMaterial','EXPORT'),
+                     ('PairingAuthCtx pairingAuthCtx = PairingAuthCtx.createAlice','START'),
+                     ('if (!doExchangeMsgs())','EXCHANGE'),
+                     ('if (!doExchangePeerInfo())','PEER'),
+                     ('PeerInfo theirPeerInfo = PeerInfo.readFrom','COMPLETE')]:
+    change('PairingConnectionCtx',anchor,None,'LocalSocketGate.mark("'+stage+'");\n        '+anchor)

@@ -38,16 +38,28 @@ public final class PairReply extends BroadcastReceiver {
         var input=new RemoteInput.Builder(INPUT).setLabel("Six-digit pairing code").setAllowFreeFormInput(true).build();
         var action=new Notification.Action.Builder((android.graphics.drawable.Icon)null,"Enter code",reply)
             .addRemoteInput(input).setAllowGeneratedReplies(false).setAuthenticationRequired(true).build();
-        String message="Keep the Android pairing dialog open. Tap Enter code and send the six digits within two minutes.";
+        String message="Keep the Android pairing dialog open. Send the six digits. If discovery failed, send pairing port and code separated by a space.";
         prefs(c).edit().clear().putString("active",nonce).putString("challenge",nonce).putLong("start",SystemClock.elapsedRealtime()).apply();
         manager.notify(ID,base(c,"Pair Brick with this phone",message).addAction(action).build());
     }
+    record Reply(int port,String code){
+        @Override public String toString(){return "Private reply";}
+    }
     static String extract(Intent intent){
+        var reply=parse(intent);
+        return reply==null?null:reply.code();
+    }
+    static Reply parse(Intent intent){
         var inputs=RemoteInput.getResultsFromIntent(intent);
         CharSequence text=inputs==null?null:inputs.getCharSequence(INPUT);
-        if(text==null||text.length()>16)return null;
-        String code=text.toString().trim();
-        return WirelessReader.validCode(code)?code:null;
+        if(text==null||text.length()>24)return null;
+        String[] parts=text.toString().trim().split(" +");
+        if(parts.length<1||parts.length>2)return null;
+        String code=parts[parts.length-1];
+        if(!WirelessReader.validCode(code))return null;
+        if(parts.length==1)return new Reply(0,code);
+        int port=WirelessReader.port(parts[0]);
+        return port<0?null:new Reply(port,code);
     }
     private static void status(Context c,String title,String message,boolean success){
         var edit=prefs(c).edit().putString(STATE,message);
@@ -65,8 +77,8 @@ public final class PairReply extends BroadcastReceiver {
         if(expected==null||!expected.equals(intent.getStringExtra("challenge")))return;
         state.edit().remove("challenge").apply();
         c.getSystemService(NotificationManager.class).cancel(ID);
-        String code=extract(intent);
-        if(!fresh(state.getLong("start",-1),SystemClock.elapsedRealtime())||code==null
+        Reply reply=parse(intent);
+        if(!fresh(state.getLong("start",-1),SystemClock.elapsedRealtime())||reply==null
                 ||!permitted(c)||c.getSystemService(KeyguardManager.class).isDeviceLocked()){
             status(c,"Pairing stopped","Start again in Brick and send exactly six digits while unlocked.",false);
             return;
@@ -74,18 +86,18 @@ public final class PairReply extends BroadcastReceiver {
         var pending=goAsync();
         var app=c.getApplicationContext();
         new Thread(()->{
-            String title="Pairing failed", message="Open a new pairing dialog and retry with its current code.";
+            String title="Pairing stopped", message="P12 • Reopen Brick.";
             boolean success=false;
             try{
                 if(!AndroidIdentity.primaryReader(app))throw new SecurityException();
-                int port=LocalDiscovery.find(app,true);
+                int port=reply.port()==0?LocalDiscovery.find(app,true):reply.port();
                 if(app.getSystemService(KeyguardManager.class).isDeviceLocked())throw new SecurityException();
-                WirelessReader.run(app,port,code);
+                WirelessReader.run(app,port,reply.code());
                 success=true;title="Paired with Brick";message="Tap to open Brick and check the connection.";
-            }catch(LocalDiscovery.EndpointMissing missing){
-                message="No local pairing port found. Keep the code dialog open or use manual ports in Brick.";
-            }catch(SecurityException denied){message="Unlock the main space and check permissions.";}
-            catch(Exception|LinkageError unavailable){/* Never log pairing material. */}
+            }catch(Exception|LinkageError unavailable){
+                message=PairFailure.message(unavailable);
+                title="Brick • "+message.substring(0,3);
+            }
             finally{
                 try{if(expected.equals(state.getString("active",null))&&!state.contains("challenge"))
                     status(app,title,message,success);}
