@@ -28,3 +28,9 @@ The manifest, package identity, native inventory, source traceability and JVM su
 ## Regression record
 
 The [first F5 run](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50723898256) exposed a race on API 33. The result could appear while the pairing window still looked active. Publishing both state changes together passed the unchanged three-second assertion on API 33 and 35. The final source archive matched all 142 tracked files and 65 package checksums passed. Connection errors C01–C06 distinguish missing pairing, a changed key, a closed port, TLS failure, missing connection advertisement and remaining inspection failures.
+
+## Field follow-up · 21 December 2026, 12:11 SGT
+
+The owner supplied a private F5 report. Its reported APK and signing certificate SHA-256 values matched the tested artifacts. A loopback TLS snapshot under shell UID 2000 and active user 0 was under six seconds old at export capture. The main-space check passed with two visible profiles and cross-profile actions disabled. This supports one successful inspection. It does not establish automatic port discovery, persistent connectivity, independent device attestation or a performance benefit.
+
+Memory and I/O pressure passed the individual shell read. CPU and memory pressure stayed unverified. FieldReport.capture promotes only the three connection observations to the general matrix, so the individual I/O observation is absent there. Keep source-specific and general qualifications distinct in the next UI revision. The app PSS snapshot exceeded the steady-state target. Measure across repeated idle and inspection intervals before drawing conclusions. All 20 manual observations remain untested. The release block and operation gates stay unchanged. The field reviewer regression suite passed. No raw report or phone identifiers were committed.
