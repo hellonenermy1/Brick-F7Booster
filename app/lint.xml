@@ -1,0 +1,6 @@
+<lint>
+    <!-- Upstream retains API 9 compatibility. Our minimum API is 33. -->
+    <issue id="ObsoleteSdkInt">
+        <ignore regexp=".*build/wireless/libadb-android/.*" />
+    </issue>
+</lint>

@@ -79,8 +79,7 @@ public final class SafetyRuntime {
     }
     public synchronized void observe(){
         if(token==null)return;
-        boolean connected=false;try{connected=rikka.shizuku.Shizuku.pingBinder()&&rikka.shizuku.Shizuku.checkSelfPermission()==android.content.pm.PackageManager.PERMISSION_GRANTED&&rikka.shizuku.Shizuku.getUid()==2000;}catch(RuntimeException unavailable){/* disconnected */}
-        // A local-only read-only session can inspect without Shizuku; it never gains write authority.
+        boolean connected=false; // A closed one-shot inspection never grants live session authority.
         Session.Thermal thermal=Session.Thermal.UNKNOWN;
         try{int status=context.getSystemService(PowerManager.class).getCurrentThermalStatus();thermal=status>=PowerManager.THERMAL_STATUS_SEVERE?Session.Thermal.SEVERE:status>=PowerManager.THERMAL_STATUS_MODERATE?Session.Thermal.MODERATE:Session.Thermal.NORMAL;}catch(RuntimeException unavailable){/* unknown */}
         if(!connected){end("Permission/binder unavailable");return;}
@@ -97,7 +96,12 @@ public final class SafetyRuntime {
         interrupted=false;coordinator.acknowledgeResolved();changed();
     }
     public synchronized void refreshCapabilities(){epoch=UUID.randomUUID().toString();capabilities.invalidate(epoch);for(var item:CapabilityMatrix.collect(context).entrySet())capabilities.put(epoch,item.getKey(),item.getValue());}
-    public synchronized String capabilityReport(){refreshCapabilities();StringBuilder out=new StringBuilder();for(var key:Capabilities.Key.values()){var o=capabilities.snapshot().get(key);out.append(key).append(": ").append(o.status()).append(" · ").append(o.reason()).append(" · ").append(o.at()).append(" ms\n");}return out.toString();}
+    public synchronized String capabilityReport(ShellSnapshot shell){
+        refreshCapabilities();
+        var display=new java.util.EnumMap<Capabilities.Key,Capabilities.Observation>(capabilities.snapshot());
+        if(ShellSnapshot.fresh(shell,android.os.SystemClock.elapsedRealtime())&&AndroidIdentity.primaryReader(context))
+            shell.overlay(display);
+        StringBuilder out=new StringBuilder();for(var key:Capabilities.Key.values()){var o=display.get(key);out.append(key).append(": ").append(o.status()).append(" · ").append(o.reason()).append(" · ").append(o.at()).append(" ms\n");}return out.toString();}
     public synchronized String status(){var recovery=coordinator.recovery();return "Session: "+coordinator.state()+" · journal: "+recovery.status()+" ("+recovery.records()+")\nInterrupted read-only session: "+interrupted+"\nTransaction write authority: "+(authority.writable()?"ERROR":"DISABLED")+(game==null?"":"\nSelected: "+game.pkg()+" · elapsed "+((SystemClock.elapsedRealtime()-started)/1000)+" s");}
     public synchronized String review()throws IOException {
         StringBuilder out=new StringBuilder(status()).append('\n');
@@ -105,5 +109,7 @@ public final class SafetyRuntime {
         return out.append("No restore mode can be supplied by the UI. AppOps ownership and scope remain unverified. No setting is written.\nKeep the original app and its data until recovery is verified. Clearing data or uninstalling may erase the only recovery record. If another app changed the same setting, review it before restoring.\nLegacy app journals are outside this app's storage.").toString();
     }
     public synchronized SafetySnapshot safety(Identity identity)throws Exception{return LiveSafety.collect(context,identity,permanent);}
+    synchronized RecoveryStartup.Result fieldRecovery(){return coordinator.recovery();}
+    synchronized boolean fieldInterrupted(){return interrupted;}
     public synchronized Session.State state(){return coordinator.state();}
 }

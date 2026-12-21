@@ -5,7 +5,6 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.*;
 import f7.core.*;
-import rikka.shizuku.Shizuku;
 import java.util.*;
 
 /** Complete status matrix. Unsupported sources have a reason, not an omitted field. */
@@ -16,8 +15,8 @@ public final class CapabilityMatrix {
         put(out,Capabilities.Key.MODEL,Capabilities.Status.SUPPORTED,Build.MODEL,now);
         put(out,Capabilities.Key.BUILD,Capabilities.Status.SUPPORTED,"Build fingerprint available locally; refresh invalidates old evidence",now);
         put(out,Capabilities.Key.API,Capabilities.Status.SUPPORTED,"API "+Build.VERSION.SDK_INT+"; Phase B min API 33",now);
-        boolean primary=AndroidIdentity.primaryProfile(context);
-        put(out,Capabilities.Key.PRIMARY_USER,primary?Capabilities.Status.SUPPORTED:Capabilities.Status.DENIED,"Primary user with one visible profile required; hidden/dual-space semantics unqualified",now);
+        boolean primary=AndroidIdentity.primaryReader(context);
+        put(out,Capabilities.Key.PRIMARY_USER,primary?Capabilities.Status.SUPPORTED:Capabilities.Status.DENIED,"User 0 reader only. Secondary spaces and clones remain excluded",now);
         put(out,Capabilities.Key.INVENTORY,context.checkSelfPermission("android.permission.QUERY_ALL_PACKAGES")==PackageManager.PERMISSION_GRANTED?Capabilities.Status.SUPPORTED:Capabilities.Status.DENIED,"Installed-package visibility; live roles remain separate",now);
         put(out,Capabilities.Key.PACKAGE_STATE,Capabilities.Status.SUPPORTED,"PackageManager install/signer/static state only; cached-only state not qualified",now);
         var memory=new ActivityManager.MemoryInfo();context.getSystemService(ActivityManager.class).getMemoryInfo(memory);
@@ -25,15 +24,6 @@ public final class CapabilityMatrix {
         put(out,Capabilities.Key.STORAGE,new StatFs(context.getNoBackupFilesDir().getAbsolutePath()).getAvailableBytes()>0?Capabilities.Status.SUPPORTED:Capabilities.Status.UNAVAILABLE,"Private-storage free bytes; no IO benchmark or tuning",now);
         put(out,Capabilities.Key.SCREEN_LOCK,Capabilities.Status.SUPPORTED,"Keyguard and interactive screen queried per observation",now);
         try{context.getSystemService(PowerManager.class).getCurrentThermalStatus();put(out,Capabilities.Key.THERMAL,Capabilities.Status.SUPPORTED,"Platform thermal status; battery temperature is separate",now);}catch(RuntimeException unavailable){put(out,Capabilities.Key.THERMAL,Capabilities.Status.UNAVAILABLE,"Thermal API unavailable; never assumed cool",now);}
-        try{
-            boolean alive=Shizuku.pingBinder();
-            put(out,Capabilities.Key.BINDER,alive?Capabilities.Status.SUPPORTED:Capabilities.Status.UNAVAILABLE,"Shizuku binder current snapshot",now);
-            if(alive){
-                boolean granted=Shizuku.checkSelfPermission()==PackageManager.PERMISSION_GRANTED;
-                put(out,Capabilities.Key.SHIZUKU,granted&&Shizuku.getVersion()>=13?Capabilities.Status.SUPPORTED:granted?Capabilities.Status.UNAVAILABLE:Capabilities.Status.DENIED,"Requires Shizuku API 13+ and explicit permission",now);
-                put(out,Capabilities.Key.SHELL_UID,Shizuku.getUid()==2000?Capabilities.Status.SUPPORTED:Capabilities.Status.DENIED,"Only shell UID 2000; root is rejected",now);
-            }
-        }catch(RuntimeException unavailable){put(out,Capabilities.Key.SHIZUKU,Capabilities.Status.UNAVAILABLE,"Binder/permission changed; refresh required",now);}
         put(out,Capabilities.Key.FOREGROUND,Capabilities.Status.UNVERIFIED,"Incremental UsageEvents are advisory; independent exclusive-window evidence unavailable",now);
         put(out,Capabilities.Key.MEDIA,Capabilities.Status.UNVERIFIED,"No media/notification privilege requested; unknown means protected",now);
         return Map.copyOf(out);

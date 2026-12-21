@@ -1,6 +1,98 @@
 # F7 Game Booster V1
 
-## Phase E · Personalized library and private history
+## Phase F10 · Brick F7 LensPlus
+
+21 December 2026, 15:07 SGT. **Release blocked.** Private read-only build. After pairing, use **Compare background apps**. Choose two or three recently opened apps, tap **Compare** and use **Run phone check** within 60 seconds. [Phone steps](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md) · [Audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F10_PLUS_VERIFICATION.md) · [Draft #7](https://github.com/hellonenermy1/Brick-F7Booster/pull/7)
+
+- [Source 00c3d2faa8](https://github.com/hellonenermy1/Brick-F7Booster/commit/00c3d2faa82ce03553530545b8a9dd1642fb727b) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50747526450) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50747527014) · [Temporary package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50747527014/artifacts/17414959661)
+- Brick-F7Booster-PhaseF-LensPlus.apk · 497,297 bytes · SHA-256 `ae8ca692233ae64023b021e8658acfdad08f1f42dd468b55e10c21bda1dd0628`
+- 70 instrumentation checks passed on each of API 33 and 35. Physical POCO verification pending. F10 uses a separate app ID and needs its own pairing.
+
+## Historical Phase F10 · Brick F7 Lens
+
+21 December 2026, 14:45 SGT. **Release blocked.** Private read-only build. After pairing, use **Preview one app · CPU and cleanup**. Choose a recently opened app and use **Run phone check** within 60 seconds. [Phone steps](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md) · [Audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F10_VERIFICATION.md) · [Draft #7](https://github.com/hellonenermy1/Brick-F7Booster/pull/7)
+
+- [Source a70e76376a](https://github.com/hellonenermy1/Brick-F7Booster/commit/a70e76376a8b2cc81c3acfd347a943727275b270) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50744425419) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50744425404) · [Temporary package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50744425404/artifacts/17413069988)
+- Brick-F7Booster-PhaseF-Lens.apk · 485,629 bytes · SHA-256 `4cfbd434311ed3a15d1877ec995e812ca2d3a25e19c29b2abcd4467d7933a16e`
+- 66 instrumentation checks passed on each of API 33 and 35. POCO quick check on 21 December 2026 at 14:49 SGT averaged 37.28 MiB and 2.31% of one core. The POCO wireless preview on 21 December 2026 at 14:56 SGT observed three stable processes in one background sample. Cleanup stayed disabled. F10 uses a separate app ID and needs its own pairing.
+
+## Historical Phase F9 · Brick F7 Gauge
+
+21 December 2026, 13:55 SGT. **Release blocked.** Private read-only diagnostic build. Select **Start or stop 20-second memory check**, wait for three samples and tap **Run phone check**. No pairing or game required. [Phone steps](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md) · [Audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F9_VERIFICATION.md) · [Draft #7](https://github.com/hellonenermy1/Brick-F7Booster/pull/7)
+
+- [Source 32de65263f](https://github.com/hellonenermy1/Brick-F7Booster/commit/32de65263f713fa9a88629d1580a660a29ca4883) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50737986206) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50737986215) · [Temporary package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50737986215/artifacts/17411546140)
+- Brick-F7Booster-PhaseF-Gauge.apk · 474,681 bytes · SHA-256 `718b55f21585f983f469cae35638944fefa814015f964c1ab337f87d90078f6a`
+- 60 checks passed per emulator on API 33 and 35. Both rendering modes tested. 21 December 2026, 14:23 SGT. POCO quick check complete. Visible app memory averaged 38.91 MiB, down 56.8% from F8. Process CPU averaged 2.36% of one core over 20.107 seconds. Combined steady overhead remains unverified. Existing installations stay separate.
+
+## Historical Phase F8 · Brick F7 Scope
+
+21 December 2026, 13:37 SGT. **Release blocked.** Private read-only build. On Home choose **Start or stop 20-second memory check**. Wait for completion and tap **Run phone check**. No pairing or game required. [Phone steps](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md) · [Audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F8_VERIFICATION.md) · [Draft #7](https://github.com/hellonenermy1/Brick-F7Booster/pull/7)
+
+- [Source 6c5e6f6a06](https://github.com/hellonenermy1/Brick-F7Booster/commit/6c5e6f6a064240dcef8a630e0485cd508b14aec9) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50735815244) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50735815262) · [Temporary package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50735815262/artifacts/17410312927)
+- Brick-F7Booster-PhaseF-Scope.apk · 469,257 bytes · SHA-256 `961f451eaf7b8c42e66d4c8f75eb4c78e0500c1fb16ff7469744ff201de2c245`
+- 54 checks passed per emulator on API 33 and 35. 21 December 2026, 13:43 SGT. One POCO run retained all three readings over 20.157 seconds. Visible app PSS averaged 90.06 MiB. Performance and release gates remain open. Existing installations stay separate. The optional wireless features require their own pairing.
+
+## Historical Phase F7 · Brick F7 Pulse
+
+21 December 2026, 13:01 SGT. **Release blocked.** Private read-only build for the POCO F7. Pulse checks system CPU counters separately from pressure stalls, reports Android RAM headroom and breaks down app memory. It never closes or restricts apps. [Phone steps](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md) · [Audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F7_VERIFICATION.md) · [Draft #7](https://github.com/hellonenermy1/Brick-F7Booster/pull/7)
+
+- [Source 90b935c45f](https://github.com/hellonenermy1/Brick-F7Booster/commit/90b935c45f6b815716790781a834ad2069c8e416) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50731377348) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50731377396) · [Temporary package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50731377396/artifacts/17409305740)
+- Brick-F7Booster-PhaseF-Pulse.apk · 461,221 bytes · SHA-256 `42d6d9887adb5fbfe7ed404dea77775d3fcf9fdc709a3d1b3851c40ae766f1d3`
+- 47 checks passed per emulator on API 33 and 35. 21 December 2026, 13:13 SGT. Two matching POCO reports confirm aggregate CPU estimates and RAM threshold reads. The monitor displayed a valid memory sample, but both exports had empty histories. Combined overhead and release safety remain open. Local checks work without pairing. Wireless measurements require pairing in this separate installation.
+
+## Historical Phase F6 · Brick F7 Meter
+
+21 December 2026, 12:28 SGT. **Release blocked.** Private diagnostic APK. A successful F5 read exposed inconsistent reporting between the wireless results and exported pressure table. Meter uses one timestamped snapshot for both views, distinguishes saved pairing from live access and shows app memory over recent samples. [Phone steps](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md) · [Audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F6_VERIFICATION.md) · [Draft #7](https://github.com/hellonenermy1/Brick-F7Booster/pull/7)
+
+- [Source f6c6125424](https://github.com/hellonenermy1/Brick-F7Booster/commit/f6c612542435ef5bb1b98717cd93abbf51b0b9ba) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50727197974) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50727197984) · [Temporary package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50727197984/artifacts/17407371796)
+- Brick-F7Booster-PhaseF-Meter.apk · 454,237 bytes · SHA-256 `f753f83c700db03e3e7cd6abc2bcb6fe3f070208cfcb90ba6b30334e20df13f7`
+- 41 tests passed per emulator on API 33 and 35. 21 December 2026, 12:48 SGT. A POCO F7 field report matches the F6 APK and signer. A wireless read succeeded. Both views agree on I/O pressure support and denied CPU and memory pressure reads. Steady overhead and intervention safety remain open. The separate installation requires its own pairing. Keep existing installations intact.
+
+## Historical Phase F5 · Brick F7 Link
+
+21 December 2026, 12:03 SGT. Private read-only test build. **Release blocked.** Select Pair by notification, open the pairing dialog in Wireless debugging and wait for Pairing port found. Enter the six digits in the notification. Both manual fields support this phone’s IP:port and port alone. Use the main Wireless debugging page for the connection port after pairing. [Phone steps](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md) · [Audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F5_VERIFICATION.md) · [Draft #7](https://github.com/hellonenermy1/Brick-F7Booster/pull/7)
+
+- [Source d343ba3c86](https://github.com/hellonenermy1/Brick-F7Booster/commit/d343ba3c86e73f0a74c8fbe94e4c5c7c09bd3b94) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50724601597) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50724601675) · [Temporary package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50724601675/artifacts/17406210930)
+- Brick-F7Booster-PhaseF-Link.apk · 449,165 bytes · SHA-256 `1984b43cb77d950ad37c8d1d5bb29ff601e73049e7fe530915c8ddb431ab32a2`
+- Android 13 and 15 emulator controls passed. 21 December 2026, 12:11 SGT. A private POCO field report with matching F5 APK and signer digests shows a successful read-only wireless shell snapshot. Automatic discovery, persistence and intervention safety remain unqualified.
+
+## Historical Phase F4 · Pair Check
+
+21 December 2026, 08:43 SGT. Private read-only test build. **Release blocked.** Open Brick F7 Pair Check and select Pair by notification. Send the six digits in the Android reply. To skip discovery use the pairing port, one space and the six digits. Keep the pairing dialog open. Share only the short failure label. [Phone steps](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md) · [Audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F4_VERIFICATION.md) · [Draft #7](https://github.com/hellonenermy1/Brick-F7Booster/pull/7)
+
+- [Source 57ecd002d5](https://github.com/hellonenermy1/Brick-F7Booster/commit/57ecd002d58bd9716c128192722483b3f7d76500) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50701865316) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50701865322) · [Temporary package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50701865322/artifacts/17396592332)
+- Brick-F7Booster-PhaseF-PairCheck.apk · 2,791,068 bytes · SHA-256 `36cda3e75f42dd2b68c8cd2e6d63c5696109e9a1ffc782afb4aa91f2acc91399`
+- Both emulators tested matching, mismatched and interrupted pairing against a test peer. Physical POCO F7 pairing remains unverified.
+
+## Historical Phase F3 · Quick Pair
+
+20 December 2026, 21:38 SGT. Private read-only test build. **Release blocked.** In Brick F7 Quick Pair use **Pair by notification**, leave the Android pairing dialog open and reply with the six digits. Tap the success notification for a connection check. [Phone steps](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md) · [Audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F3_VERIFICATION.md) · [Draft #7](https://github.com/hellonenermy1/Brick-F7Booster/pull/7)
+
+- [Tested source e37f046797](https://github.com/hellonenermy1/Brick-F7Booster/commit/e37f04679767fb77b94317f1bd02167aa31e6536) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50631672740) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50631672744) · [Temporary package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50631672744/artifacts/17368900595)
+- Brick-F7Booster-PhaseF-QuickPair.apk · 2,804,075 bytes · SHA-256 `3f763a226dd979b889735abcbf4b0f35e1a55a498f65b558f9c0e0a8a761d008`
+- Android 13 and 15 emulator controls passed. End-to-end discovery and pairing with the real POCO F7 remain unverified. Keep manual ports available.
+
+## Historical Phase F2 · Built-in Wireless debugging
+
+20 December 2026, 20:10 SGT. Private, read-only test build. **Release blocked.** Use Brick F7 Wireless on the main space. Shizuku is no longer required. Leave Second Space and Dual Apps intact. [Phone steps](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md) · [Audit and limitations](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F2_VERIFICATION.md) · [Draft #7](https://github.com/hellonenermy1/Brick-F7Booster/pull/7)
+
+- [Tested source 821de0b790](https://github.com/hellonenermy1/Brick-F7Booster/commit/821de0b790affd6f6ab7379b5fae548dd2e213ab) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50622645811) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50622645809) · [Temporary package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50622645809/artifacts/17364319464)
+- Brick-F7Booster-PhaseF-Wireless.apk · 2,789,839 bytes · SHA-256 `cac7c806b760ed87d9759c46994d5066e8ad4e55b96cb6e54415caa0a965f42d`
+- Both emulator controls stayed blocked. A loopback test covered TLS client authentication and rejection of incomplete pairing. Full wireless pairing, shell reads and hardware performance on HyperOS remain unverified.
+
+## Historical Phase F1 · Field build available, physical release blocked
+
+20 December 2026, 19:43 SGT. First private field snapshot reviewed. The reported APK and signer digests matched F1. Profile eligibility and a completed shell read remain unresolved. The report stays private. [Read-only troubleshooting](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F1_VERIFICATION.md#field-follow-up). No release or permission changes.
+
+20 December 2026, 19:27 SGT. No POCO F7 was attached. The Android 13 and 15 emulators both produced reports that the reviewer correctly classified as blocked. No real phone, Shizuku, FPS or battery qualification is claimed. Keep [#2](https://github.com/hellonenermy1/Brick-F7Booster/issues/2) open.
+
+Install only the debug field APK. The separate ID com.brick.f7booster.field keeps Phase E data isolated. On Home use **Inspect with Shizuku** if already available, then **Run phone check** and **Save report**. Keep the JSON private. [Phone instructions](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md).
+
+- [Tested source c7e8639de8](https://github.com/hellonenermy1/Brick-F7Booster/commit/c7e8639de8cf9a16308784b6791529724c26d6a3) · [Release decision and hashes](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F1_VERIFICATION.md) · [Draft PR #7](https://github.com/hellonenermy1/Brick-F7Booster/pull/7)
+- [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50618496241) · [Android build and tests](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50618496291) · [Temporary package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50618496291/artifacts/17363446741)
+- Field APK SHA-256 `96479406562f634218c29447c873b89756c9b063b9c71f3ede06e14bc34d1333`. Package contents are verified. Device interventions are disabled.
+
+## Historical Phase E · Personalized library and private history
 
 20 December 2026, 19:15 SGT. Confirm installed games under Games, choose Safe or Endurance, and use History to opt into local monitor trends. **The phone APK remains read-only.** The signing rehearsal used a throwaway certificate. The debug signer changed since Phase D. Preserve previous data and use a clean test environment.
 

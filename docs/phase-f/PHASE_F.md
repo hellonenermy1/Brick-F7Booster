@@ -1,0 +1,64 @@
+# Phase F · POCO F7 physical validation
+
+21 December 2026 SGT. Read-only test build. The release decision is BLOCKED. The uploaded master §§00–06 and 11–17 require physical evidence, safe recovery, independent review and zero unresolved P0 defects. No emulator, self-report or historical 3DMark score can satisfy those gates.
+
+## First check on the phone
+
+1. Install Brick-F7Booster-PhaseF-LensPlus.apk in the main space. This debug package uses com.brick.f7booster.lensplus. Keep previous apps and their recovery records intact. Never install the AndroidTest APK on a personal phone.
+2. Open Brick F7 LensPlus. Choose Pair by notification and allow notifications. On the Developer options screen open Wireless debugging and enable it on trusted Wi-Fi. Tap Pair device with pairing code.
+3. Keep the pairing dialog open. Expand the notification. When the pairing port is found, tap Enter code and send the six digits. If discovery stalls, tap Port + code and send the port from that dialog, one space and the code. Keep replies private. A visible foreground service runs for at most two minutes. Tap Cancel to stop the search.
+4. Tap the success notification to connect. If the connection port cannot be found, leave Wireless debugging on and use the main Wireless debugging page. Paste the full IP:port from that page or just the port into Connection IP:port or port, then tap Connect and inspect. Pairing and connection ports differ. For manual pairing, use split screen and the IP:port in the pairing code dialog. Addresses must belong to this phone. Turn off wireless debugging after testing.
+5. Keep Second Space and Dual Apps intact. Primary user measures the app's current unmanaged user 0. Visible profiles are a partial count. Cross-profile operations stay disabled. Game selection and intervention previews keep their stricter profile gate.
+6. Check the phone's actual model and HyperOS version manually. Recheck after an update or reboot. Display refresh rate cannot establish game FPS.
+
+## F10 LensPlus comparison
+
+Open two or three ordinary apps in your main space and return to LensPlus. On Home choose **Compare background apps**, check their package names and tap **Compare**. Keep the screen visible. After the results appear, scroll up to **Run phone check** and choose **View JSON** within 60 seconds. Share only shell.appComparison if desired. Reconnecting or leaving replaces the snapshot.
+
+Three readings form two consecutive intervals. The ranking uses elapsed-time weighted CPU relative to one core. A dash means incomplete evidence. RSS includes shared pages and cannot establish how much memory could be freed. Activity across both intervals only shows that counters advanced. Pressure may remain unknown. No row can trigger an action.
+
+## F10 single-app preview
+
+After pairing open an ordinary app in the main space. Return to LensPlus, choose **Preview one app · CPU and cleanup** on Home and select the package. The preview uses the most recent verified port or performs a fresh lookup. If discovery fails, connect with **Manual ports** and retry the preview. Using **Find connection and inspect** afterwards replaces the preview with a system snapshot.
+
+Choose **Run phone check** within 60 seconds, then **View JSON**. The shell.appComparison section includes three UID state hints, a positive focus flag and a CPU estimate only when stable process counters are available. Names, UID, PID, process labels and individual protection reasons stay out of that section. A false focus flag means no positive match was recorded. Cached hints, absence of a process and low CPU never authorize cleanup. The primary-user observer can work alongside extra profiles, but approval and intervention stay disabled. No game or Shizuku is required.
+
+## Checking LensPlus without a game
+
+The wireless debugging entry for this build is Brick-F7-LensPlus. A saved pairing is local history. Select Find connection and inspect for a new check. After Snapshot complete, tap Run phone check within 60 seconds and select View JSON or Save report. Keep the pairing code private. No screenshots of the pairing dialog are needed.
+
+A wireless snapshot closes after use. Inspect again to check reconnection. A recent verified port can be reused for five minutes in the same activity. A refused cached connection can trigger one fresh lookup. Certificate or permission failures stop the attempt. After a failed attempt tap Find connection and inspect again for fresh discovery or use Manual ports. Turning off wireless debugging ends wireless access. Local diagnostics remain available.
+
+For a local check skip wireless setup entirely. On Home tap **Start or stop 20-second memory check**. Keep the app in focus until the completion message after three samples. Tap **Run phone check**, then **View JSON**. The short check uses separate visible samples about ten seconds apart. The adaptive monitor keeps its longer intervals. Both stop when focus is lost. No game, shell or notification permission is required for the local test.
+
+The latest run stays in process memory across activity stops and recreation. A new run replaces the previous series when a reading arrives. Clear it with **Clear monitor samples**. Process death discards it. Exports omit the series after ten minutes without a new sample. The report includes up to 12 app PSS samples, monotonic times and process CPU percentages relative to one core between samples. These describe LensPlus itself, excluding the shell and system services. The phone check's separate snapshot is outside the series.
+
+## Renderer comparison
+
+LensPlus starts with software drawing for its own activity. This is an experiment. It may trade lower graphics allocations for higher CPU cost. No device or game rendering settings change. The local check is at the top of Home. The first and second process CPU intervals include all threads. The main-thread series uses the same intervals. Worker times are measured per reading in nanoseconds. Do not add these overlapping numbers. A zero graphics entry records the platform return and does not establish zero graphics cost.
+
+For an optional comparison, save the first report before using **Settings → Switch diagnostic renderer**. This clears the monitor series and recreates the activity. Return to Home and run the same local check. Match brightness, charging, temperature and time since startup. Resources may survive the switch, so one comparison cannot establish a sustained gain.
+
+## Wireless boundary
+
+INTERNET enables Android service discovery and the loopback socket. POST_NOTIFICATIONS and FOREGROUND_SERVICE support a user-initiated shortService with a private one-shot reply. The app stores no code. Discovery validates local addresses, checks stale ports without opening a client connection, and renews the search after 20 seconds. It stops on submission, cancellation or timeout. Connection lookup runs separately for up to 9.5 seconds. Android platform TLS and SSLSockets export replace bundled Conscrypt. User 0, shell UID, certificate checks and read-only boundaries remain. The initial daemon key depends on a trusted phone and correct port. The visible profile count cannot establish cross-profile safety.
+
+Build from the repository root with python3 tools/prepare_wireless.py before Gradle. This checks out fixed libadb-android and spake2-java revisions, compiles the pinned Android JNI binding and its spake2-c gitlink using NDK 27.2.12479018 without running third-party build scripts, removes legacy AUTH and plaintext connections, confines socket creation and uses Android platform TLS. The source archive includes the preparation script and requires those upstream sources. Review third-party license and distribution obligations before redistribution. APK size and steady memory remain qualification targets.
+
+The report includes system build, display mode, battery, free space, memory, thermal state, app package digest and signer, capability matrix, recent shell source statuses if available, this app's recovery state and manual answers. It excludes serials, account or contact details, installed app lists, raw logs and messages. Display Hz is not game FPS. Field observations are snapshots. The shell check records source status and does not test any write.
+
+## Manual observations and safety
+
+Leave untested items untested. Use Record manual observations only for things you personally checked. These are user statements, not automated passes. Record each under consistent conditions, rerun the check and export before leaving or rotating the activity. Do not include private message contents. Check WhatsApp, Instagram, Discord, Telegram, Snapchat and Gmail delivery, Hush and AdGuard continuity, Spotify local and cast, calls, download and navigation, lock, split screen, PiP, notification shade, permission revocation, service restart and recovery review. Check only available services. Stop after any failure, severe heat, instability or uncertain recovery. Never interrupt essential activity for a test.
+
+Visible-only diagnostics stop on loss of focus. These observations cannot demonstrate continuity during a future privileged session. A separate reviewed disposable-app protocol is needed for actual wireless shell identity, timing races, foreground/media detection, notification denial, update, reboot, disk failure, process death, unresolved journals, external conflicts and exact restoration on the real firmware. API 35 previously failed to restore an absent AppOps entry exactly. No live mutation backend or automatic recovery is enabled.
+
+## Offline triage
+
+Use Python 3 from an extracted trusted package. Check the package hashes before use. Run python3 field_review.py . Brick-F7-field.json and optionally append a matched runs.json. No downloads, installation commands or device modifications occur. The results are blockers, not attestation. Verify report origin independently. No raw phone reports belong on GitHub.
+
+Follow docs/phase-d/PHASE_D.md in the source archive for measured frame intervals. Pair baseline and test with case, Game Turbo, blur, settings, brightness, replay, battery, network, room and starting temperature matched. Use at least five alternating pairs per baseline, CPU, memory, mixed and 30–60 minute scenario. Never manufacture heat. Record all failures and retain raw source traces. Validate layer, renderer, duration and frame coverage manually. Check within-pair changes and spread. Flag >2% median baseline FPS loss or >5% p95 increase, seek ≥5% p95 or 1% low improvement under contention. Evaluate battery, temperature, combined steady CPU <0.1% one core and PSS <35 MiB separately. The historical 4224/3803 result is context only. No benefit can be inferred from this build.
+
+## Build and signing
+
+Run sh core/run-tests.sh and python3 tools/test_field_review.py. The Android workflow builds both variants, checks the manifests and runtime components, rehearses offline signing on a throwaway key, then runs emulator controls. Keep the private release key offline. Never use the debug or rehearsal key as a permanent signing identity. See the Phase E signing procedure with the new Phase F application ID. Verify any pending changes in the originating app before migration. Never clear data as a signing workaround.

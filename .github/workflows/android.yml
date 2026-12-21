@@ -25,21 +25,23 @@ jobs:
           cmdline-tools-version: '12266719'
           packages: platform-tools
           log-accepted-android-sdk-licenses: false
-      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018'
       - name: Validate specification, manifest and Android build
         run: |
           set -eo pipefail
-          python3 tools/check_spec_traceability.py 2>&1 | tee phase-e-build.log
-          python3 tools/test_manifest.py 2>&1 | tee -a phase-e-build.log
-          python3 tools/test_disposable.py 2>&1 | tee -a phase-e-build.log
-          python3 tools/probe_faults.py 2>&1 | tee -a phase-e-build.log
-          python3 tools/test_window.py 2>&1 | tee -a phase-e-build.log
-          python3 tools/test_restriction.py 2>&1 | tee -a phase-e-build.log
-          python3 tools/test_paired_frames.py 2>&1 | tee -a phase-e-build.log
+          python3 tools/check_spec_traceability.py 2>&1 | tee phase-f-build.log
+          python3 tools/prepare_wireless.py 2>&1 | tee -a phase-f-build.log
+          python3 tools/test_manifest.py 2>&1 | tee -a phase-f-build.log
+          python3 tools/test_disposable.py 2>&1 | tee -a phase-f-build.log
+          python3 tools/probe_faults.py 2>&1 | tee -a phase-f-build.log
+          python3 tools/test_window.py 2>&1 | tee -a phase-f-build.log
+          python3 tools/test_restriction.py 2>&1 | tee -a phase-f-build.log
+          python3 tools/test_paired_frames.py 2>&1 | tee -a phase-f-build.log
+          python3 tools/test_field_review.py 2>&1 | tee -a phase-f-build.log
           mkdir -p build/probe-policy
           javac --release 17 -Xlint:all -Werror -d build/probe-policy core/src/f7/core/*.java tools/FixturePolicy.java
-          python3 tools/test_fixture_policy.py build/probe-policy 2>&1 | tee -a phase-e-build.log
-          gradle --no-daemon :core:safetyTest :core:cleanupRaceTest :core:restrictionTest :core:adaptiveTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease 2>&1 | tee -a phase-e-build.log
+          python3 tools/test_fixture_policy.py build/probe-policy 2>&1 | tee -a phase-f-build.log
+          gradle --no-daemon :core:safetyTest :core:cleanupRaceTest :core:restrictionTest :core:adaptiveTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease 2>&1 | tee -a phase-f-build.log
       - name: Print lint findings
         if: failure()
         run: cat app/build/reports/lint-results-debug.txt
@@ -49,23 +51,23 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/debug/app-debug.apk
           python3 tools/verify_manifest.py app/build/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml
           mkdir -p dist
-          cp phase-e-build.log dist/BUILD_LOG.txt
+          cp phase-f-build.log dist/BUILD_LOG.txt
           gradle --no-daemon --offline :app:dependencies --configuration debugRuntimeClasspath > dist/RUNTIME_DEPENDENCIES.txt
-          cp app/build/outputs/apk/debug/app-debug.apk dist/Brick-F7Booster-PhaseE-Diagnostics.apk
-          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk dist/PhaseE1-AndroidTest.apk
-          git archive --format=zip HEAD -o dist/PhaseE-Exact-Source.zip
+          cp app/build/outputs/apk/debug/app-debug.apk dist/Brick-F7Booster-PhaseF-LensPlus.apk
+          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk dist/PhaseF10-AndroidTest.apk
+          git archive --format=zip HEAD -o dist/PhaseF-Exact-Source.zip
           git rev-parse HEAD > dist/SOURCE_COMMIT.txt
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs dist/Brick-F7Booster-PhaseE-Diagnostics.apk > dist/APK_SIGNATURE.txt
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs dist/Brick-F7Booster-PhaseF-LensPlus.apk > dist/APK_SIGNATURE.txt
           gradle --no-daemon --offline :app:dependencies --configuration releaseRuntimeClasspath > dist/RELEASE_DEPENDENCIES.txt
           python3 tools/runtime_bom.py
           python3 tools/verify_manifest.py app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml
           python3 tools/check_signing.py > dist/SIGNING_TEST.txt
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging dist/Brick-F7Booster-PhaseE-Diagnostics.apk > dist/APK_MANIFEST.txt
-          sha256sum dist/Brick-F7Booster-PhaseE-Diagnostics.apk dist/PhaseE-Exact-Source.zip dist/PhaseE1-AndroidTest.apk > dist/SHA256SUMS
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging dist/Brick-F7Booster-PhaseF-LensPlus.apk > dist/APK_MANIFEST.txt
+          sha256sum dist/Brick-F7Booster-PhaseF-LensPlus.apk dist/PhaseF-Exact-Source.zip dist/PhaseF10-AndroidTest.apk > dist/SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: phase-e-diagnostics-and-reports
+          name: phase-f-diagnostics-and-reports
           path: |
             dist/
             app/build/outputs/apk/debug/
@@ -95,7 +97,7 @@ jobs:
           log-accepted-android-sdk-licenses: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: phase-e-diagnostics-and-reports
+          name: phase-f-diagnostics-and-reports
           path: prebuilt
       - run: python3 tools/prepare_emulator_apks.py
       - name: Enable emulator KVM
@@ -112,7 +114,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: phase-e-android-smoke-reports-api-${{ matrix.api }}
+          name: phase-f-android-smoke-reports-api-${{ matrix.api }}
           path: |
             app/build/reports/androidTests/
             app/build/outputs/androidTest-results/
@@ -128,10 +130,10 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           path: collected
-      - run: python3 tools/package_phase_e.py
+      - run: python3 tools/package_phase_f.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: phase-e1-complete-verified-package
-          path: Brick-F7Booster-PhaseE1-Verified-Package.zip
+          name: phase-f10-complete-verified-package
+          path: Brick-F7Booster-PhaseF10-Verified-Package.zip
           if-no-files-found: error
           retention-days: 14
