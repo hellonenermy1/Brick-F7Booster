@@ -1,6 +1,14 @@
 # F7 Game Booster V1
 
-## Phase F7 · Brick F7 Pulse
+## Phase F8 · Brick F7 Scope
+
+21 December 2026, 13:37 SGT. **Release blocked.** Private read-only build. On Home choose **Start or stop 20-second memory check**. Wait for completion and tap **Run phone check**. No pairing or game required. [Phone steps](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md) · [Audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F8_VERIFICATION.md) · [Draft #7](https://github.com/hellonenermy1/Brick-F7Booster/pull/7)
+
+- [Source 6c5e6f6a06](https://github.com/hellonenermy1/Brick-F7Booster/commit/6c5e6f6a064240dcef8a630e0485cd508b14aec9) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50735815244) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50735815262) · [Temporary package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50735815262/artifacts/17410312927)
+- Brick-F7Booster-PhaseF-Scope.apk · 469,257 bytes · SHA-256 `961f451eaf7b8c42e66d4c8f75eb4c78e0500c1fb16ff7469744ff201de2c245`
+- 54 checks passed per emulator on API 33 and 35. Physical Scope results pending. Existing installations stay separate. The optional wireless features require their own pairing.
+
+## Historical Phase F7 · Brick F7 Pulse
 
 21 December 2026, 13:01 SGT. **Release blocked.** Private read-only build for the POCO F7. Pulse checks system CPU counters separately from pressure stalls, reports Android RAM headroom and breaks down app memory. It never closes or restricts apps. [Phone steps](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md) · [Audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F7_VERIFICATION.md) · [Draft #7](https://github.com/hellonenermy1/Brick-F7Booster/pull/7)
 
