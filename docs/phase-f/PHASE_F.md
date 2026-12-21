@@ -4,22 +4,22 @@
 
 ## First check on the phone
 
-1. Install Brick-F7Booster-PhaseF-Pulse.apk in the main space. This debug package uses com.brick.f7booster.pulse. Keep previous apps and their recovery records intact. Never install the AndroidTest APK on a personal phone.
-2. Open Brick F7 Pulse. Choose Pair by notification and allow notifications. On the Developer options screen open Wireless debugging and enable it on trusted Wi-Fi. Tap Pair device with pairing code.
+1. Install Brick-F7Booster-PhaseF-Scope.apk in the main space. This debug package uses com.brick.f7booster.scope. Keep previous apps and their recovery records intact. Never install the AndroidTest APK on a personal phone.
+2. Open Brick F7 Scope. Choose Pair by notification and allow notifications. On the Developer options screen open Wireless debugging and enable it on trusted Wi-Fi. Tap Pair device with pairing code.
 3. Keep the pairing dialog open. Expand the notification. When the pairing port is found, tap Enter code and send the six digits. If discovery stalls, tap Port + code and send the port from that dialog, one space and the code. Keep replies private. A visible foreground service runs for at most two minutes. Tap Cancel to stop the search.
 4. Tap the success notification to connect. If the connection port cannot be found, leave Wireless debugging on and use the main Wireless debugging page. Paste the full IP:port from that page or just the port into Connection IP:port or port, then tap Connect and inspect. Pairing and connection ports differ. For manual pairing, use split screen and the IP:port in the pairing code dialog. Addresses must belong to this phone. Turn off wireless debugging after testing.
 5. Keep Second Space and Dual Apps intact. Primary user measures the app's current unmanaged user 0. Visible profiles are a partial count. Cross-profile operations stay disabled. Game selection and intervention previews keep their stricter profile gate.
 6. Check the phone's actual model and HyperOS version manually. Recheck after an update or reboot. Display refresh rate cannot establish game FPS.
 
-## Checking Pulse without a game
+## Checking Scope without a game
 
-The wireless debugging entry for this build is Brick-F7-Pulse. A saved pairing is local history. Select Find connection and inspect for a new check. After Snapshot complete, tap Run phone check within 60 seconds and select View JSON or Save report. Keep the pairing code private. No screenshots of the pairing dialog are needed.
+The wireless debugging entry for this build is Brick-F7-Scope. A saved pairing is local history. Select Find connection and inspect for a new check. After Snapshot complete, tap Run phone check within 60 seconds and select View JSON or Save report. Keep the pairing code private. No screenshots of the pairing dialog are needed.
 
 A wireless snapshot closes after use. Inspect again to check reconnection. A recent verified port can be reused for five minutes in the same activity. A refused cached connection can trigger one fresh lookup. Certificate or permission failures stop the attempt. After a failed attempt tap Find connection and inspect again for fresh discovery or use Manual ports. Turning off wireless debugging ends wireless access. Local diagnostics remain available.
 
-For the memory check alone, no pairing or game is needed. On Home tap **Start or stop adaptive pressure monitoring** once. Stay on the page with the screen awake. Wait for **Visible app PSS** to show at least two valid samples. The first reading starts immediately and another may take 180 seconds. Tap **Run phone check** directly while monitoring. It stops the monitor and captures the recent series. Select **View JSON** or **Save report**. Send only the visibleAppPssKiB array and appMemoryKiB breakdown when troubleshooting memory.
+For a local check skip wireless setup entirely. On Home tap **Start or stop 20-second memory check**. Keep the app in focus until the completion message after three samples. Tap **Run phone check**, then **View JSON**. The short check uses separate visible samples about ten seconds apart. The adaptive monitor keeps its longer intervals. Both stop when focus is lost. No game, shell or notification permission is required for the local test.
 
-Starting another run or stopping the activity clears the series. Losing focus stops the monitor. If the first count never appears, record the monitor status before restarting. Missing samples are excluded from the range. The series holds up to 12 readings. For fresh wireless measurements separately use the connection steps above.
+The latest run stays in process memory across activity stops and recreation. A new run replaces the previous series when a reading arrives. Clear it with **Clear monitor samples**. Process death discards it. Exports omit the series after ten minutes without a new sample. The report includes up to 12 app PSS samples, monotonic times and process CPU percentages relative to one core between samples. These describe Scope itself, excluding the shell and system services. The phone check's separate snapshot is outside the series.
 
 ## Wireless boundary
 

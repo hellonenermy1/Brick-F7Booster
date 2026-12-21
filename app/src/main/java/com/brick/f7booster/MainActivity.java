@@ -79,16 +79,14 @@ public final class MainActivity extends Activity {
         var budget=new Budget(SystemClock.elapsedRealtime());
         int[] answers=observations.clone();
         var shell=recentShell;
-        var samples=pssWindow.snapshot();
+
         var window=InterruptionGuard.window(this);
         report.setText(R.string.field_busy);
         task=worker.submit(()->{
             try{
                 var runtime=((App)getApplication()).runtime();
                 var data=FieldReport.capture(this,runtime,shell,answers,budget);
-                var series=new org.json.JSONArray();
-                for(long value:samples)series.put(value>0?value:org.json.JSONObject.NULL);
-                data.put("visibleAppPssKiB",series).put("diagnosticWindowAtTap",window.name());
+                data.put("diagnosticWindowAtTap",window.name());
                 String summary=FieldReport.summary(data);
                 String json=data.toString(2);
                 runOnUiThread(()->{
@@ -180,7 +178,7 @@ public final class MainActivity extends Activity {
         var entry=current;
         String text=entry==null?"Choose a game\nSafe  ·  Read-only":entry.line();
         hero.setText(text);
-        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Wireless snapshot • Closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in Pulse");
+        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Wireless snapshot • Closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in Scope");
         String status=link+"  ·  Boost and restore writes disabled";
         bridge.setText(status);
     }
@@ -189,6 +187,7 @@ public final class MainActivity extends Activity {
     }
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        historyBuffer=((App)getApplication()).readings;
         preferences=getSharedPreferences("display-v1",MODE_PRIVATE);
         boolean dark=preferences.getBoolean("dark",true);
         setTheme(dark?android.R.style.Theme_Material_NoActionBar:android.R.style.Theme_Material_Light_NoActionBar);
@@ -233,7 +232,18 @@ public final class MainActivity extends Activity {
         line(fallback,"2. Already paired? Use IP address and port from the main Wireless debugging page. This is a different port.",14,muted);
         portInput=digits(fallback,"Connection IP:port or port",false);
         button(fallback,R.string.connect,()->wireless(false));
+        button(home,R.string.quick_memory,()->startMonitor(true));
+        memorySummary=line(home,"",14,muted);
+        memorySummary.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         button(home,R.string.field_run,this::captureField);
+        button(home,R.string.clear_samples,()->{
+            cancelWork();
+            historyBuffer.clear();
+            pendingField=null;
+            report.setText("");
+            pressureStatus.setText(R.string.pressure_hint);
+            refreshMemory();
+        });
         button(home,R.string.field_save,this::saveField);
         line(home,"Only record tests you observed on this phone. Answers start untested and stay in memory until the activity is recreated.",14,muted);
         button(home,R.string.field_manual,this::observeCases);
@@ -308,7 +318,7 @@ public final class MainActivity extends Activity {
             line(settings,"No automatic actions. Aggressive modes and chat or media cleanup remain unavailable. Keep old data and verify recovery in the original app before migrating. A different signing certificate prevents an in-place update.",15,muted);
         }
     }
-    @Override protected void onStart(){super.onStart();started=true;refreshHero();
+    @Override protected void onStart(){super.onStart();started=true;refreshHero();refreshMemory();
         var packages=new IntentFilter();packages.addAction(Intent.ACTION_PACKAGE_ADDED);packages.addAction(Intent.ACTION_PACKAGE_REMOVED);packages.addAction(Intent.ACTION_PACKAGE_CHANGED);packages.addAction(Intent.ACTION_PACKAGE_REPLACED);packages.addDataScheme("package");registerReceiver(changes,packages,Context.RECEIVER_NOT_EXPORTED);
         var screen=new IntentFilter(Intent.ACTION_SCREEN_OFF);screen.addAction(Intent.ACTION_MANAGED_PROFILE_ADDED);screen.addAction(Intent.ACTION_MANAGED_PROFILE_REMOVED);registerReceiver(changes,screen,Context.RECEIVER_NOT_EXPORTED);receivers=true;
         worker.submit(()->{try{SafetyRuntime r=((App)getApplication()).runtime();r.observer(started?this::updateStatus:null);r.visible(started);updateStatus();}catch(Exception e){runOnUiThread(()->recoveryStatus.setText(getString(R.string.error_report,e.getClass().getSimpleName())));}});try{power.addThermalStatusListener(getMainExecutor(),thermalListener);thermal=power.getCurrentThermalStatus();thermalKnown=true;}catch(RuntimeException e){thermalKnown=false;}}
@@ -508,14 +518,23 @@ public final class MainActivity extends Activity {
             })).show();
     }
     private TextView pressureStatus;
-    private final PssWindow pssWindow=new PssWindow();
+    private MonitorHistory historyBuffer;
+    private TextView memorySummary;
+    private boolean quick;
+    private int count;
+    private long monitorId;
+    private void refreshMemory(){
+        memorySummary.setText(historyBuffer.describe(SystemClock.elapsedRealtime()));
+    }
     private AdaptiveScan monitor;
     private long monitorStart;
     private final Runnable nextSample=this::samplePressure;
     private final Runnable timeoutSample=()->stopPressure(R.string.pressure_timeout);
     private void stopPressure(int message){
         if(monitor==null)return;
+        historyBuffer.stop(monitorId,quick&&count==3);
         monitor=null;
+        refreshMemory();
         pressureStatus.removeCallbacks(nextSample);
         pressureStatus.removeCallbacks(timeoutSample);
         generation.incrementAndGet();
@@ -524,11 +543,18 @@ public final class MainActivity extends Activity {
     }
     private void togglePressure(){
         if(monitor!=null){stopPressure(R.string.pressure_stopped);return;}
+        startMonitor(false);
+    }
+    private void startMonitor(boolean shortCheck){
+        if(monitor!=null&&quick&&shortCheck){stopPressure(R.string.pressure_stopped);return;}
         cancelWork();
-
+        pendingField=null;
+        quick=shortCheck;
+        count=0;
+        monitorId=historyBuffer.begin();
         monitor=new AdaptiveScan(current!=null&&current.slow());
         monitorStart=SystemClock.elapsedRealtime();
-        pssWindow.clear();
+        refreshMemory();
         pressureStatus.setText(R.string.pressure_starting);
         samplePressure();
     }
@@ -552,8 +578,28 @@ public final class MainActivity extends Activity {
                     long end=SystemClock.elapsedRealtime();
                     if(budget.remaining(end)==0){stopPressure(R.string.pressure_timeout);return;}
                     var plan=run.accept(sample.input(),end);
-                    pssWindow.add(sample.input().pssKiB());
-                    pressureStatus.setText(getString(R.string.pressure_summary,sample.describe(plan),pssWindow.describe()));
+                    if(quick&&(plan.seconds()==0||sample.input().thermal()!=Session.Thermal.NORMAL||
+                            sample.input().memory().lowMemory()||sample.input().pssKiB()<=0)){
+                        stopPressure(R.string.pressure_stopped);return;
+                    }
+                    if(!historyBuffer.add(monitorId,quick,end,Process.getElapsedCpuTime(),sample.input().pssKiB())){
+                        stopPressure(R.string.pressure_stopped);return;
+                    }
+                    count++;
+                    refreshMemory();
+                    if(quick){
+                        if(count==3){
+                            stopPressure(0);
+                            pressureStatus.setText(R.string.quick_done);
+                            memorySummary.setText(getString(R.string.pressure_summary,getString(R.string.quick_done),historyBuffer.describe(end)));
+
+                        }else{
+                            memorySummary.setText(getString(R.string.quick_progress,count));
+                            pressureStatus.postDelayed(nextSample,10000);
+                        }
+                        return;
+                    }
+                    pressureStatus.setText(getString(R.string.pressure_summary,sample.describe(plan),historyBuffer.describe(end)));
                     if(preferences.getBoolean("save",false)){
                         var entry=current;
                         worker.submit(()->{
@@ -736,6 +782,6 @@ public final class MainActivity extends Activity {
     @Override public void onMultiWindowModeChanged(boolean active,android.content.res.Configuration config){super.onMultiWindowModeChanged(active,config);if(active){windows.multiWindow(SystemClock.elapsedRealtime());interruptSession();}}
     @Override public void onPictureInPictureModeChanged(boolean active,android.content.res.Configuration config){super.onPictureInPictureModeChanged(active,config);if(active){windows.picture(SystemClock.elapsedRealtime());interruptSession();}}
     private void interruptSession(){stopPressure(R.string.pressure_stopped);if(windows.active())windowStatus.setText(windows.summary());SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Window interrupted");}
-    @Override protected void onStop(){started=false;pssWindow.clear();report.setText("");bridge.removeCallbacks(expireSnapshot);inventory=null;codeInput.getText().clear();recentShell=null;if(!choosingDestination)pendingField=null;current=null;selected=null;if(windows.active())endReview();dismissPicker();SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null){r.observer(null);r.visible(false);}if(receivers){unregisterReceiver(changes);receivers=false;}cancelWork();try{power.removeThermalStatusListener(thermalListener);}catch(RuntimeException ignored){/* unavailable */}thermalKnown=false;super.onStop();}
+    @Override protected void onStop(){started=false;report.setText("");bridge.removeCallbacks(expireSnapshot);inventory=null;codeInput.getText().clear();recentShell=null;if(!choosingDestination)pendingField=null;current=null;selected=null;if(windows.active())endReview();dismissPicker();SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null){r.observer(null);r.visible(false);}if(receivers){unregisterReceiver(changes);receivers=false;}cancelWork();try{power.removeThermalStatusListener(thermalListener);}catch(RuntimeException ignored){/* unavailable */}thermalKnown=false;super.onStop();}
     @Override protected void onDestroy(){worker.shutdownNow();super.onDestroy();}
 }

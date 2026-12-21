@@ -29,7 +29,7 @@ final class FieldReport {
     }
     static JSONObject capture(Activity a,SafetyRuntime runtime,ShellSnapshot shell,int[] answers,Budget budget)throws Exception{
         guard(budget);
-        var result=new JSONObject().put("schema",1).put("phase","F7").put("release","BLOCKED")
+        var result=new JSONObject().put("schema",1).put("phase","F8").put("release","BLOCKED")
             .put("app",BuildConfig.APPLICATION_ID).put("version",BuildConfig.VERSION_CODE)
             .put("capturedUtcMs",System.currentTimeMillis()).put("model",Build.MODEL).put("brand",Build.BRAND)
             .put("device",Build.DEVICE).put("api",Build.VERSION.SDK_INT).put("incremental",Build.VERSION.INCREMENTAL)
@@ -95,7 +95,9 @@ final class FieldReport {
         result.put("disabled",denied);
         if(result.has("shell")&&!ShellSnapshot.fresh(shell,SystemClock.elapsedRealtime()))throw new IOException("Expired read");
         guard(budget);
-        result.put("elapsedMs",SystemClock.elapsedRealtime());
+        long finished=SystemClock.elapsedRealtime();
+        ((App)a.getApplication()).readings.attach(result,finished);
+        result.put("elapsedMs",finished);
         if(result.toString().length()>32768)throw new IOException("oversize");
         return result;
     }
@@ -113,6 +115,7 @@ final class FieldReport {
             +"\nAndroid RAM · "+o.getString("ramSignal")
             +(o.has("shell")?"\n"+o.getJSONObject("capabilities").getJSONObject("CPU").getString("reason"):"")
             +"\nApp PSS  ·  "+(o.isNull("appPssKiB")?"unknown":o.getLong("appPssKiB")/1024+" MiB (single sample)")
+            +"\nMonitor · "+o.getString("monitorKind")+" · "+o.getJSONArray("visibleAppPssKiB").length()+" samples · "+o.getString("monitorState")
             +"\nManual observations  ·  "+tested+" OK  ·  "+failed+" problems  ·  "+(CASES.size()-tested-failed)+" pending"
             +"\nThis check cannot verify real-game performance or authorize changes.";
     }

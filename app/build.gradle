@@ -6,12 +6,12 @@ android {
     compileSdk 35
     buildToolsVersion '35.0.0'
     defaultConfig {
-        applicationId 'com.brick.f7booster.pulse'
+        applicationId 'com.brick.f7booster.scope'
         minSdk 33
         targetSdk 35
         ndk { abiFilters "arm64-v8a", "x86_64" }
-        versionCode 10020
-        versionName '1.0-phaseF7'
+        versionCode 10021
+        versionName '1.0-phaseF8'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
     buildTypes {

@@ -67,6 +67,10 @@ public final class LiveSafety {
             if(running!=null)for(var process:running)
                 if(process.uid==identity.uid())protectImportance(safety,process.importance,now);
         }catch(RuntimeException ignored){/* absence of process visibility never clears protection */}
+        try{
+            var info=pm.getPackageInfo(identity.pkg(),PackageManager.PackageInfoFlags.of(PackageManager.GET_SERVICES));
+            if(info.services!=null)for(var service:info.services)protectService(safety,service.permission,now);
+        }catch(RuntimeException unavailable){/* a missing declaration never proves safety */}
         if(app.category==ApplicationInfo.CATEGORY_SOCIAL)
             safety.record(Protection.Risk.CHAT,SafetySnapshot.State.PROTECTED,"Social app category",now);
         if(app.category==ApplicationInfo.CATEGORY_MAPS)
@@ -74,6 +78,19 @@ public final class LiveSafety {
         // Vendor/privileged roles, calls/navigation/transfers/dependencies are not proven clear
         // by these public APIs. The complete flag remains false and intervention is denied.
         return safety;
+    }
+    static void protectService(SafetySnapshot safety,String permission,long now){
+        if(permission==null)return;
+        Protection.Risk risk=switch(permission){
+            case "android.permission.BIND_VPN_SERVICE" -> Protection.Risk.VPN_DNS_NETWORK;
+            case "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" -> Protection.Risk.DEPENDENCY;
+            case "android.permission.BIND_ACCESSIBILITY_SERVICE" -> Protection.Risk.ACCESSIBILITY;
+            case "android.permission.BIND_INPUT_METHOD" -> Protection.Risk.KEYBOARD;
+            case "android.permission.BIND_AUTOFILL_SERVICE" -> Protection.Risk.CREDENTIAL;
+            case "android.permission.BIND_INCALL_SERVICE" -> Protection.Risk.CALL;
+            default -> null;
+        };
+        if(risk!=null)safety.record(risk,SafetySnapshot.State.PROTECTED,"Declared protected service, activity unknown",now);
     }
     static void protectImportance(SafetySnapshot safety,int importance,long now){
         if(importance==ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND_SERVICE)

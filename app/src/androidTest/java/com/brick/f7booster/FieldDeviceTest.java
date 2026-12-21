@@ -122,6 +122,120 @@ public final class FieldDeviceTest {
         LiveSafety.protectImportance(safety,android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_PERCEPTIBLE,3);
         assertTrue(safety.evidence(3,5).risks().contains(Protection.Risk.DEPENDENCY));
     }
+    private static org.json.JSONObject dump(MonitorHistory h,long now)throws Exception{
+        var data=new org.json.JSONObject();
+        h.attach(data,now);
+        return data;
+    }
+    @Test public void interruptedRestartPreservesPrevious()throws Exception{
+        var h=new MonitorHistory();
+        long first=h.begin();
+        assertTrue(h.add(first,false,100,0,456));
+        h.stop(first,false);
+        long other=h.begin();
+        h.stop(other,false);
+        assertFalse(h.add(first,false,200,1,999));
+        var data=dump(h,300);
+        assertEquals("NO_NEW_SAMPLE",data.getString("monitorState"));
+        assertEquals(456,data.getJSONArray("visibleAppPssKiB").getLong(0));
+        assertTrue(h.add(h.begin(),true,301,4,123));
+        assertEquals("[123]",dump(h,302).getJSONArray("visibleAppPssKiB").toString());
+    }
+    @Test public void memoryHistoryExpiresAndClears()throws Exception{
+        var h=new MonitorHistory();
+        long run=h.begin();
+        h.add(run,false,100,10,1);
+        assertEquals(1,dump(h,600100).getJSONArray("monitorAtMs").length());
+        assertEquals("EXPIRED",dump(h,600101).getString("monitorState"));
+        h.clear();
+        assertFalse(h.add(run,false,700000,100,2));
+        assertEquals(0,dump(h,700000).getJSONArray("monitorAtMs").length());
+    }
+    @Test public void processCpuWindow()throws Exception{
+        var h=new MonitorHistory();
+        long run=h.begin();
+        for(int i=0;i<3;i++)assertTrue(h.add(run,true,10+i*10000,20+i*30,50000));
+        h.stop(run,true);
+        var data=dump(h,20100);
+        assertEquals("COMPLETE",data.getString("monitorState"));
+        var cpu=data.getJSONArray("appProcessCpuPercentOneCore");
+        assertEquals(2,cpu.length());
+        assertEquals(0.3,cpu.getDouble(0),0.00001);
+    }
+    @Test public void invalidProcessTiming()throws Exception{
+        var h=new MonitorHistory();
+        long run=h.begin();
+        assertTrue(h.add(run,false,1,20,0));
+        assertFalse(h.add(run,false,1,21,0));
+        h.add(run,false,2000,19,200);
+        h.add(run,false,2001,20,201);
+        var data=dump(h,2002);
+        assertTrue(data.getJSONArray("visibleAppPssKiB").isNull(0));
+        var cpu=data.getJSONArray("appProcessCpuPercentOneCore");
+        assertTrue(cpu.isNull(0)&&cpu.isNull(1));
+    }
+    @Test public void serviceRolesOnlyVeto()throws Exception{
+        var ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        var safety=new SafetySnapshot(AndroidIdentity.resolve(ctx,ctx.getPackageName()));
+        for(String s:new String[]{"VPN_SERVICE","NOTIFICATION_LISTENER_SERVICE","ACCESSIBILITY_SERVICE",
+                "INPUT_METHOD","AUTOFILL_SERVICE","INCALL_SERVICE"})
+            LiveSafety.protectService(safety,"android.permission.BIND_"+s,1);
+        LiveSafety.protectService(safety,null,2);
+        assertEquals(6,safety.evidence(2,5).risks().size());
+        assertFalse(safety.evidence(2,5).complete());
+    }
+    @Test public void monitorBoundedAndOrdered()throws Exception{
+        var h=new MonitorHistory();
+        var id=h.begin();
+        for(int i=0;i<20;i++)h.add(id,false,i*10000,i*12,200+i);
+        var data=dump(h,200000);
+        assertEquals(12,data.getJSONArray("monitorAtMs").length());
+        assertEquals(208,data.getJSONArray("visibleAppPssKiB").getInt(0));
+        assertEquals(11,data.getJSONArray("appProcessCpuPercentOneCore").length());
+    }
+    private static android.view.View quickButton(android.view.View view,String name){
+        if(view instanceof android.widget.Button b&&name.contentEquals(b.getText()))return b;
+        if(view instanceof android.view.ViewGroup group)for(int i=0;i<group.getChildCount();i++){
+            var found=quickButton(group.getChildAt(i),name);
+            if(found!=null)return found;
+        }
+        return null;
+    }
+    @Test public void quickCheckSurvivesRecreationAndExport()throws Exception{
+        var ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        var app=(App)ctx.getApplicationContext();
+        app.readings.clear();
+        try(var scenario=ActivityScenario.launch(MainActivity.class)){
+            var clicked=new java.util.concurrent.atomic.AtomicBoolean();
+            long limit=SystemClock.elapsedRealtime()+15000;
+            do{
+                scenario.onActivity(a->{
+                    if(a.hasWindowFocus())clicked.set(quickButton(a.getWindow().getDecorView(),a.getString(R.string.quick_memory)).performClick());
+                });
+                if(clicked.get())break;
+                SystemClock.sleep(100);
+            }while(SystemClock.elapsedRealtime()<limit);
+            assertTrue(clicked.get());
+            limit=SystemClock.elapsedRealtime()+35000;
+            String state;
+            do{
+                SystemClock.sleep(250);
+                state=dump(app.readings,SystemClock.elapsedRealtime()).getString("monitorState");
+                if(!state.equals("WAITING")&&!state.equals("RUNNING"))break;
+            }while(SystemClock.elapsedRealtime()<limit);
+            assertEquals("COMPLETE",state);
+            scenario.recreate();
+            var ref=new AtomicReference<MainActivity>();
+            scenario.onActivity(ref::set);
+            var now=SystemClock.elapsedRealtime();
+            var data=FieldReport.capture(ref.get(),app.runtime(),fixture(now),new int[20],new Budget(now));
+            assertTrue(data.has("shell"));
+            assertEquals(3,data.getJSONArray("visibleAppPssKiB").length());
+            assertEquals(2,data.getJSONArray("appProcessCpuPercentOneCore").length());
+            assertEquals("COMPLETE",data.getString("monitorState"));
+            assertTrue(FieldReport.summary(data).contains("3 samples"));
+        }finally{app.readings.clear();}
+    }
     @Test public void neverEnables(){
         assertEquals(20,FieldReport.CASES.size());
         for(var op:ReleaseGate.Operation.values())assertEquals(op==ReleaseGate.Operation.INSPECT,ReleaseGate.permits(op));
@@ -147,7 +261,7 @@ public final class FieldDeviceTest {
             assertEquals(64,data.getString("apkSha256").length());
             assertTrue(FieldReport.summary(data).contains("20 pending"));
             String raw=data.toString(2);
-            assertFalse(raw.contains("com.brick.f7booster.pulse.test"));
+            assertFalse(raw.contains("com.brick.f7booster.scope.test"));
             assertFalse(raw.contains("serial"));
             Files.write(ctx.getFilesDir().toPath().resolve("field-control.json"),raw.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         }
