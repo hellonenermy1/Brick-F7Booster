@@ -74,7 +74,7 @@ final class WirelessReader extends AbsAdbConnectionManager {
     static synchronized ShellSnapshot run(Context context,int port,String code)throws Exception{
         return run(context,port,code,null);
     }
-    static synchronized ShellSnapshot run(Context context,int port,String code,Identity target)throws Exception{
+    static synchronized ShellSnapshot run(Context context,int port,String code,f7.core.Identity target)throws Exception{
         if(target!=null){
             if(code!=null)throw new SecurityException();
             AppProbe.validate(context,target);

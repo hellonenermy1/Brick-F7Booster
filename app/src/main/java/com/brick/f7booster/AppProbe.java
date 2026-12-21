@@ -72,6 +72,7 @@ final class AppProbe {
         JSONObject json()throws JSONException{
             var out=new JSONObject().put("first",first.name()).put("last",last.name())
                 .put("focusObserved",focus).put("wouldClose",false);
+            out.put("cpuStatus",percent>=0?"OBSERVED":"UNKNOWN");
             if(percent>=0)out.put("oneCorePercent",percent).put("windowMs",ms).put("stableProcesses",count);
             return out;
         }
@@ -90,8 +91,10 @@ final class AppProbe {
             Runtime.getRuntime().availableProcessors());
         long start=SystemClock.elapsedRealtime();
         var snapshot=((App)c.getApplicationContext()).runtime().safety(id);
-        if(focus||a==State.TOP||b==State.TOP||a==State.ACTIVE_SERVICE||b==State.ACTIVE_SERVICE)
-            snapshot.record(Protection.Risk.VISIBLE,SafetySnapshot.State.PROTECTED,"Focus, top or active service observed",start);
+        if(a==State.ACTIVE_SERVICE||b==State.ACTIVE_SERVICE)
+            snapshot.record(Protection.Risk.FOREGROUND_SERVICE,SafetySnapshot.State.PROTECTED,"Active or bound service hint",start);
+        if(focus||a==State.TOP||b==State.TOP)
+            snapshot.record(Protection.Risk.VISIBLE,SafetySnapshot.State.PROTECTED,"Focus or top state observed",start);
         validate(c,id);
         return new Result(a,b,pct,window,parse(last).size(),focus,
             CleanupReview.describe(id,snapshot,start,SystemClock.elapsedRealtime()));

@@ -110,6 +110,21 @@ def review(data,digest,cert,frames=None):
         require(set(shell['sources'])==set('CPU SHELL_UID CPU_PSI MEMORY_PSI IO_PSI MEMORY'.split())
                 and all(v in STATUS for v in shell['sources'].values()) and shell['sources']['SHELL_UID']=='SUPPORTED'
                 and not {'PRIMARY_USER','ADB_TRANSPORT','WIRELESS_ADB','SHELL_UID'}.intersection(pending),'inconsistent shell report')
+        if 'appPreview' in shell:
+            item=shell['appPreview']
+            fields={'first','last','focusObserved','wouldClose','cpuStatus'}
+            states={'TOP','ACTIVE_SERVICE','BACKGROUND','CACHED_HINT','ABSENT','UNKNOWN'}
+            require(item['first'] in states and item['last'] in states and item['wouldClose'] is False
+                    and type(item['focusObserved']) is bool,'preview state')
+            if item['cpuStatus']=='OBSERVED':
+                fields.update(('oneCorePercent','windowMs','stableProcesses'))
+                value=item['oneCorePercent']
+                require(type(value) in (int,float) and 0<=value<=25600
+                        and type(item['windowMs']) is int and 400<=item['windowMs']<=2500
+                        and type(item['stableProcesses']) is int and 1<=item['stableProcesses']<=12,'preview CPU')
+            else:
+                require(item['cpuStatus']=='UNKNOWN','preview CPU status')
+            require(set(item)==fields,'unexpected preview fields')
         cpu=shell['cpu']
         require(cpu['scope']=='system' and shell['sources']['CPU']==data['capabilities']['CPU']['status'],'CPU scope')
         if shell['sources']['CPU']=='SUPPORTED':

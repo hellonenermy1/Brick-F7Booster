@@ -374,7 +374,12 @@ public final class MainActivity extends Activity {
                     .toArray(AndroidInventory.Row[]::new);
                 boolean partial=!snapshot.complete() || budget.remaining(SystemClock.elapsedRealtime())==0;
                 String[] labels=new String[list.length];
-                for(int i=0;i<list.length;i++)labels[i]=list[i].pkg()+"\nSHA-256 "+list[i].identity().orElseThrow().cert();
+                for(int i=0;i<list.length;i++){
+                    String pkg=list[i].pkg();
+                    if(action==R.string.preview_app){
+                        labels[i]=pkg;
+                    }else labels[i]=pkg+"\nSHA-256 "+list[i].identity().orElseThrow().cert();
+                }
                 runOnUiThread(()->{
                     if(!started||expected!=generation.get())return;
                     if(list.length==0){report.setText(R.string.no_candidates);return;}
@@ -578,6 +583,7 @@ public final class MainActivity extends Activity {
         monitor=new MonitorRun(historyBuffer,shortCheck,current!=null&&current.slow(),SystemClock.elapsedRealtime());
         refreshMemory();
         pressureStatus.setText(R.string.pressure_starting);
+        if(shortCheck)memorySummary.setText(R.string.measuring);
         samplePressure();
     }
     private void samplePressure(){
@@ -609,7 +615,6 @@ public final class MainActivity extends Activity {
                             memorySummary.setText(getString(R.string.pressure_summary,getString(R.string.quick_done),historyBuffer.describe(end)));
                         }else{
                             // Leave the visible layout unchanged between samples.
-                            if(run.count()==1)memorySummary.setText(R.string.measuring);
                             pressureStatus.postDelayed(nextSample,10000);
                         }
                         return;

@@ -80,3 +80,16 @@ try:unique([('a',0),('a',1)])
 except ValueError:pass
 else:raise AssertionError('duplicate accepted')
 print('PASS F10 release interlock, 20 manual failures, 23 missing capabilities and malformed controls')
+
+probe=deepcopy(base)
+row=dict(first='TOP',last='BACKGROUND',focusObserved=False,wouldClose=False,cpuStatus='UNKNOWN')
+probe['shell']['appPreview']=row
+check(probe)
+for override in [dict(wouldClose=True),dict(pkg='private'),dict(oneCorePercent=0),dict(first='BAD'),dict(focusObserved=1)]:
+    probe['shell']['appPreview']=dict(row,**override)
+    try:check(probe)
+    except ValueError:continue
+    raise AssertionError(override)
+probe['shell']['appPreview']=dict(row,cpuStatus='OBSERVED',oneCorePercent=0,windowMs=700,stableProcesses=1)
+check(probe)
+print('PASS preview redaction, blocked cleanup and unknown CPU controls')
