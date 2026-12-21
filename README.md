@@ -6,7 +6,7 @@
 
 - [Source d343ba3c86](https://github.com/hellonenermy1/Brick-F7Booster/commit/d343ba3c86e73f0a74c8fbe94e4c5c7c09bd3b94) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50724601597) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50724601675) · [Temporary package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50724601675/artifacts/17406210930)
 - Brick-F7Booster-PhaseF-Link.apk · 449,165 bytes · SHA-256 `1984b43cb77d950ad37c8d1d5bb29ff601e73049e7fe530915c8ddb431ab32a2`
-- Android 13 and 15 emulator controls passed. Real POCO discovery, pairing and live inspection require a phone check.
+- Android 13 and 15 emulator controls passed. 21 December 2026, 12:11 SGT. A private POCO field report with matching F5 APK and signer digests shows a successful read-only wireless shell snapshot. Automatic discovery, persistence and intervention safety remain unqualified.
 
 ## Historical Phase F4 · Pair Check
 
