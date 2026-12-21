@@ -1,6 +1,14 @@
 # F7 Game Booster V1
 
-## Phase F3 · Quick Pair
+## Phase F4 · Pair Check
+
+21 December 2026, 08:43 SGT. Private read-only test build. **Release blocked.** Open Brick F7 Pair Check and select Pair by notification. Send the six digits in the Android reply. To skip discovery use the pairing port, one space and the six digits. Keep the pairing dialog open. Share only the short failure label. [Phone steps](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md) · [Audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F4_VERIFICATION.md) · [Draft #7](https://github.com/hellonenermy1/Brick-F7Booster/pull/7)
+
+- [Source 57ecd002d5](https://github.com/hellonenermy1/Brick-F7Booster/commit/57ecd002d58bd9716c128192722483b3f7d76500) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50701865316) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50701865322) · [Temporary package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50701865322/artifacts/17396592332)
+- Brick-F7Booster-PhaseF-PairCheck.apk · 2,791,068 bytes · SHA-256 `36cda3e75f42dd2b68c8cd2e6d63c5696109e9a1ffc782afb4aa91f2acc91399`
+- Both emulators tested matching, mismatched and interrupted pairing against a test peer. Physical POCO F7 pairing remains unverified.
+
+## Historical Phase F3 · Quick Pair
 
 20 December 2026, 21:38 SGT. Private read-only test build. **Release blocked.** In Brick F7 Quick Pair use **Pair by notification**, leave the Android pairing dialog open and reply with the six digits. Tap the success notification for a connection check. [Phone steps](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md) · [Audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F3_VERIFICATION.md) · [Draft #7](https://github.com/hellonenermy1/Brick-F7Booster/pull/7)
 
