@@ -6,7 +6,7 @@
 
 - [Source a70e76376a](https://github.com/hellonenermy1/Brick-F7Booster/commit/a70e76376a8b2cc81c3acfd347a943727275b270) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50744425419) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50744425404) · [Temporary package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50744425404/artifacts/17413069988)
 - Brick-F7Booster-PhaseF-Lens.apk · 485,629 bytes · SHA-256 `4cfbd434311ed3a15d1877ec995e812ca2d3a25e19c29b2abcd4467d7933a16e`
-- 66 instrumentation checks passed on each of API 33 and 35. Physical POCO verification pending. F10 uses a separate app ID and needs its own pairing.
+- 66 instrumentation checks passed on each of API 33 and 35. The POCO wireless preview on 21 December 2026 at 14:56 SGT observed three stable processes in one background sample. Cleanup stayed disabled. F10 uses a separate app ID and needs its own pairing.
 
 ## Why this build exists
 
@@ -43,3 +43,11 @@ Visible app mean PSS was 35.64 MiB with hardware drawing and 36.39 MiB with soft
 Reported APK and certificate hashes matched Lens 10023. Three software-rendered samples over 20.122 seconds averaged 37.28 MiB PSS. Time-weighted process CPU was 2.31% of one core. Gauge measured 38.91 MiB and 2.36% in a separate short run. This comparison cannot establish a sustained improvement. The separate phone check recorded 43.33 MiB and an 80 ms scan.
 
 The report followed the last quick sample by 87.194 seconds. No shell snapshot or app preview was attached. Shell evidence expires after 60 seconds and is cleared when the activity stops. The preview time and pairing state are unknown, so expiry cannot be established. Repeat only the preview and export immediately without leaving Lens. No intervention, game performance or protection continuity qualified. Release remains blocked.
+
+## POCO wireless preview · 21 December 2026, 14:56 SGT
+
+The follow-up supplied the missing preview. The reported build, APK and signer match Lens 10023. The read-only loopback TLS snapshot was 17.195 seconds old at export. Shell UID 2000 read user 0 with two visible profiles and cross-profile actions disabled.
+
+Both UID observations were BACKGROUND. Three stable processes used approximately 10 ms of CPU in 926 ms, or 1.08% of one core. No positive focus match was reported. The preview returned wouldClose=false. The redacted report cannot establish target identity, exclusive foreground, cached-only status or the exact protection reason. The separate 36.17% system CPU sample covers 356 ms across cores. CPU and memory PSI remained denied.
+
+The original quick-check timestamps were reused. The separate 62.60 MiB Lens PSS reading does not establish steady cost. All 20 manual cases remain untested. Release stays blocked. No further repeat of this single-app check is needed.
