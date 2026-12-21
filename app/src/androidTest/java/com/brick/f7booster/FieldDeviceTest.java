@@ -385,16 +385,17 @@ public final class FieldDeviceTest {
         }catch(SecurityException expected){}
         assertTrue(AppProbe.command(10000).contains("u=10000;"));
     }
-    @Test public void ownProcessProbe()throws Exception{
+    @Test(timeout=15000) public void ownProcessProbe()throws Exception{
         var inst=InstrumentationRegistry.getInstrumentation();
         var c=inst.getTargetContext();
         var id=AndroidIdentity.resolve(c,c.getPackageName());
         AppProbe.validate(c,id);
         var pipes=inst.getUiAutomation().executeShellCommandRw("sh");
-        try(var sink=new android.os.ParcelFileDescriptor.AutoCloseOutputStream(pipes[1]);
-            var source=new android.os.ParcelFileDescriptor.AutoCloseInputStream(pipes[0])){
-            sink.write((AppProbe.command(id.uid())+"\nexit\n").getBytes(java.nio.charset.StandardCharsets.US_ASCII));
-            sink.flush();
+        try(var source=new android.os.ParcelFileDescriptor.AutoCloseInputStream(pipes[0])){
+            // Finish input before waiting for EOF on the automation output pipe.
+            try(var sink=new android.os.ParcelFileDescriptor.AutoCloseOutputStream(pipes[1])){
+                sink.write((AppProbe.command(id.uid())+"\nexit\n").getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+            }
             String raw=new String(source.readNBytes(2048),java.nio.charset.StandardCharsets.US_ASCII).strip();
             assertTrue("own counters missing: "+raw,AppProbe.parse(raw).containsKey(android.os.Process.myPid()));
         }
