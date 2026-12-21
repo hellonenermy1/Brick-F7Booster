@@ -208,18 +208,18 @@ public final class MainActivity extends Activity {
         hero=line(home,"",20,contrast);hero.setBackground(surface(accent,20));
         hero.setPadding(pad,pad,pad,pad);hero.setOnClickListener(v->choosePage(1));
         bridge=line(home,"",14,muted);
-        line(home,"Tap Pair by notification, then open Wireless debugging → Pair device with pairing code. Keep the dialog open. Pull down, tap Enter code in the Brick notification and send the six digits. If discovery fails, reply with the pairing port, a space and the code. The reply may be visible while typing.",14,muted);
+        line(home,"Open Wireless debugging → Pair device with pairing code. Keep the dialog open. When Brick says Pairing port found, tap Enter code and send the six digits. If it keeps searching, tap Port + code and send both separated by a space.",14,muted);
         button(home,R.string.quick_pair,this::quickPair);
         button(home,R.string.quick_check,this::inspectAuto);
-        var fallback=stack();
+        fallback=stack();
         button(home,R.string.ports,()->fallback.setVisibility(fallback.getVisibility()==View.GONE?View.VISIBLE:View.GONE));
         home.addView(fallback);fallback.setVisibility(View.GONE);
-        line(fallback,"Use split screen with Wireless debugging. Choose Pair device with pairing code. Enter only the port after the colon and the six digits. Keep the code private.",14,muted);
-        pairPort=digits(fallback,"Pairing port",false);
+        line(fallback,"1. Pairing dialog · Use split screen. Enter this phone’s full IP:port or just the number after the colon, then the six digits.",14,muted);
+        pairPort=digits(fallback,"Pairing IP:port or port",false);
         codeInput=digits(fallback,"Six-digit code",true);
         button(fallback,R.string.pair,()->wireless(true));
-        line(fallback,"Already paired? Use the port next to IP address and port on the main Wireless debugging screen. This only reads your phone.",14,muted);
-        portInput=digits(fallback,"Connection port",false);
+        line(fallback,"2. Already paired? Use IP address and port from the main Wireless debugging page. This is a different port.",14,muted);
+        portInput=digits(fallback,"Connection IP:port or port",false);
         button(fallback,R.string.connect,()->wireless(false));
         button(home,R.string.field_run,this::captureField);
         button(home,R.string.field_save,this::saveField);
@@ -583,7 +583,7 @@ public final class MainActivity extends Activity {
             prefs.edit().remove(PairReply.STATE).remove(PairReply.READY).apply();
             bridge.setText(message);
             if(PairReply.fresh(ready,SystemClock.elapsedRealtime()))inspectAuto();
-        }else if(prefs.contains("challenge")&&PairReply.fresh(prefs.getLong("start",-1),SystemClock.elapsedRealtime())){
+        }else if(prefs.contains("start")&&PairReply.fresh(prefs.getLong("start",-1),SystemClock.elapsedRealtime())){
             bridge.setText(R.string.reply_wait);
         }
     }
@@ -607,15 +607,17 @@ public final class MainActivity extends Activity {
                 });
             }catch(Exception|LinkageError unavailable){
                 int reason=unavailable instanceof LocalDiscovery.EndpointMissing?R.string.no_port:R.string.inspect_failed;
-                runOnUiThread(()->{if(started&&generation.get()==expected)bridge.setText(reason);});
+                runOnUiThread(()->{if(started&&generation.get()==expected){bridge.setText(reason);fallback.setVisibility(View.VISIBLE);portInput.requestFocus();}});
             }
         });
     }
+    private LinearLayout fallback;
     private EditText portInput,codeInput,pairPort;
     private EditText digits(LinearLayout parent,String hint,boolean secret){
         EditText field=new EditText(this);
         field.setHint(hint);
-        field.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|(secret?android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD:0));
+        field.setInputType(secret?android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD:
+            android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_URI|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         field.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         field.setSaveEnabled(false);field.setSingleLine(true);
         field.setTextColor(ink);field.setHintTextColor(muted);
@@ -624,7 +626,7 @@ public final class MainActivity extends Activity {
         return field;
     }
     private void wireless(boolean pair){
-        int port=WirelessReader.port((pair?pairPort:portInput).getText().toString());
+        int port=LocalDiscovery.endpoint((pair?pairPort:portInput).getText().toString());
         String code=pair?codeInput.getText().toString():null;
         codeInput.getText().clear();
         recentShell=null;pendingField=null;cancelWork();
@@ -641,7 +643,7 @@ public final class MainActivity extends Activity {
                 runOnUiThread(()->{
                     if(!started||expected!=generation.get())return;
                     recentShell=snapshot;
-                    bridge.setText(pair?R.string.paired:R.string.inspected);
+                    bridge.setText(pair?R.string.paired:R.string.inspected);if(pair)inspectAuto();
                     if(!pair)report.setText(raw);
                 });
             }catch(Exception|LinkageError failure){

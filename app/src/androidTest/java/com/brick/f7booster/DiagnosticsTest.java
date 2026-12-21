@@ -117,7 +117,7 @@ public final class DiagnosticsTest {
         trust.setCertificateEntry("fixture",client.getCertificate());
         var tm=javax.net.ssl.TrustManagerFactory.getInstance(javax.net.ssl.TrustManagerFactory.getDefaultAlgorithm());
         tm.init(trust);
-        var tls=javax.net.ssl.SSLContext.getInstance("TLSv1.3",new org.conscrypt.OpenSSLProvider());
+        var tls=javax.net.ssl.SSLContext.getInstance("TLSv1.3");
         tls.init(km.getKeyManagers(),tm.getTrustManagers(),null);
         try(var server=(javax.net.ssl.SSLServerSocket)tls.getServerSocketFactory().createServerSocket(
                 0,1,java.net.InetAddress.getByName("127.0.0.1"))){
@@ -158,7 +158,12 @@ public final class DiagnosticsTest {
         assertFalse(LocalDiscovery.local(java.net.InetAddress.getLoopbackAddress(),0));
         assertTrue(LocalDiscovery.local(java.net.InetAddress.getLoopbackAddress(),37121));
         var c=context();
-        PairReply.begin(c);
+        try(var activity=ActivityScenario.launch(MainActivity.class)){
+            activity.onActivity(PairReply::begin);
+            long deadline=android.os.SystemClock.elapsedRealtime()+4000;
+            while(!PairReply.prefs(c).contains("start")&&android.os.SystemClock.elapsedRealtime()<deadline)Thread.sleep(20);
+            assertTrue(PairReply.prefs(c).contains("start"));
+        }
         var notifications=c.getSystemService(android.app.NotificationManager.class);
         long posted=android.os.SystemClock.elapsedRealtime()+3000;
         while(notifications.getActiveNotifications().length==0&&android.os.SystemClock.elapsedRealtime()<posted)Thread.sleep(30);
@@ -167,7 +172,7 @@ public final class DiagnosticsTest {
         assertEquals(android.app.Notification.VISIBILITY_SECRET,active.visibility);
         var action=active.actions[0];
         assertTrue(action.isAuthenticationRequired());
-        assertEquals("Enter code",action.title.toString());
+        assertEquals("Port + code",action.title.toString());
         var fill=new android.content.Intent();
         var bundle=new android.os.Bundle();
         bundle.putCharSequence(PairReply.INPUT,"012345");
@@ -192,11 +197,39 @@ public final class DiagnosticsTest {
         var prefs=PairReply.prefs(c);
         long until=android.os.SystemClock.elapsedRealtime()+3000;
         while(!prefs.contains(PairReply.STATE)&&android.os.SystemClock.elapsedRealtime()<until)Thread.sleep(25);
-        assertFalse("Reply still pending after 3 seconds",prefs.contains("challenge"));
+        assertFalse("Reply still pending after 3 seconds",prefs.contains("start"));
         assertFalse(prefs.contains(PairReply.READY));
         assertFalse(prefs.getAll().toString().contains("012345"));
         assertTrue(prefs.getString(PairReply.STATE,"").contains("six digits"));
         try{action.actionIntent.send(c,0,fill);fail("replay");}catch(android.app.PendingIntent.CanceledException expected){}
-        prefs.edit().clear().apply();notifications.cancel(PairReply.ID);
+        prefs.edit().clear().apply();notifications.cancel(PairReply.ID+1);
+    }
+    @Test public void localEndpointAndAvailability()throws Exception{
+        assertEquals(37123,LocalDiscovery.endpoint("127.0.0.1:37123"));
+        assertEquals(37123,LocalDiscovery.endpoint(" 37123 "));
+        for(String input:new String[]{"192.0.2.1:37123","127.0.0.1","127.0.0.1:0","host:37123","localhost:5555","0.0.0.0:5555","::1:1234"})
+            assertEquals(-1,LocalDiscovery.endpoint(input));
+        int port;
+        try(var local=new java.net.ServerSocket(0,1,java.net.InetAddress.getByName("127.0.0.1"))){
+            port=local.getLocalPort();assertTrue(LocalDiscovery.occupied(port));
+        }
+        assertFalse(LocalDiscovery.occupied(port));
+        try(var activity=ActivityScenario.launch(MainActivity.class)){
+            activity.onActivity(a->{
+                var edits=new java.util.ArrayList<android.widget.EditText>();
+                collectFields(a.getWindow().getDecorView(),edits);
+                assertTrue(edits.size()>=3);
+                for(int i:new int[]{0,2}){
+                    var field=edits.get(i);
+                    assertEquals(android.text.InputType.TYPE_CLASS_TEXT,field.getInputType()&android.text.InputType.TYPE_MASK_CLASS);
+                    String input="127.0.0.1:37123";
+                    field.setText(input);assertEquals(input,field.getText().toString());
+                }
+            });
+        }
+    }
+    private static void collectFields(View v,java.util.List<android.widget.EditText> result){
+        if(v instanceof android.widget.EditText edit)result.add(edit);
+        if(v instanceof ViewGroup group)for(int i=0;i<group.getChildCount();i++)collectFields(group.getChildAt(i),result);
     }
 }

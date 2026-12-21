@@ -30,10 +30,14 @@ change('AdbConnection','case AdbProtocol.A_AUTH:', 'synchronized (AdbConnection.
 change('AdbConnection','new Socket(host, port);',None,'LocalSocketGate.open(host,port);')
 change('PairingConnectionCtx','if (mRole == Role.Server) {\n            SSLServerSocket','socket.setTcpNoDelay','socket = LocalSocketGate.open(mHost,mPort);\n        ')
 change('PairingConnectionCtx','Log.d(TAG, theirPeerInfo.toString());',None,'')
-change('SslUtils','if (sslContext != null) {','customConscrypt = true;', '''Provider provider = new org.conscrypt.OpenSSLProvider();
-        sslContext = SSLContext.getInstance("TLSv1.3", provider);
+# Android API 33+ provides both TLS 1.3 and the public session exporter.
+change('SslUtils','if (sslContext != null) {','sslContext.init(','''sslContext = SSLContext.getInstance("TLSv1.3");
         ''')
-change('SslUtils','customConscrypt = true;', 'sslContext.init(', 'customConscrypt = true;\n        ')
+change('PairingConnectionCtx','@SuppressLint("PrivateApi")','private void writeHeader(','''private byte[] exportKeyingMaterial(SSLSocket socket, int length) throws SSLException {
+        return android.net.ssl.SSLSockets.exportKeyingMaterial(socket, EXPORTED_KEY_LABEL, null, length);
+    }
+
+    ''')
 # adbd uses an ephemeral self-signed leaf. Validate it, then enforce key
 # continuity for inspections before opening a shell. Pairing uses SPAKE2.
 change('SslUtils','@SuppressLint("TrustAllX509TrustManager")','            @Override\n            public X509Certificate[] getAcceptedIssuers()', '''@SuppressLint("CustomX509TrustManager")

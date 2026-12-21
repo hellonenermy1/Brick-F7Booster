@@ -10,7 +10,7 @@ import re
 import subprocess
 import time
 
-APP = 'com.brick.f7booster.paircheck'
+APP = 'com.brick.f7booster.link'
 TARGET = APP + '.test'
 REPORT = Path('app/build/outputs/androidTest-results/direct/disposable.json')
 deadline = None

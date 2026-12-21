@@ -7,7 +7,7 @@ def deps(variant):
     tree=Path('dist/'+variant+'_DEPENDENCIES.txt').read_text()
     return set(re.findall(r'--- ([\w.]+):([\w.-]+):([\d.]+)',tree))
 
-expected={('org.conscrypt','conscrypt-android','2.5.3'),('org.bouncycastle','bcprov-jdk15to18','1.81')}
+expected={('org.bouncycastle','bcprov-jdk15to18','1.81')}
 assert deps('RUNTIME')==deps('RELEASE')==expected
 components=[]
 for group,name,version in sorted(expected):
@@ -24,4 +24,4 @@ assert re.fullmatch('[0-9a-f]{40}',rev)
 components.append(dict(type='library',group='MuntashirAkon',name='spake2-c',version=rev,purl=f'pkg:github/MuntashirAkon/spake2-c@{rev}'))
 Path('dist/runtime.cdx.json').write_text(json.dumps(dict(bomFormat='CycloneDX',specVersion='1.5',
     version=1,components=components),indent=2)+'\n')
-print('PASS five runtime components, identical debug and release coordinates')
+print('PASS four runtime components, identical debug and release coordinates')

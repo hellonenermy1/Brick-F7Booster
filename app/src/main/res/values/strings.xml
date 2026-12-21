@@ -6,8 +6,8 @@
     <string name="no_candidates">No supported installations found. No action taken.</string>
     <string name="partial_list">%1$s · Partial list, scan limit reached</string>
     <string name="cleanup_check">Why is initial cleanup blocked?</string>
-    <string name="app_name">Brick F7 Pair Check</string>
-    <string name="title">Brick F7 · Pair Check</string>
+    <string name="app_name">Brick F7 Link</string>
+    <string name="title">Brick F7 · Link</string>
     <string name="scope">Read-only build. Cleanup and restrictions are disabled. This separate diagnostics app does not inspect an older booster app’s recovery journal.</string>
     <string name="inspect">Refresh local diagnostics</string>
     <string name="connect">Connect and inspect</string>
@@ -19,7 +19,7 @@
     <string name="error_report">Diagnostics unavailable: %1$s</string>
     <string name="pair">Pair this phone</string>
     <string name="connecting">Checking local wireless debugging…</string>
-    <string name="wireless_invalid">Enter a valid port and, when pairing, exactly six digits.</string>
+    <string name="wireless_invalid">Enter this phone’s IP:port or the port alone. Pairing also needs six digits.</string>
     <string name="wireless_scope">Read blocked. Use the main space and a non-root shell.</string>
     <string name="paired">Paired. Enter the connection port from the main Wireless debugging screen.</string>
     <string name="inspected">Snapshot complete. Connection closed. Tap Run phone check within 60 seconds.</string>
@@ -80,8 +80,8 @@ Cleanup, restriction and restoration writes are disabled. Independent exclusive-
     <string name="quick_pair">Pair by notification</string>
     <string name="quick_check">Find connection and inspect</string>
     <string name="ports">Manual ports</string>
-    <string name="reply_wait">Waiting for your notification reply. Keep the pairing dialog open in Settings.</string>
+    <string name="reply_wait">Looking for the pairing port. Keep the code dialog open in Settings.</string>
     <string name="reply_disabled">Allow notifications for Brick and use the main space, or choose Manual ports.</string>
     <string name="discovering">Finding the local connection port…</string>
-    <string name="no_port">Cannot find the connection port. Leave Wireless debugging on and retry, or use Manual ports.</string>
+    <string name="no_port">Connection port missing. Use the main Wireless debugging page and paste its IP:port into the connection field below.</string>
 </resources>

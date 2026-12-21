@@ -3,7 +3,6 @@ package io.github.muntashirakon.adb;
 import java.io.*;
 import java.util.Arrays;
 import javax.net.ssl.SSLSocket;
-import org.conscrypt.Conscrypt;
 import static org.junit.Assert.*;
 
 /** Disposable test peer. Use the same upstream library and a synthetic code only. */
@@ -22,7 +21,7 @@ public final class FixturePeer {
     public static boolean confirm(SSLSocket peer)throws Exception{
         var in=new DataInputStream(peer.getInputStream());
         var out=new DataOutputStream(peer.getOutputStream());
-        byte[] binding=Conscrypt.exportKeyingMaterial(peer,PairingConnectionCtx.EXPORTED_KEY_LABEL,null,64);
+        byte[] binding=android.net.ssl.SSLSockets.exportKeyingMaterial(peer,PairingConnectionCtx.EXPORTED_KEY_LABEL,null,64);
         byte[] synthetic=Arrays.copyOf("012345".getBytes(java.nio.charset.StandardCharsets.US_ASCII),70);
         System.arraycopy(binding,0,synthetic,6,64);
         var server=PairingAuthCtx.createBob(synthetic);
