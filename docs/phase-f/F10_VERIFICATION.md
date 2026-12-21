@@ -37,3 +37,9 @@ The device test uses instrumentation shell access. The full Lens wireless path, 
 Two earlier emulator jobs ran beyond the baseline while the new shell test kept its input open until output EOF. Their results are excluded. The final test closes input first with a 15-second test timeout. Both final jobs completed. App entries outside META-INF matched the preceding build byte for byte. The final APK hash matched both emulator input digests and the private Drive copy.
 
 Visible app mean PSS was 35.64 MiB with hardware drawing and 36.39 MiB with software drawing on API 33. API 35 recorded 36.31 and 40.19 MiB respectively. All four short runs exceeded 35 MiB. Instrumentation shares the process and these figures cannot establish gameplay resource use.
+
+## POCO quick check · reviewed 21 December 2026, 14:49 SGT
+
+Reported APK and certificate hashes matched Lens 10023. Three software-rendered samples over 20.122 seconds averaged 37.28 MiB PSS. Time-weighted process CPU was 2.31% of one core. Gauge measured 38.91 MiB and 2.36% in a separate short run. This comparison cannot establish a sustained improvement. The separate phone check recorded 43.33 MiB and an 80 ms scan.
+
+The report followed the last quick sample by 87.194 seconds. No shell snapshot or app preview was attached. Shell evidence expires after 60 seconds and is cleared when the activity stops. The preview time and pairing state are unknown, so expiry cannot be established. Repeat only the preview and export immediately without leaving Lens. No intervention, game performance or protection continuity qualified. Release remains blocked.
