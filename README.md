@@ -1,6 +1,14 @@
 # F7 Game Booster V1
 
-## Phase F4 · Pair Check
+## Phase F5 · Brick F7 Link
+
+21 December 2026, 12:03 SGT. Private read-only test build. **Release blocked.** Select Pair by notification, open the pairing dialog in Wireless debugging and wait for Pairing port found. Enter the six digits in the notification. Both manual fields support this phone’s IP:port and port alone. Use the main Wireless debugging page for the connection port after pairing. [Phone steps](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md) · [Audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F5_VERIFICATION.md) · [Draft #7](https://github.com/hellonenermy1/Brick-F7Booster/pull/7)
+
+- [Source d343ba3c86](https://github.com/hellonenermy1/Brick-F7Booster/commit/d343ba3c86e73f0a74c8fbe94e4c5c7c09bd3b94) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50724601597) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50724601675) · [Temporary package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50724601675/artifacts/17406210930)
+- Brick-F7Booster-PhaseF-Link.apk · 449,165 bytes · SHA-256 `1984b43cb77d950ad37c8d1d5bb29ff601e73049e7fe530915c8ddb431ab32a2`
+- Android 13 and 15 emulator controls passed. Real POCO discovery, pairing and live inspection require a phone check.
+
+## Historical Phase F4 · Pair Check
 
 21 December 2026, 08:43 SGT. Private read-only test build. **Release blocked.** Open Brick F7 Pair Check and select Pair by notification. Send the six digits in the Android reply. To skip discovery use the pairing port, one space and the six digits. Keep the pairing dialog open. Share only the short failure label. [Phone steps](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md) · [Audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F4_VERIFICATION.md) · [Draft #7](https://github.com/hellonenermy1/Brick-F7Booster/pull/7)
 
