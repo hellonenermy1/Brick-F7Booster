@@ -1,6 +1,14 @@
 # F7 Game Booster V1
 
-## Phase F5 · Brick F7 Link
+## Phase F6 · Brick F7 Meter
+
+21 December 2026, 12:28 SGT. **Release blocked.** Private diagnostic APK. A successful F5 read exposed inconsistent reporting between the wireless results and exported pressure table. Meter uses one timestamped snapshot for both views, distinguishes saved pairing from live access and shows app memory over recent samples. [Phone steps](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md) · [Audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F6_VERIFICATION.md) · [Draft #7](https://github.com/hellonenermy1/Brick-F7Booster/pull/7)
+
+- [Source f6c6125424](https://github.com/hellonenermy1/Brick-F7Booster/commit/f6c612542435ef5bb1b98717cd93abbf51b0b9ba) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50727197974) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50727197984) · [Temporary package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50727197984/artifacts/17407371796)
+- Brick-F7Booster-PhaseF-Meter.apk · 454,237 bytes · SHA-256 `f753f83c700db03e3e7cd6abc2bcb6fe3f070208cfcb90ba6b30334e20df13f7`
+- 41 tests passed per emulator on API 33 and 35. Physical F6 results pending. The separate installation requires its own pairing. Keep existing installations intact.
+
+## Historical Phase F5 · Brick F7 Link
 
 21 December 2026, 12:03 SGT. Private read-only test build. **Release blocked.** Select Pair by notification, open the pairing dialog in Wireless debugging and wait for Pairing port found. Enter the six digits in the notification. Both manual fields support this phone’s IP:port and port alone. Use the main Wireless debugging page for the connection port after pairing. [Phone steps](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md) · [Audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F5_VERIFICATION.md) · [Draft #7](https://github.com/hellonenermy1/Brick-F7Booster/pull/7)
 
