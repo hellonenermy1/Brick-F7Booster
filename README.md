@@ -6,7 +6,7 @@
 
 - [Source 32de65263f](https://github.com/hellonenermy1/Brick-F7Booster/commit/32de65263f713fa9a88629d1580a660a29ca4883) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50737986206) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50737986215) · [Temporary package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50737986215/artifacts/17411546140)
 - Brick-F7Booster-PhaseF-Gauge.apk · 474,681 bytes · SHA-256 `718b55f21585f983f469cae35638944fefa814015f964c1ab337f87d90078f6a`
-- 60 checks passed per emulator on API 33 and 35. Both rendering modes tested. Physical Gauge measurements pending. Existing installations stay separate.
+- 60 checks passed per emulator on API 33 and 35. Both rendering modes tested. 21 December 2026, 14:23 SGT. POCO quick check complete. Visible app memory averaged 38.91 MiB, down 56.8% from F8. Process CPU averaged 2.36% of one core over 20.107 seconds. Combined steady overhead remains unverified. Existing installations stay separate.
 
 ## Historical Phase F8 · Brick F7 Scope
 
