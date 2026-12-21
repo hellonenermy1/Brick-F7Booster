@@ -29,7 +29,7 @@ final class FieldReport {
     }
     static JSONObject capture(Activity a,SafetyRuntime runtime,ShellSnapshot shell,int[] answers,Budget budget)throws Exception{
         guard(budget);
-        var result=new JSONObject().put("schema",1).put("phase","F6").put("release","BLOCKED")
+        var result=new JSONObject().put("schema",1).put("phase","F7").put("release","BLOCKED")
             .put("app",BuildConfig.APPLICATION_ID).put("version",BuildConfig.VERSION_CODE)
             .put("capturedUtcMs",System.currentTimeMillis()).put("model",Build.MODEL).put("brand",Build.BRAND)
             .put("device",Build.DEVICE).put("api",Build.VERSION.SDK_INT).put("incremental",Build.VERSION.INCREMENTAL)
@@ -75,7 +75,11 @@ final class FieldReport {
         }
         int heat=-1;
         try{heat=power.getCurrentThermalStatus();}catch(RuntimeException unknown){/* unsupported */}
-        var input=PressureMonitor.sample(a,budget,heat).input();
+        var reading=PressureMonitor.sample(a,budget,heat);
+        var input=reading.input();
+        result.put("appMemoryKiB",new JSONObject(reading.breakdown()))
+            .put("osThresholdBytes",reading.threshold()>0?reading.threshold():JSONObject.NULL)
+            .put("ramSignal",PressureMonitor.fallback(input.memory().availableBytes(),reading.threshold(),input.memory().lowMemory()));
         result.put("thermal",input.thermal().name()).put("availableBytes",input.memory().availableBytes())
             .put("totalBytes",input.memory().totalBytes()).put("lowMemory",input.memory().lowMemory())
             .put("scanMs",input.end()-input.start()).put("workerNs",input.workerNanos()<0?JSONObject.NULL:input.workerNanos())
@@ -106,6 +110,8 @@ final class FieldReport {
             +"  ·  API "+o.getInt("api")+"\nBuild "+o.getString("incremental")
             +"\nWireless read "+(o.has("shell")?"observed":"unverified")+"  ·  Journal "+o.getString("journal")
             +"\nThermal "+o.getString("thermal")+"  ·  Available RAM "+o.getLong("availableBytes")/1048576+" MiB"
+            +"\nAndroid RAM · "+o.getString("ramSignal")
+            +(o.has("shell")?"\n"+o.getJSONObject("capabilities").getJSONObject("CPU").getString("reason"):"")
             +"\nApp PSS  ·  "+(o.isNull("appPssKiB")?"unknown":o.getLong("appPssKiB")/1024+" MiB (single sample)")
             +"\nManual observations  ·  "+tested+" OK  ·  "+failed+" problems  ·  "+(CASES.size()-tested-failed)+" pending"
             +"\nThis check cannot verify real-game performance or authorize changes.";

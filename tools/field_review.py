@@ -35,8 +35,8 @@ def read(path,limit):
 
 
 def review(data,digest,cert,frames=None):
-    require(data['schema']==1 and data['phase']=='F6' and data['version']==10019
-            and data['app']=='com.brick.f7booster.meter' and data['release']=='BLOCKED','wrong build')
+    require(data['schema']==1 and data['phase']=='F7' and data['version']==10020
+            and data['app']=='com.brick.f7booster.pulse' and data['release']=='BLOCKED','wrong build')
     require(data['crossProfileActions'] is False and type(data['visibleProfiles']) is int
             and data['visibleProfiles']>=-1,'profile guard')
     for key in ('firmwareHash' ,'apkSha256','signer'):
@@ -58,7 +58,18 @@ def review(data,digest,cert,frames=None):
     if data['thermal']!='NORMAL' or data['lowMemory'] or data['availableBytes']<858993460:
         issues.append('thermal or memory state unsuitable')
     pressure={'CPU_PSI','MEMORY_PSI','IO_PSI'}
-    wireless={'WIRELESS_ADB','ADB_TRANSPORT','SHELL_UID'} | pressure
+    wireless={'CPU','WIRELESS_ADB','ADB_TRANSPORT','SHELL_UID'} | pressure
+    threshold=data['osThresholdBytes']
+    require(threshold is None or type(threshold) is int and 0<threshold<=data['totalBytes'],'OS threshold')
+    expected=('CRITICAL' if data['availableBytes']<858993460 else 'OS_LOW' if data['lowMemory'] else
+              'UNKNOWN' if threshold is None else 'AT_OR_BELOW_THRESHOLD' if data['availableBytes']<=threshold else 'ABOVE_THRESHOLD')
+    require(data['ramSignal']==expected,'RAM signal mismatch')
+    if expected!='ABOVE_THRESHOLD':issues.append('check memory headroom')
+    samples=data.get('visibleAppPssKiB',[])
+    require(type(samples) is list and len(samples)<=12 and all(x is None or type(x) is int and x>0 for x in samples),'PSS samples')
+    pss=data.get('appPssKiB')
+    require(pss is None or type(pss) is int and pss>0,'app PSS')
+    if any(x is not None and x>=35840 for x in [pss]+samples):issues.append('app PSS sample at or above combined goal')
     pending=[]
     for name,item in data['capabilities'].items():
         require(item['status'] in STATUS and type(item['atMs']) is int and 0<=data['elapsedMs']-item['atMs']<=(60000 if name in wireless and 'shell' in data else 5000)
@@ -69,9 +80,15 @@ def review(data,digest,cert,frames=None):
         shell=data['shell']
         require(type(shell['user']) is int and type(shell['uid']) is int and shell['uid']==2000 and shell['transport']=='loopback-tls' and shell['user']==0
                 and type(shell['atMs']) is int and 0<=data['elapsedMs']-shell['atMs']<=60000,'invalid shell')
-        require(set(shell['sources'])==set('SHELL_UID CPU_PSI MEMORY_PSI IO_PSI MEMORY'.split())
+        require(set(shell['sources'])==set('CPU SHELL_UID CPU_PSI MEMORY_PSI IO_PSI MEMORY'.split())
                 and all(v in STATUS for v in shell['sources'].values()) and shell['sources']['SHELL_UID']=='SUPPORTED'
                 and not {'PRIMARY_USER','ADB_TRANSPORT','WIRELESS_ADB','SHELL_UID'}.intersection(pending),'inconsistent shell report')
+        cpu=shell['cpu']
+        require(cpu['scope']=='system' and shell['sources']['CPU']==data['capabilities']['CPU']['status'],'CPU scope')
+        if shell['sources']['CPU']=='SUPPORTED':
+            require(type(cpu['busyPercent']) in (float,int) and 0<=cpu['busyPercent']<=100
+                    and type(cpu['windowMs']) is int and 250<=cpu['windowMs']<=2000,'invalid aggregate CPU')
+        else:require('busyPercent' not in cpu and 'windowMs' not in cpu,'unknown CPU value')
         require(set(shell['pressure'])==pressure,'missing pressure')
         for k in wireless:
             cap=data['capabilities'][k]
@@ -120,7 +137,7 @@ def review(data,digest,cert,frames=None):
 
 if __name__=='__main__':
     root=Path(sys.argv[1])
-    apk=root/'Brick-F7Booster-PhaseF-Meter.apk'
+    apk=root/'Brick-F7Booster-PhaseF-Pulse.apk'
     digest=hashlib.sha256(apk.read_bytes()).hexdigest()
     cert=re.search('Signer #1 certificate SHA-256 digest: ([0-9a-f]{64})',(root/'APK_SIGNATURE.txt').read_text())[1]
     result=review(read(sys.argv[2],65536),digest,cert,read(sys.argv[3],128*1024*1024) if len(sys.argv)>3 else None)

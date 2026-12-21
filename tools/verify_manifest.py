@@ -4,7 +4,7 @@ import xml.etree.ElementTree as ET
 
 root = ET.parse(sys.argv[1]).getroot()
 a = '{http://schemas.android.com/apk/res/android}'
-assert root.get('package') == 'com.brick.f7booster.meter'
+assert root.get('package') == 'com.brick.f7booster.pulse'
 assert root.get(a + 'sharedUserId') is None
 permissions = {x.get(a + 'name') for tag in ('uses-permission', 'uses-permission-sdk-23') for x in root.findall(tag)}
 assert permissions == {'android.permission.FOREGROUND_SERVICE', 'android.permission.POST_NOTIFICATIONS', 'android.permission.INTERNET', 'android.permission.QUERY_ALL_PACKAGES'}, permissions

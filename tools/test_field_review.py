@@ -2,15 +2,18 @@
 from copy import deepcopy
 from field_review import review,KEYS,CASES,DISABLED,PIN,unique
 digest,cert='0'*64,'1'*64
-base=dict(visibleProfiles=2,crossProfileActions=False,schema=1,phase='F6',version=10019,app='com.brick.f7booster.meter',release='BLOCKED',
+base=dict(visibleProfiles=2,crossProfileActions=False,schema=1,phase='F7',version=10020,app='com.brick.f7booster.pulse',release='BLOCKED',
           firmwareHash='2'*64,apkSha256=digest,signer=cert,disabled=list(DISABLED),brand='POCO',model='fixture',
           incremental=PIN,api=35,emulatorHint=False,interactive=True,locked=False,charging=False,interrupted=False,
           lowMemory=False,thermal='NORMAL',journal='EMPTY',availableBytes=2000000000,totalBytes=8000000000,
           elapsedMs=70000,storageAvailable=9000000000,capturedUtcMs=1,scanMs=10,
           capabilities={k:dict(status='SUPPORTED',atMs=69999,reason='fixture') for k in KEYS},
           manual=dict.fromkeys(CASES,'Observed OK'),shell=dict(uid=2000,user=0,transport='loopback-tls',atMs=69999,
-          sources=dict.fromkeys('SHELL_UID CPU_PSI MEMORY_PSI IO_PSI MEMORY'.split(),'SUPPORTED')))
-wireless=set('WIRELESS_ADB ADB_TRANSPORT SHELL_UID CPU_PSI MEMORY_PSI IO_PSI'.split())
+          sources=dict.fromkeys('CPU SHELL_UID CPU_PSI MEMORY_PSI IO_PSI MEMORY'.split(),'SUPPORTED')))
+wireless=set('CPU WIRELESS_ADB ADB_TRANSPORT SHELL_UID CPU_PSI MEMORY_PSI IO_PSI'.split())
+base['osThresholdBytes']=500000000
+base['ramSignal']='ABOVE_THRESHOLD'
+base['shell']['cpu']=dict(scope='system',busyPercent=40,windowMs=300)
 base['shell']['pressure']={k:dict(reason='fixture',someAvg10Percent=0) for k in ('CPU_PSI','MEMORY_PSI','IO_PSI')}
 def check(x):
     result=review(x,digest,cert)
@@ -46,7 +49,17 @@ for name in wireless:
     try:check(y)
     except ValueError:continue
     raise AssertionError('mixed timestamps')
+for key,value in [('scope','package'),('busyPercent',True),('busyPercent',101),('windowMs',249),('windowMs',2001)]:
+    y=deepcopy(base);y['shell']['cpu'][key]=value
+    try:check(y)
+    except ValueError:continue
+    raise AssertionError('bad CPU estimate')
+for key,value in [('ramSignal','CRITICAL'),('visibleAppPssKiB',[1]*13),('osThresholdBytes',False)]:
+    y=deepcopy(base);y[key]=value
+    try:check(y)
+    except ValueError:continue
+    raise AssertionError('bad memory evidence')
 try:unique([('a',0),('a',1)])
 except ValueError:pass
 else:raise AssertionError('duplicate accepted')
-print('PASS F6 release interlock, 20 manual failures, 23 missing capabilities and malformed controls')
+print('PASS F7 release interlock, 20 manual failures, 23 missing capabilities and malformed controls')

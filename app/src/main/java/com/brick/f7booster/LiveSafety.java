@@ -62,11 +62,26 @@ public final class LiveSafety {
         }catch(RuntimeException unavailable){/* unknown remains a veto */}
         if(app.category==ApplicationInfo.CATEGORY_AUDIO||app.category==ApplicationInfo.CATEGORY_VIDEO)
             safety.record(Protection.Risk.MEDIA,SafetySnapshot.State.PROTECTED,"Media category, idle not verified",now);
-        var running=context.getSystemService(ActivityManager.class).getRunningAppProcesses();
-        if(running!=null)for(var process:running)if(process.uid==identity.uid()&&process.importance<=ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE)safety.record(Protection.Risk.VISIBLE,SafetySnapshot.State.PROTECTED,"Possibly visible UID",now);
+        try{
+            var running=context.getSystemService(ActivityManager.class).getRunningAppProcesses();
+            if(running!=null)for(var process:running)
+                if(process.uid==identity.uid())protectImportance(safety,process.importance,now);
+        }catch(RuntimeException ignored){/* absence of process visibility never clears protection */}
+        if(app.category==ApplicationInfo.CATEGORY_SOCIAL)
+            safety.record(Protection.Risk.CHAT,SafetySnapshot.State.PROTECTED,"Social app category",now);
+        if(app.category==ApplicationInfo.CATEGORY_MAPS)
+            safety.record(Protection.Risk.NAVIGATION,SafetySnapshot.State.PROTECTED,"Maps app category",now);
         // Vendor/privileged roles, calls/navigation/transfers/dependencies are not proven clear
         // by these public APIs. The complete flag remains false and intervention is denied.
         return safety;
+    }
+    static void protectImportance(SafetySnapshot safety,int importance,long now){
+        if(importance==ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND_SERVICE)
+            safety.record(Protection.Risk.FOREGROUND_SERVICE,SafetySnapshot.State.PROTECTED,"Foreground service observed",now);
+        if(importance<=ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE)
+            safety.record(Protection.Risk.VISIBLE,SafetySnapshot.State.PROTECTED,"Possibly visible UID",now);
+        else if(importance<=ActivityManager.RunningAppProcessInfo.IMPORTANCE_PERCEPTIBLE)
+            safety.record(Protection.Risk.DEPENDENCY,SafetySnapshot.State.PROTECTED,"Perceptible UID",now);
     }
     private static void flag(SafetySnapshot s,Protection.Risk risk,boolean protectedValue,String source,long now){s.record(risk,protectedValue?SafetySnapshot.State.PROTECTED:SafetySnapshot.State.CLEAR,source,now);}
     private LiveSafety(){}

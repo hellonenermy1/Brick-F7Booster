@@ -4,16 +4,16 @@
 
 ## First check on the phone
 
-1. Install Brick-F7Booster-PhaseF-Meter.apk in the main space. This debug package uses com.brick.f7booster.meter. Keep previous apps and their recovery records intact. Never install the AndroidTest APK on a personal phone.
-2. Open Brick F7 Meter. Choose Pair by notification and allow notifications. On the Developer options screen open Wireless debugging and enable it on trusted Wi-Fi. Tap Pair device with pairing code.
+1. Install Brick-F7Booster-PhaseF-Pulse.apk in the main space. This debug package uses com.brick.f7booster.pulse. Keep previous apps and their recovery records intact. Never install the AndroidTest APK on a personal phone.
+2. Open Brick F7 Pulse. Choose Pair by notification and allow notifications. On the Developer options screen open Wireless debugging and enable it on trusted Wi-Fi. Tap Pair device with pairing code.
 3. Keep the pairing dialog open. Expand the notification. When the pairing port is found, tap Enter code and send the six digits. If discovery stalls, tap Port + code and send the port from that dialog, one space and the code. Keep replies private. A visible foreground service runs for at most two minutes. Tap Cancel to stop the search.
 4. Tap the success notification to connect. If the connection port cannot be found, leave Wireless debugging on and use the main Wireless debugging page. Paste the full IP:port from that page or just the port into Connection IP:port or port, then tap Connect and inspect. Pairing and connection ports differ. For manual pairing, use split screen and the IP:port in the pairing code dialog. Addresses must belong to this phone. Turn off wireless debugging after testing.
 5. Keep Second Space and Dual Apps intact. Primary user measures the app's current unmanaged user 0. Visible profiles are a partial count. Cross-profile operations stay disabled. Game selection and intervention previews keep their stricter profile gate.
 6. Check the phone's actual model and HyperOS version manually. Recheck after an update or reboot. Display refresh rate cannot establish game FPS.
 
-## Checking Meter without a game
+## Checking Pulse without a game
 
-The wireless debugging entry for this build is Brick-F7-Meter. A saved pairing is local history. Select Find connection and inspect for a new check. After Snapshot complete, tap Run phone check within 60 seconds and select View JSON or Save report. Keep the pairing code private. No screenshots of the pairing dialog are needed.
+The wireless debugging entry for this build is Brick-F7-Pulse. A saved pairing is local history. Select Find connection and inspect for a new check. After Snapshot complete, tap Run phone check within 60 seconds and select View JSON or Save report. Keep the pairing code private. No screenshots of the pairing dialog are needed.
 
 A wireless snapshot closes after use. Inspect again to check reconnection. A recent verified port can be reused for five minutes in the same activity. After a failed attempt tap Find connection and inspect again for fresh discovery or use Manual ports. Turning off wireless debugging ends wireless access. Local diagnostics remain available.
 

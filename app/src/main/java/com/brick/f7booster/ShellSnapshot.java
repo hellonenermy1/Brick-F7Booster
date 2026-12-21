@@ -6,7 +6,10 @@ import java.util.*;
 import org.json.*;
 
 /** One closed connection. Only the display and field export consume these observations. */
-record ShellSnapshot(long at, long availableBytes, Map<Key,Reading> pressure) {
+record ShellSnapshot(long at, long availableBytes, Map<Key,Reading> pressure,CpuWindow.Estimate cpu) {
+    ShellSnapshot(long at,long availableBytes,Map<Key,Reading> pressure){
+        this(at,availableBytes,pressure,CpuWindow.measure(null,null,0));
+    }
     static final List<Key> PSI=List.of(Key.CPU_PSI,Key.MEMORY_PSI,Key.IO_PSI);
     ShellSnapshot {
         pressure=Map.copyOf(pressure);
@@ -32,13 +35,20 @@ record ShellSnapshot(long at, long availableBytes, Map<Key,Reading> pressure) {
     static boolean fresh(ShellSnapshot shell,long now){
         return shell!=null&&now>=shell.at&&now-shell.at<=60000;
     }
+    String cpuSummary(){
+        return cpu.busy().isPresent()?String.format(Locale.ROOT,"System CPU %.1f%% across cores over %d ms",cpu.busy().getAsDouble(),cpu.windowMs()):cpu.reason();
+    }
     void overlay(Map<Key,Observation> display){
         for(var key:List.of(Key.WIRELESS_ADB,Key.ADB_TRANSPORT,Key.SHELL_UID))
             display.put(key,new Observation(Status.SUPPORTED,at,"Wireless snapshot. Connection closed, read only"));
+        display.put(Key.CPU,new Observation(cpu.status(),at,cpuSummary()+". No per-app attribution"));
         pressure.forEach((key,r)->display.put(key,new Observation(r.status,at,"Wireless snapshot. "+r.detail())));
     }
     JSONObject json()throws JSONException{
         var sources=new JSONObject().put("SHELL_UID","SUPPORTED").put("MEMORY",availableBytes>=0?"SUPPORTED":"UNVERIFIED");
+        sources.put("CPU",cpu.status().name());
+        var usage=new JSONObject().put("scope","system").put("reason",cpu.reason());
+        if(cpu.busy().isPresent())usage.put("busyPercent",cpu.busy().getAsDouble()).put("windowMs",cpu.windowMs());
         var readings=new JSONObject();
         for(var key:PSI){
             var r=pressure.get(key);
@@ -51,11 +61,12 @@ record ShellSnapshot(long at, long availableBytes, Map<Key,Reading> pressure) {
             readings.put(key.name(),item);
         }
         return new JSONObject().put("transport","loopback-tls").put("user",0).put("uid",2000)
-            .put("atMs",at).put("sources",sources).put("pressure",readings)
+            .put("atMs",at).put("sources",sources).put("pressure",readings).put("cpu",usage)
             .put("availableBytes",availableBytes>=0?availableBytes:JSONObject.NULL);
     }
     String describe(){
         var out=new StringBuilder("Wireless read-only sources\nSHELL_UID: SUPPORTED\n");
+        out.append(cpuSummary()).append("\n");
         out.append(availableBytes>=0?"Available MiB: "+availableBytes/1048576:"Memory unknown");
         for(var key:PSI){
             var r=pressure.get(key);

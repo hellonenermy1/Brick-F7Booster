@@ -46,9 +46,10 @@ final class WirelessReader extends AbsAdbConnectionManager {
     }
     @Override protected PrivateKey getPrivateKey(){return key;}
     @Override protected Certificate getCertificate(){return certificate;}
-    @Override protected String getDeviceName(){return "Brick-F7-Meter";}
+    @Override protected String getDeviceName(){return "Brick-F7-Pulse";}
     private enum Read {
         UID("id -u"), USER("am get-current-user"), MEMORY("cat /proc/meminfo"),
+        CPU_TOTAL("head -n 1 /proc/stat"),
         CPU_PSI("cat /proc/pressure/cpu"), MEMORY_PSI("cat /proc/pressure/memory"), IO_PSI("cat /proc/pressure/io");
         final String command;
         Read(String command){this.command=command;}
@@ -90,13 +91,19 @@ final class WirelessReader extends AbsAdbConnectionManager {
             if(previous!=null&&!previous.equals(fingerprint))throw new java.security.cert.CertificateException("Re-pair after daemon change");
             String uid=client.read(Read.UID);
             if(!"2000".equals(uid)||!allowed(uid,client.read(Read.USER)))throw new SecurityException();
+            String first=client.read(Read.CPU_TOTAL);
+            long start=android.os.SystemClock.elapsedRealtime();
             var memory=MeminfoParser.parse(client.read(Read.MEMORY));
             var readings=new java.util.EnumMap<Capabilities.Key,ShellSnapshot.Reading>(Capabilities.Key.class);
             for(var key:ShellSnapshot.PSI)
                 readings.put(key,ShellSnapshot.Reading.read(client.read(Read.valueOf(key.name()))));
+            long remaining=300-(android.os.SystemClock.elapsedRealtime()-start);
+            if(first.startsWith("cpu ")&&remaining>0)Thread.sleep(remaining);
+            String second=first.startsWith("cpu ")?client.read(Read.CPU_TOTAL):null;
+            var cpu=CpuWindow.measure(first,second,android.os.SystemClock.elapsedRealtime()-start);
             if(!allowed(uid,client.read(Read.USER))||!AndroidIdentity.primaryReader(context))throw new SecurityException();
             if(previous==null&&!prefs.edit().putString("daemon",fingerprint).commit())throw new IOException();
-            return new ShellSnapshot(android.os.SystemClock.elapsedRealtime(),memory.map(m->m.availableBytes()).orElse(-1L),readings);
+            return new ShellSnapshot(android.os.SystemClock.elapsedRealtime(),memory.map(m->m.availableBytes()).orElse(-1L),readings,cpu);
         }catch(Exception|LinkageError failure){
             if(code!=null)throw PairFailure.classify(gate.stage(),failure);
             throw failure;

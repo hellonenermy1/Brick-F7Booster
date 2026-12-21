@@ -79,11 +79,16 @@ public final class MainActivity extends Activity {
         var budget=new Budget(SystemClock.elapsedRealtime());
         int[] answers=observations.clone();
         var shell=recentShell;
+        var samples=pssWindow.snapshot();
+        var window=InterruptionGuard.window(this);
         report.setText(R.string.field_busy);
         task=worker.submit(()->{
             try{
                 var runtime=((App)getApplication()).runtime();
                 var data=FieldReport.capture(this,runtime,shell,answers,budget);
+                var series=new org.json.JSONArray();
+                for(long value:samples)series.put(value>0?value:org.json.JSONObject.NULL);
+                data.put("visibleAppPssKiB",series).put("diagnosticWindowAtTap",window.name());
                 String summary=FieldReport.summary(data);
                 String json=data.toString(2);
                 runOnUiThread(()->{
@@ -154,6 +159,7 @@ public final class MainActivity extends Activity {
         if(which!=page){cancelWork();report.setText("");}
         if(which<0||which>=pages.length)which=0;
         if(which!=2)inventory=null;
+        if(page!=0&&which!=page)pages[page].removeAllViews();
         if(which!=0&&pages[which].getChildCount()==0)buildTab(which);
         page=which;
         for(int i=0;i<pages.length;i++){
@@ -174,7 +180,7 @@ public final class MainActivity extends Activity {
         var entry=current;
         String text=entry==null?"Choose a game\nSafe  ·  Read-only":entry.line();
         hero.setText(text);
-        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Wireless snapshot • Closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in Meter");
+        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Wireless snapshot • Closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in Pulse");
         String status=link+"  ·  Boost and restore writes disabled";
         bridge.setText(status);
     }
@@ -647,7 +653,21 @@ public final class MainActivity extends Activity {
         task=worker.submit(()->{
             try{
                 var context=getApplicationContext();
-                int port=hint!=0&&LocalDiscovery.occupied(hint)?hint:LocalDiscovery.find(context,false);
+                boolean tried=hint!=0&&LocalDiscovery.occupied(hint);
+                if(tried){
+                    if(!started||generation.get()!=expected)return;
+                    try{
+                        var cached=WirelessReader.run(context,hint,null);
+                        runOnUiThread(()->{
+                            if(started&&generation.get()==expected)showSnapshot(cached,hint);
+                        });
+                        return;
+                    }catch(java.net.ConnectException refused){
+                        if(!started||generation.get()!=expected||Thread.currentThread().isInterrupted())return;
+                    }
+                }
+                int port=LocalDiscovery.find(context,false);
+                if(tried&&hint==port)throw new java.net.ConnectException();
                 if(!started||generation.get()!=expected)return;
                 var snapshot=WirelessReader.run(context,port,null);
                 runOnUiThread(()->{
@@ -716,6 +736,6 @@ public final class MainActivity extends Activity {
     @Override public void onMultiWindowModeChanged(boolean active,android.content.res.Configuration config){super.onMultiWindowModeChanged(active,config);if(active){windows.multiWindow(SystemClock.elapsedRealtime());interruptSession();}}
     @Override public void onPictureInPictureModeChanged(boolean active,android.content.res.Configuration config){super.onPictureInPictureModeChanged(active,config);if(active){windows.picture(SystemClock.elapsedRealtime());interruptSession();}}
     private void interruptSession(){stopPressure(R.string.pressure_stopped);if(windows.active())windowStatus.setText(windows.summary());SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Window interrupted");}
-    @Override protected void onStop(){started=false;bridge.removeCallbacks(expireSnapshot);inventory=null;codeInput.getText().clear();recentShell=null;if(!choosingDestination)pendingField=null;current=null;selected=null;if(windows.active())endReview();dismissPicker();SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null){r.observer(null);r.visible(false);}if(receivers){unregisterReceiver(changes);receivers=false;}cancelWork();try{power.removeThermalStatusListener(thermalListener);}catch(RuntimeException ignored){/* unavailable */}thermalKnown=false;super.onStop();}
+    @Override protected void onStop(){started=false;pssWindow.clear();report.setText("");bridge.removeCallbacks(expireSnapshot);inventory=null;codeInput.getText().clear();recentShell=null;if(!choosingDestination)pendingField=null;current=null;selected=null;if(windows.active())endReview();dismissPicker();SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null){r.observer(null);r.visible(false);}if(receivers){unregisterReceiver(changes);receivers=false;}cancelWork();try{power.removeThermalStatusListener(thermalListener);}catch(RuntimeException ignored){/* unavailable */}thermalKnown=false;super.onStop();}
     @Override protected void onDestroy(){worker.shutdownNow();super.onDestroy();}
 }

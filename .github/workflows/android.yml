@@ -53,17 +53,17 @@ jobs:
           mkdir -p dist
           cp phase-f-build.log dist/BUILD_LOG.txt
           gradle --no-daemon --offline :app:dependencies --configuration debugRuntimeClasspath > dist/RUNTIME_DEPENDENCIES.txt
-          cp app/build/outputs/apk/debug/app-debug.apk dist/Brick-F7Booster-PhaseF-Meter.apk
-          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk dist/PhaseF6-AndroidTest.apk
+          cp app/build/outputs/apk/debug/app-debug.apk dist/Brick-F7Booster-PhaseF-Pulse.apk
+          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk dist/PhaseF7-AndroidTest.apk
           git archive --format=zip HEAD -o dist/PhaseF-Exact-Source.zip
           git rev-parse HEAD > dist/SOURCE_COMMIT.txt
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs dist/Brick-F7Booster-PhaseF-Meter.apk > dist/APK_SIGNATURE.txt
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs dist/Brick-F7Booster-PhaseF-Pulse.apk > dist/APK_SIGNATURE.txt
           gradle --no-daemon --offline :app:dependencies --configuration releaseRuntimeClasspath > dist/RELEASE_DEPENDENCIES.txt
           python3 tools/runtime_bom.py
           python3 tools/verify_manifest.py app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml
           python3 tools/check_signing.py > dist/SIGNING_TEST.txt
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging dist/Brick-F7Booster-PhaseF-Meter.apk > dist/APK_MANIFEST.txt
-          sha256sum dist/Brick-F7Booster-PhaseF-Meter.apk dist/PhaseF-Exact-Source.zip dist/PhaseF6-AndroidTest.apk > dist/SHA256SUMS
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging dist/Brick-F7Booster-PhaseF-Pulse.apk > dist/APK_MANIFEST.txt
+          sha256sum dist/Brick-F7Booster-PhaseF-Pulse.apk dist/PhaseF-Exact-Source.zip dist/PhaseF7-AndroidTest.apk > dist/SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -133,7 +133,7 @@ jobs:
       - run: python3 tools/package_phase_f.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: phase-f6-complete-verified-package
-          path: Brick-F7Booster-PhaseF6-Verified-Package.zip
+          name: phase-f7-complete-verified-package
+          path: Brick-F7Booster-PhaseF7-Verified-Package.zip
           if-no-files-found: error
           retention-days: 14

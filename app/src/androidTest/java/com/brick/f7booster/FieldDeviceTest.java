@@ -66,6 +66,62 @@ public final class FieldDeviceTest {
         samples.clear();
         assertTrue(samples.describe().contains("0/0"));
     }
+    private static final String FIRST="cpu  10 10 10 10 10 10 10 10 0 0";
+    private static final String SECOND="cpu  30 20 20 50 20 15 15 10 10 2";
+    @Test public void systemTicksExcludeGuestDuplication(){
+        var cpu=CpuWindow.measure(FIRST,SECOND,300);
+        assertEquals(Capabilities.Status.SUPPORTED,cpu.status());
+        assertEquals(50,cpu.busy().orElseThrow(),0.00001);
+        assertEquals(300,cpu.windowMs());
+    }
+    @Test public void invalidCountersHaveNoEstimate(){
+        for(String value:new String[]{null,FIRST,"cpu0 1",SECOND+" extra",SECOND+"\nother",
+                SECOND.replace("30","0"),SECOND.replace("30","999999999999999999999999")})
+            assertFalse(CpuWindow.measure(FIRST,value,300).busy().isPresent());
+        for(long ms:new long[]{-1,0,249,2001})assertFalse(CpuWindow.measure(FIRST,SECOND,ms).busy().isPresent());
+    }
+    @Test public void systemCpuAndStallsAreIndependent()throws Exception{
+        var cpu=CpuWindow.measure("head: /proc/stat: Permission denied",null,0);
+        var shell=new ShellSnapshot(55,1,fixture(55).pressure(),cpu);
+        assertEquals("DENIED",shell.json().getJSONObject("sources").getString("CPU"));
+        assertFalse(shell.json().getJSONObject("cpu").has("busyPercent"));
+        var measured=new ShellSnapshot(56,1,fixture(56).pressure(),CpuWindow.measure(FIRST,SECOND,300));
+        var map=new java.util.EnumMap<Capabilities.Key,Capabilities.Observation>(Capabilities.Key.class);
+        measured.overlay(map);
+        assertEquals(Capabilities.Status.SUPPORTED,map.get(Capabilities.Key.CPU).status());
+        assertEquals(Capabilities.Status.DENIED,map.get(Capabilities.Key.CPU_PSI).status());
+        assertEquals(50,measured.json().getJSONObject("cpu").getDouble("busyPercent"),0);
+    }
+    @Test public void androidMemoryThreshold(){
+        long gib=1073741824L;
+        assertEquals("CRITICAL",PressureMonitor.fallback(0,gib,false));
+        assertEquals("OS_LOW",PressureMonitor.fallback(2*gib,gib,true));
+        assertEquals("UNKNOWN",PressureMonitor.fallback(gib,0,false));
+        assertEquals("AT_OR_BELOW_THRESHOLD",PressureMonitor.fallback(gib,gib,false));
+        assertEquals("ABOVE_THRESHOLD",PressureMonitor.fallback(gib+1,gib,false));
+    }
+    @Test public void recentSamplesAreOrderedAndDetached(){
+        var w=new PssWindow();
+        for(int i=0;i<15;i++)w.add(i);
+        long[] values=w.snapshot();
+        assertEquals(12,values.length);
+        assertEquals(3,values[0]);
+        assertEquals(14,values[11]);
+        values[0]=0;
+        assertEquals(3,w.snapshot()[0]);
+        w.clear();
+        assertEquals(0,w.snapshot().length);
+    }
+    @Test public void foregroundServicesStayProtected()throws Exception{
+        var ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        var safety=new SafetySnapshot(AndroidIdentity.resolve(ctx,ctx.getPackageName()));
+        LiveSafety.protectImportance(safety,android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND_SERVICE,1);
+        LiveSafety.protectImportance(safety,android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_CACHED,2);
+        assertTrue(safety.evidence(2,5).risks().contains(Protection.Risk.FOREGROUND_SERVICE));
+        assertFalse(safety.evidence(2,5).complete());
+        LiveSafety.protectImportance(safety,android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_PERCEPTIBLE,3);
+        assertTrue(safety.evidence(3,5).risks().contains(Protection.Risk.DEPENDENCY));
+    }
     @Test public void neverEnables(){
         assertEquals(20,FieldReport.CASES.size());
         for(var op:ReleaseGate.Operation.values())assertEquals(op==ReleaseGate.Operation.INSPECT,ReleaseGate.permits(op));
@@ -91,7 +147,7 @@ public final class FieldDeviceTest {
             assertEquals(64,data.getString("apkSha256").length());
             assertTrue(FieldReport.summary(data).contains("20 pending"));
             String raw=data.toString(2);
-            assertFalse(raw.contains("com.brick.f7booster.meter.test"));
+            assertFalse(raw.contains("com.brick.f7booster.pulse.test"));
             assertFalse(raw.contains("serial"));
             Files.write(ctx.getFilesDir().toPath().resolve("field-control.json"),raw.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         }
