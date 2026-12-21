@@ -38,3 +38,11 @@ The supplied report matches the tested APK and signing certificate digests. Offl
 Android reported 4.97 GiB available, above the 216 MiB threshold, with no low-memory flag and normal thermal state. The seven app memory categories sum to the 90.25 MiB single PSS sample. Graphics was the largest at 30.41 MiB. The empty visible monitor array precludes any steady estimate. No game performance or causal memory saving is inferred.
 
 Code review showed a 180-second interval when PSS reaches 35 MiB, so the previous two-minute instructions cannot guarantee a second sample. The first sample is requested immediately. Starting another run or stopping the activity clears history. The report cannot determine why this particular array was empty. Collect by displayed count and export directly from the monitor. No repeat wireless check needed for this memory question. All 20 manual cases are untested. Issue #2 remains open. Documentation only.
+
+## Second field check · 21 December 2026, 13:13 SGT
+
+The reported app digest and certificate match the packaged Pulse build. Another closed wireless read recorded 48.6% aggregate CPU over 358 ms. The phone reported normal thermal status, 4.47 GiB available and no low-memory flag. The local scan took 36 ms. CPU and memory pressure access remained denied.
+
+The monitor screenshot showed one valid app sample at 103.7 MiB. Roughly five minutes later, the phone check reported 78.3 MiB. All seven categories sum to the reported PSS, with graphics largest at 28.9 MiB. These are separate observations. The second export again contained no monitor samples. Those observations cannot establish steady usage, a leak, or a performance gain. The precise event that cleared the buffer is unknown.
+
+Before requesting another timed test, verify sample retention through activity stops, recreation, wireless inspection and report capture. Distinguish missing history from monitor inactivity. Keep the buffer bounded and transient. No raw device data attached. Read-only gate unchanged.
