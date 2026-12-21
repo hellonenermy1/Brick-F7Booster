@@ -1,6 +1,14 @@
 # F7 Game Booster V1
 
-## Phase F9 · Brick F7 Gauge
+## Phase F10 · Brick F7 Lens
+
+21 December 2026, 14:45 SGT. **Release blocked.** Private read-only build. After pairing, use **Preview one app · CPU and cleanup**. Choose a recently opened app and use **Run phone check** within 60 seconds. [Phone steps](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md) · [Audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F10_VERIFICATION.md) · [Draft #7](https://github.com/hellonenermy1/Brick-F7Booster/pull/7)
+
+- [Source a70e76376a](https://github.com/hellonenermy1/Brick-F7Booster/commit/a70e76376a8b2cc81c3acfd347a943727275b270) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50744425419) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50744425404) · [Temporary package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50744425404/artifacts/17413069988)
+- Brick-F7Booster-PhaseF-Lens.apk · 485,629 bytes · SHA-256 `4cfbd434311ed3a15d1877ec995e812ca2d3a25e19c29b2abcd4467d7933a16e`
+- 66 instrumentation checks passed on each of API 33 and 35. Physical POCO verification pending. F10 uses a separate app ID and needs its own pairing.
+
+## Historical Phase F9 · Brick F7 Gauge
 
 21 December 2026, 13:55 SGT. **Release blocked.** Private read-only diagnostic build. Select **Start or stop 20-second memory check**, wait for three samples and tap **Run phone check**. No pairing or game required. [Phone steps](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md) · [Audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F9_VERIFICATION.md) · [Draft #7](https://github.com/hellonenermy1/Brick-F7Booster/pull/7)
 
