@@ -9,20 +9,27 @@ final class MonitorHistory {
     private record Point(long at,long cpu,long kib){}
     private final ArrayDeque<Point> points=new ArrayDeque<>(12);
     private long active,recorded;
+    private String reason="NONE";
+    private int packageEvents;
+    synchronized void packageChanged(long id){
+        if(id==active&&packageEvents<1000)packageEvents++;
+    }
     private String state="NO_RUN",kind="NONE";
     synchronized long begin(){
-        state="WAITING";
+        state="WAITING";reason="NONE";packageEvents=0;
         return ++active;
     }
-    synchronized void stop(long id,boolean complete){
+    synchronized void stop(long id,boolean complete){stop(id,complete,"CANCELLED");}
+    synchronized void stop(long id,boolean complete,String why){
         if(id!=active)return;
         active++;
+        reason=complete?"FINISHED":why;
         state=recorded==id?(complete?"COMPLETE":"STOPPED"):"NO_NEW_SAMPLE";
     }
     synchronized void clear(){
         active++;
         points.clear();
-        state="CLEARED";
+        state="CLEARED";reason="NONE";packageEvents=0;
         kind="NONE";
     }
     synchronized boolean add(long id,boolean quick,long at,long cpu,long kib){
@@ -39,7 +46,7 @@ final class MonitorHistory {
         return true;
     }
     private void expire(long now){
-        if(!points.isEmpty()&&(now<points.getLast().at()||now-points.getLast().at()>TTL)){
+        if(!points.isEmpty()&&now-points.getLast().at()>TTL){
             points.clear();
             kind="NONE";
             if(!state.equals("WAITING"))state="EXPIRED";
@@ -50,7 +57,7 @@ final class MonitorHistory {
         if(points.isEmpty())return "No retained monitor samples · "+state;
         var w=new PssWindow();
         for(var point:points)w.add(point.kib());
-        return w.describe()+"\n"+kind+" · "+state+" · last reading "+(now-points.getLast().at())/1000+" s ago";
+        return w.describe()+"\n"+kind+" · "+state+(state.equals("STOPPED")?" · "+reason:"")+" · last reading "+(now-points.getLast().at())/1000+" s ago";
     }
     synchronized void attach(JSONObject report,long now)throws JSONException{
         expire(now);
@@ -69,6 +76,7 @@ final class MonitorHistory {
             previous=p;
         }
         report.put("visibleAppPssKiB",values).put("monitorAtMs",times)
+            .put("monitorStopReason",reason).put("monitorPackageEvents",packageEvents)
             .put("monitorState",state).put("monitorKind",kind)
             .put("appProcessCpuPercentOneCore",cpu);
     }

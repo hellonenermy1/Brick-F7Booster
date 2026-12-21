@@ -216,6 +216,9 @@ public final class FieldDeviceTest {
                 SystemClock.sleep(100);
             }while(SystemClock.elapsedRealtime()<limit);
             assertTrue(clicked.get());
+            // Exercise the real invalidation path without installing or modifying any package.
+            scenario.onActivity(a->a.changes.onReceive(a,new android.content.Intent(
+                android.content.Intent.ACTION_PACKAGE_CHANGED,android.net.Uri.parse("package:com.example.fixture"))));
             limit=SystemClock.elapsedRealtime()+35000;
             String state;
             do{
@@ -223,7 +226,10 @@ public final class FieldDeviceTest {
                 state=dump(app.readings,SystemClock.elapsedRealtime()).getString("monitorState");
                 if(!state.equals("WAITING")&&!state.equals("RUNNING"))break;
             }while(SystemClock.elapsedRealtime()<limit);
-            assertEquals("COMPLETE",state);
+            var evidence=dump(app.readings,SystemClock.elapsedRealtime());
+            assertEquals(evidence.toString(),"COMPLETE",state);
+            assertTrue(evidence.getInt("monitorPackageEvents")>=1);
+            assertEquals("FINISHED",evidence.getString("monitorStopReason"));
             scenario.recreate();
             var ref=new AtomicReference<MainActivity>();
             scenario.onActivity(ref::set);

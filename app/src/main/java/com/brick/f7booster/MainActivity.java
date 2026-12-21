@@ -38,8 +38,14 @@ public final class MainActivity extends Activity {
     private TextView recoveryStatus;
     private volatile SafetyRuntime.Preview selected;
     private boolean receivers;
-    private final BroadcastReceiver changes=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent intent){SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Package/profile/screen changed");recentShell=null;pendingField=null;selected=null;current=null;refreshHero();inventory=null;dismissPicker();
-        if(!localSnapshot || !"package".equals(intent.getScheme())){
+    final BroadcastReceiver changes=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent intent){SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Package/profile/screen changed");recentShell=null;pendingField=null;selected=null;current=null;refreshHero();inventory=null;dismissPicker();
+        // Package invalidation still clears identity and wireless evidence above.
+        // A visible, process-only short check has no package selection or write authority.
+        boolean packageChange="package".equals(intent.getScheme());
+        if(packageChange&&monitor!=null&&quick){
+            historyBuffer.packageChanged(monitorId);
+        }else if(!localSnapshot||!packageChange){
+            stopPressure(R.string.pressure_stopped,"DEVICE_CHANGE");
             cancelWork();report.setText(R.string.invalidated);
         }
         updateStatus();}};
@@ -531,8 +537,12 @@ public final class MainActivity extends Activity {
     private final Runnable nextSample=this::samplePressure;
     private final Runnable timeoutSample=()->stopPressure(R.string.pressure_timeout);
     private void stopPressure(int message){
+        stopPressure(message,message==R.string.pressure_timeout?"TIMEOUT_OR_READ_ERROR":
+            message==R.string.pressure_thermal?"THERMAL":"CANCELLED");
+    }
+    private void stopPressure(int message,String reason){
         if(monitor==null)return;
-        historyBuffer.stop(monitorId,quick&&count==3);
+        historyBuffer.stop(monitorId,quick&&count==3,reason);
         monitor=null;
         refreshMemory();
         pressureStatus.removeCallbacks(nextSample);
@@ -563,7 +573,7 @@ public final class MainActivity extends Activity {
         long now=SystemClock.elapsedRealtime();
         if(!started||!hasWindowFocus()||isInMultiWindowMode()||isInPictureInPictureMode()
                 ||now-monitorStart>=Math.min(120,Math.max(15,preferences.getInt("minutes",120)))*60000L||getSystemService(KeyguardManager.class).isKeyguardLocked()){
-            stopPressure(R.string.pressure_stopped);return;
+            stopPressure(R.string.pressure_stopped,"WINDOW_OR_EXPIRY");return;
         }
         var run=monitor;
         var budget=new Budget(now);
@@ -580,7 +590,7 @@ public final class MainActivity extends Activity {
                     var plan=run.accept(sample.input(),end);
                     if(quick&&(plan.seconds()==0||sample.input().thermal()!=Session.Thermal.NORMAL||
                             sample.input().memory().lowMemory()||sample.input().pssKiB()<=0)){
-                        stopPressure(R.string.pressure_stopped);return;
+                        stopPressure(R.string.pressure_stopped,"SAMPLE_UNAVAILABLE");return;
                     }
                     if(!historyBuffer.add(monitorId,quick,end,Process.getElapsedCpuTime(),sample.input().pssKiB())){
                         stopPressure(R.string.pressure_stopped);return;
@@ -781,7 +791,7 @@ public final class MainActivity extends Activity {
     @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(!focus){windows.focusLost(SystemClock.elapsedRealtime());interruptSession();}}
     @Override public void onMultiWindowModeChanged(boolean active,android.content.res.Configuration config){super.onMultiWindowModeChanged(active,config);if(active){windows.multiWindow(SystemClock.elapsedRealtime());interruptSession();}}
     @Override public void onPictureInPictureModeChanged(boolean active,android.content.res.Configuration config){super.onPictureInPictureModeChanged(active,config);if(active){windows.picture(SystemClock.elapsedRealtime());interruptSession();}}
-    private void interruptSession(){stopPressure(R.string.pressure_stopped);if(windows.active())windowStatus.setText(windows.summary());SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Window interrupted");}
-    @Override protected void onStop(){started=false;report.setText("");bridge.removeCallbacks(expireSnapshot);inventory=null;codeInput.getText().clear();recentShell=null;if(!choosingDestination)pendingField=null;current=null;selected=null;if(windows.active())endReview();dismissPicker();SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null){r.observer(null);r.visible(false);}if(receivers){unregisterReceiver(changes);receivers=false;}cancelWork();try{power.removeThermalStatusListener(thermalListener);}catch(RuntimeException ignored){/* unavailable */}thermalKnown=false;super.onStop();}
+    private void interruptSession(){stopPressure(R.string.pressure_stopped,"FOCUS_OR_WINDOW");if(windows.active())windowStatus.setText(windows.summary());SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Window interrupted");}
+    @Override protected void onStop(){started=false;stopPressure(R.string.pressure_stopped,"ACTIVITY_STOP");report.setText("");bridge.removeCallbacks(expireSnapshot);inventory=null;codeInput.getText().clear();recentShell=null;if(!choosingDestination)pendingField=null;current=null;selected=null;if(windows.active())endReview();dismissPicker();SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null){r.observer(null);r.visible(false);}if(receivers){unregisterReceiver(changes);receivers=false;}cancelWork();try{power.removeThermalStatusListener(thermalListener);}catch(RuntimeException ignored){/* unavailable */}thermalKnown=false;super.onStop();}
     @Override protected void onDestroy(){worker.shutdownNow();super.onDestroy();}
 }
