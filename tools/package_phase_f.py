@@ -47,7 +47,7 @@ for api in (33, 35):
     installed = list(reports.rglob('installed-apk.sha256'))
     assert len(installed) == 1
     installed_digest = installed[0].read_text().split()[0]
-    assert installed_digest == hashlib.sha256((build / 'Brick-F7Booster-PhaseF-Lens.apk').read_bytes()).hexdigest()
+    assert installed_digest == hashlib.sha256((build / 'Brick-F7Booster-PhaseF-LensPlus.apk').read_bytes()).hexdigest()
     results[str(api)] = {'installed_apk_sha256': installed_digest}
     probe=json.loads(next(reports.rglob("disposable.json")).read_text())
     assert probe["attempted"] and probe["accepted"] and probe["foreground_refused"] and probe["elapsed_ms"]<5000
@@ -105,7 +105,7 @@ for api in (33, 35):
     pairs=[sorted(costs[k:k+2],key=lambda x:x[2]) for k in range(0,10,2)]
     results[str(api)]['sampler']={'rows':costs,'median_wall_delta_ns':statistics.median(b[3]-a[3] for a,b in pairs),
         'median_cpu_delta_ns':statistics.median(b[4]-a[4] for a,b in pairs) if all(x[4]>=0 for x in costs) else None}
-    for name, count in [("field", 33), ("library", 4), ("adaptive", 3), ('diagnostics', 12), ('interruptions', 3), ('boundary', 4), ('review', 3), ('window', 2), ('before-process-death', 1), ('after-process-death', 1)]:
+    for name, count in [("field", 37), ("library", 4), ("adaptive", 3), ('diagnostics', 12), ('interruptions', 3), ('boundary', 4), ('review', 3), ('window', 2), ('before-process-death', 1), ('after-process-death', 1)]:
         matches = list(reports.rglob(name + '.txt'))
         assert len(matches) == 1, (api, name, matches)
         text = matches[0].read_text()

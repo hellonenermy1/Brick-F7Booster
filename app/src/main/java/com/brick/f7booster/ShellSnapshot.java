@@ -6,7 +6,7 @@ import java.util.*;
 import org.json.*;
 
 /** One closed connection. Only the display and field export consume these observations. */
-record ShellSnapshot(long at, long availableBytes, Map<Key,Reading> pressure,CpuWindow.Estimate cpu,AppProbe.Result preview) {
+record ShellSnapshot(long at, long availableBytes, Map<Key,Reading> pressure,CpuWindow.Estimate cpu,AppComparison preview) {
     ShellSnapshot(long at,long availableBytes,Map<Key,Reading> pressure,CpuWindow.Estimate cpu){
         this(at,availableBytes,pressure,cpu,null);
     }
@@ -44,7 +44,7 @@ record ShellSnapshot(long at, long availableBytes, Map<Key,Reading> pressure,Cpu
     void overlay(Map<Key,Observation> display){
         for(var key:List.of(Key.WIRELESS_ADB,Key.ADB_TRANSPORT,Key.SHELL_UID))
             display.put(key,new Observation(Status.SUPPORTED,at,"Wireless snapshot. Connection closed, read only"));
-        display.put(Key.CPU,new Observation(cpu.status(),at,cpuSummary()+". No per-app attribution"));
+        display.put(Key.CPU,new Observation(cpu.status(),at,cpuSummary()+". System sample only"));
         pressure.forEach((key,r)->display.put(key,new Observation(r.status,at,"Wireless snapshot. "+r.detail())));
     }
     JSONObject json()throws JSONException{
@@ -63,7 +63,7 @@ record ShellSnapshot(long at, long availableBytes, Map<Key,Reading> pressure,Cpu
             }
             readings.put(key.name(),item);
         }
-        return new JSONObject().put("appPreview",preview==null?null:preview.json()).put("transport","loopback-tls").put("user",0).put("uid",2000)
+        return new JSONObject().put("appComparison",preview==null?null:preview.json()).put("transport","loopback-tls").put("user",0).put("uid",2000)
             .put("atMs",at).put("sources",sources).put("pressure",readings).put("cpu",usage)
             .put("availableBytes",availableBytes>=0?availableBytes:JSONObject.NULL);
     }

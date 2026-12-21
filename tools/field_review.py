@@ -21,6 +21,38 @@ def require(value,why):
         raise ValueError(why)
 
 
+def validate_comparison(data):
+    require(set(data)=={'ranked','systemCpuPressure','closeCount'} and type(data['closeCount']) is int
+            and data['closeCount']==0 and data['systemCpuPressure'] in ('UNKNOWN','HEALTHY','ELEVATED'),'comparison')
+    rows=data['ranked']
+    require(type(rows) is list and 1<=len(rows)<=3,'row count')
+    previous=25600
+    for row in rows:
+        keys={'first','middle','last','decision','focusObserved','wouldClose','cpuStatus'}
+        states=[row[k] for k in ('first','middle','last')]
+        require(all(s in ('TOP','ACTIVE_SERVICE','BACKGROUND','CACHED_HINT','ABSENT','UNKNOWN') for s in states)
+                and row['wouldClose'] is False and type(row['focusObserved']) is bool,'state')
+        require(row['decision'] in ('PROTECTED','INSUFFICIENT_EVIDENCE'),'decision')
+        if row['focusObserved'] or set(states)&{'TOP','ACTIVE_SERVICE'}:
+            require(row['decision']=='PROTECTED','veto')
+        if 'rssKiB' in row:
+            keys.add('rssKiB')
+            require(type(row['rssKiB']) is int and 0<row['rssKiB']<=76800000000,'RSS')
+        score=-1
+        if row['cpuStatus']=='OBSERVED':
+            keys.update(('oneCorePercent','stableProcesses','firstMs','secondMs','earlyPercent','latePercent','windowMs','ticksInBoth'))
+            x,y=row['firstMs'],row['secondMs']
+            a,b,score=row['earlyPercent'],row['latePercent'],row['oneCorePercent']
+            require(all(type(v) is int and 400<=v<=2500 for v in (x,y)) and type(row['windowMs']) is int
+                    and x+y==row['windowMs'] and type(row['stableProcesses']) is int and 1<=row['stableProcesses']<=12,'timing')
+            require(all(type(v) in (float,int) and 0<=v<=25600 for v in (a,b,score))
+                    and math.isclose(score,(a*x+b*y)/(x+y),abs_tol=1e-8)
+                    and row['ticksInBoth'] is (a>0 and b>0),'weights')
+        else:require(row['cpuStatus']=='UNKNOWN','coverage')
+        require(set(row)==keys and score<=previous,'redaction or ranking')
+        previous=score
+
+
 def unique(pairs):
     obj=dict(pairs)
     require(len(obj)==len(pairs),'duplicate JSON key')
@@ -35,8 +67,8 @@ def read(path,limit):
 
 
 def review(data,digest,cert,frames=None):
-    require(data['schema']==1 and data['phase']=='F10' and data['version']==10023
-            and data['app']=='com.brick.f7booster.lens' and data['release']=='BLOCKED','wrong build')
+    require(data['schema']==1 and data['phase']=='F10' and data['version']==10024
+            and data['app']=='com.brick.f7booster.lensplus' and data['release']=='BLOCKED','wrong build')
     require(data['crossProfileActions'] is False and type(data['visibleProfiles']) is int
             and data['visibleProfiles']>=-1,'profile guard')
     for key in ('firmwareHash' ,'apkSha256','signer'):
@@ -110,6 +142,7 @@ def review(data,digest,cert,frames=None):
         require(set(shell['sources'])==set('CPU SHELL_UID CPU_PSI MEMORY_PSI IO_PSI MEMORY'.split())
                 and all(v in STATUS for v in shell['sources'].values()) and shell['sources']['SHELL_UID']=='SUPPORTED'
                 and not {'PRIMARY_USER','ADB_TRANSPORT','WIRELESS_ADB','SHELL_UID'}.intersection(pending),'inconsistent shell report')
+        if 'appComparison' in shell: validate_comparison(shell['appComparison'])
         if 'appPreview' in shell:
             item=shell['appPreview']
             fields={'first','last','focusObserved','wouldClose','cpuStatus'}
@@ -179,7 +212,7 @@ def review(data,digest,cert,frames=None):
 
 if __name__=='__main__':
     root=Path(sys.argv[1])
-    apk=root/'Brick-F7Booster-PhaseF-Lens.apk'
+    apk=root/'Brick-F7Booster-PhaseF-LensPlus.apk'
     digest=hashlib.sha256(apk.read_bytes()).hexdigest()
     cert=re.search('Signer #1 certificate SHA-256 digest: ([0-9a-f]{64})',(root/'APK_SIGNATURE.txt').read_text())[1]
     result=review(read(sys.argv[2],65536),digest,cert,read(sys.argv[3],128*1024*1024) if len(sys.argv)>3 else None)

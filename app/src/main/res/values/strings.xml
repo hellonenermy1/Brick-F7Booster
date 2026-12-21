@@ -1,15 +1,18 @@
 <resources>
+    <string name="compare_apps">Compare background apps</string>
+    <string name="select_three">Choose 2 or 3 apps</string>
+    <string name="compare_now">Compare</string>
     <string name="window_check">Start or stop 60-second window check</string>
     <string name="window_explain">Start the check, then open the notification shade or split screen. Counts stay in memory and stop when you leave.</string>
     <string name="preview_app">Preview one app · CPU and cleanup</string>
-    <string name="preview_hint">After pairing, choose an app you recently opened. This checks its processes twice and shows why it stays open. The report omits its name.</string>
+    <string name="preview_hint">After pairing, check one app or compare two or three recently opened apps. Names stay on this screen. Run phone check within 60 seconds for a private report.</string>
     <string name="review_candidate">Check one app for cleanup blockers</string>
     <string name="invalidated">Device or app state changed. Refresh your snapshot.</string>
     <string name="no_candidates">No supported installations found. No action taken.</string>
     <string name="partial_list">%1$s · Partial list, scan limit reached</string>
     <string name="cleanup_check">Why is initial cleanup blocked?</string>
-    <string name="app_name">Brick F7 Lens</string>
-    <string name="title">Brick F7 · Lens</string>
+    <string name="app_name">Brick F7 LensPlus</string>
+    <string name="title">Brick F7 · LensPlus</string>
     <string name="scope">Read-only build. Cleanup and restrictions are disabled. This separate diagnostics app does not inspect an older booster app’s recovery journal.</string>
     <string name="inspect">Refresh local diagnostics</string>
     <string name="connect">Connect and inspect</string>

@@ -6,11 +6,11 @@ android {
     compileSdk 35
     buildToolsVersion '35.0.0'
     defaultConfig {
-        applicationId 'com.brick.f7booster.lens'
+        applicationId 'com.brick.f7booster.lensplus'
         minSdk 33
         targetSdk 35
         ndk { abiFilters "arm64-v8a", "x86_64" }
-        versionCode 10023
+        versionCode 10024
         versionName '1.0-phaseF10'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }

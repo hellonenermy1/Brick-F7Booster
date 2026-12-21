@@ -2,7 +2,7 @@
 from copy import deepcopy
 from field_review import review,KEYS,CASES,DISABLED,PIN,unique
 digest,cert='0'*64,'1'*64
-base=dict(visibleProfiles=2,crossProfileActions=False,schema=1,phase='F10',version=10023,app='com.brick.f7booster.lens',release='BLOCKED',
+base=dict(visibleProfiles=2,crossProfileActions=False,schema=1,phase='F10',version=10024,app='com.brick.f7booster.lensplus',release='BLOCKED',
           firmwareHash='2'*64,apkSha256=digest,signer=cert,disabled=list(DISABLED),brand='POCO',model='fixture',
           incremental=PIN,api=35,emulatorHint=False,interactive=True,locked=False,charging=False,interrupted=False,
           lowMemory=False,thermal='NORMAL',journal='EMPTY',availableBytes=2000000000,totalBytes=8000000000,
@@ -93,3 +93,17 @@ for override in [dict(wouldClose=True),dict(pkg='private'),dict(oneCorePercent=0
 probe['shell']['appPreview']=dict(row,cpuStatus='OBSERVED',oneCorePercent=0,windowMs=700,stableProcesses=1)
 check(probe)
 print('PASS preview redaction, blocked cleanup and unknown CPU controls')
+
+from field_review import validate_comparison
+unseen=dict(row,middle='UNKNOWN',decision='PROTECTED')
+known=dict(unseen,cpuStatus='OBSERVED',firstMs=500,secondMs=1000,windowMs=1500,earlyPercent=4,
+           latePercent=1,ticksInBoth=True,oneCorePercent=2,rssKiB=1,stableProcesses=2)
+def group(rows):return dict(ranked=rows,closeCount=0,systemCpuPressure='UNKNOWN')
+validate_comparison(group([known,unseen]))
+for rows in [[],[known]*4,[unseen,known]]+[[dict(known,**change)] for change in
+        [dict(pkg='secret'),dict(firstMs=0),dict(oneCorePercent=3),dict(rssKiB=-1),dict(wouldClose=True),
+         dict(ticksInBoth=False),dict(decision='INSUFFICIENT_EVIDENCE'),dict(stableProcesses=0)]]:
+    try:validate_comparison(group(rows))
+    except ValueError:continue
+    raise AssertionError(rows)
+print('PASS comparison weights, privacy, protective veto and missing data')

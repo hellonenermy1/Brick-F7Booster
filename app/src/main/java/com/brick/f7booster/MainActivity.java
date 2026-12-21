@@ -184,7 +184,7 @@ public final class MainActivity extends Activity {
         var entry=current;
         String text=entry==null?"Choose a game\nSafe  ·  Read-only":entry.line();
         hero.setText(text);
-        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Wireless snapshot • Closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in Lens");
+        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Wireless snapshot • Closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in LensPlus");
         String status=link+"  ·  Boost and restore writes disabled";
         bridge.setText(status);
     }
@@ -249,6 +249,10 @@ public final class MainActivity extends Activity {
         button(home,R.string.preview_app,()->{
             if(!pairedHere()){bridge.setText(R.string.not_paired);return;}
             pick(R.string.preview_app);
+        });
+        button(home,R.string.compare_apps,()->{
+            if(!pairedHere()){bridge.setText(R.string.not_paired);return;}
+            pick(R.string.compare_apps);
         });
         fallback=stack();
         button(home,R.string.ports,()->fallback.setVisibility(fallback.getVisibility()==View.GONE?View.VISIBLE:View.GONE));
@@ -376,7 +380,7 @@ public final class MainActivity extends Activity {
                 String[] labels=new String[list.length];
                 for(int i=0;i<list.length;i++){
                     String pkg=list[i].pkg();
-                    if(action==R.string.preview_app){
+                    if(action==R.string.preview_app||action==R.string.compare_apps){
                         labels[i]=pkg;
                     }else labels[i]=pkg+"\nSHA-256 "+list[i].identity().orElseThrow().cert();
                 }
@@ -384,10 +388,30 @@ public final class MainActivity extends Activity {
                     if(!started||expected!=generation.get())return;
                     if(list.length==0){report.setText(R.string.no_candidates);return;}
                     dismissPicker();
+                    if(action==R.string.compare_apps){
+                        var chosen=new java.util.LinkedHashSet<Identity>();
+                        appPicker=new AlertDialog.Builder(this).setTitle(R.string.select_three)
+                            .setMultiChoiceItems(labels,null,(dialog,index,checked)->{
+                                var id=list[index].identity().orElseThrow();
+                                var box=(AlertDialog)dialog;
+                                if(!checked)chosen.remove(id);
+                                else if(chosen.size()<3)chosen.add(id);
+                                else{
+                                    box.getListView().setItemChecked(index,false);
+                                    Toast.makeText(this,R.string.select_three,Toast.LENGTH_SHORT).show();
+                                }
+                                box.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(chosen.size()>=2);
+                            }).setPositiveButton(R.string.compare_now,(dialog,which)->{
+                                if(started&&expected==generation.get()&&chosen.size()>=2)
+                                    inspectAuto(java.util.List.copyOf(chosen));
+                            }).setNegativeButton(android.R.string.cancel,null).show();
+                        appPicker.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+                        return;
+                    }
                     appPicker=new AlertDialog.Builder(this).setTitle(action).setItems(labels,(dialog,index)->{
                         if(!started || expected!=generation.get())return;
                         var pinned=list[index].identity().orElseThrow();
-                        if(action==R.string.preview_app){inspectAuto(pinned);return;}
+                        if(action==R.string.preview_app){inspectAuto(java.util.List.of(pinned));return;}
                         runtimeTask(r->{
                             CleanupReview.requireSame(this,pinned);
                             if(action==R.string.review_candidate){
@@ -713,7 +737,7 @@ public final class MainActivity extends Activity {
         bridge.postDelayed(expireSnapshot,60001);
     }
     private void inspectAuto(){inspectAuto(null);}
-    private void inspectAuto(Identity target){
+    private void inspectAuto(java.util.List<Identity> target){
         report.setText("");
         recentShell=null;pendingField=null;cancelWork();
         if(!pairedHere()){bridge.setText(R.string.not_paired);return;}

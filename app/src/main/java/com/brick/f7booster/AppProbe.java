@@ -1,7 +1,7 @@
 package com.brick.f7booster;
 
 import android.content.Context;
-import android.os.SystemClock;
+
 import f7.core.*;
 import java.util.*;
 import org.json.*;
@@ -38,9 +38,9 @@ final class AppProbe {
             +"if [ \"$a\" != \"$u\" ] || ! IFS= read -r row < $d/stat; then echo UNREADABLE; break; fi; "
             +"set -- ${row##*) }; b=$(stat -c %u $d 2>/dev/null); "
             +"if [ \"$b\" != \"$u\" ] || [ $# -lt 20 ]; then echo CHANGED; break; fi; "
-            +"echo $p ${20} ${12} ${13}; done; echo COUNT $n";
+            +"echo $p ${20} ${12} ${13} ${22}; done; echo COUNT $n";
     }
-    record Counters(long start,long user,long kernel){}
+    record Counters(long start,long user,long kernel,long pages){}
     static Map<Integer,Counters> parse(String raw){
         var result=new HashMap<Integer,Counters>();
         if(raw==null||raw.length()>2048)return Map.of();
@@ -48,9 +48,9 @@ final class AppProbe {
         if(rows.length<3||rows.length>14||!rows[rows.length-1].equals("COUNT "+(rows.length-2)))return Map.of();
         try{
             for(int i=1;i<rows.length-1;i++){
-                if(!rows[i].matches("[1-9][0-9]{0,6} [1-9][0-9]{0,17} [0-9]{1,18} [0-9]{1,18}"))return Map.of();
+                if(!rows[i].matches("[1-9][0-9]{0,6} [1-9][0-9]{0,17} [0-9]{1,18} [0-9]{1,18}(?: [0-9]{1,10})?"))return Map.of();
                 var x=rows[i].split(" ");
-                if(result.put(Integer.valueOf(x[0]),new Counters(Long.parseLong(x[1]),Long.parseLong(x[2]),Long.parseLong(x[3])))!=null)return Map.of();
+                if(result.put(Integer.valueOf(x[0]),new Counters(Long.parseLong(x[1]),Long.parseLong(x[2]),Long.parseLong(x[3]),x.length==5?Long.parseLong(x[4]):-1))!=null)return Map.of();
             }
         }catch(NumberFormatException invalid){return Map.of();}
         return result;
@@ -83,20 +83,5 @@ final class AppProbe {
                 +"\n"+(focus?"Focus observed · protected":"Exclusive foreground unverified")
                 +"\nCached hints alone never qualify. No apps will close.\n\n"+review;
         }
-    }
-    static Result finish(Context c,Identity id,String first,String last,long window,boolean focus)throws Exception{
-        validate(c,id);
-        var a=state(first.split("\\n",2)[0]);var b=state(last.split("\\n",2)[0]);
-        double pct=cpu(first,last,window,android.system.Os.sysconf(android.system.OsConstants._SC_CLK_TCK),
-            Runtime.getRuntime().availableProcessors());
-        long start=SystemClock.elapsedRealtime();
-        var snapshot=((App)c.getApplicationContext()).runtime().safety(id);
-        if(a==State.ACTIVE_SERVICE||b==State.ACTIVE_SERVICE)
-            snapshot.record(Protection.Risk.FOREGROUND_SERVICE,SafetySnapshot.State.PROTECTED,"Active or bound service hint",start);
-        if(focus||a==State.TOP||b==State.TOP)
-            snapshot.record(Protection.Risk.VISIBLE,SafetySnapshot.State.PROTECTED,"Focus or top state observed",start);
-        validate(c,id);
-        return new Result(a,b,pct,window,parse(last).size(),focus,
-            CleanupReview.describe(id,snapshot,start,SystemClock.elapsedRealtime()));
     }
 }

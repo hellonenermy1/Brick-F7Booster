@@ -345,7 +345,7 @@ public final class FieldDeviceTest {
             assertEquals(64,data.getString("apkSha256").length());
             assertTrue(FieldReport.summary(data).contains("20 pending"));
             String raw=data.toString(2);
-            assertFalse(raw.contains("com.brick.f7booster.lens.test"));
+            assertFalse(raw.contains("com.brick.f7booster.lensplus.test"));
             assertFalse(raw.contains("serial"));
             Files.write(ctx.getFilesDir().toPath().resolve("field-control.json"),raw.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         }
@@ -399,5 +399,47 @@ public final class FieldDeviceTest {
             String raw=new String(source.readNBytes(2048),java.nio.charset.StandardCharsets.US_ASCII).strip();
             assertTrue("own counters missing: "+raw,AppProbe.parse(raw).containsKey(android.os.Process.myPid()));
         }
+    }
+    private static AppComparison.Reading sample(long time,int ticks){
+        return new AppComparison.Reading("10 (SERVICE)\n22 100 "+ticks+" 0 512\nCOUNT 1",time);
+    }
+    private static AppComparison.Row example(int ticks){
+        return AppComparison.measure("local.private",sample(1,0),sample(501,ticks),sample(1501,ticks+1),
+            100,8,4096,false,"no clearance");
+    }
+    @Test public void rankingAndWeights(){
+        var slow=example(0);var busy=example(2);
+        var ordered=new AppComparison(java.util.List.of(slow,busy),Pressure.State.UNKNOWN);
+        assertEquals(busy,ordered.rows().get(0));
+        assertEquals(2.0,busy.score(),0.001);
+        assertTrue(busy.repeated());assertFalse(slow.repeated());
+        assertEquals(2048,busy.rssKiB());
+    }
+    @Test public void partialCountersNeverRank()throws Exception{
+        var broken=AppComparison.measure("other.app",sample(1,0),sample(501,5),sample(1501,1),
+            100,8,4096,false,"");
+        assertFalse(broken.complete());
+        assertFalse(broken.json().has("oneCorePercent"));
+        assertFalse(broken.json().has("ticksInBoth"));
+        assertEquals(-1,AppComparison.rss(ROWS,4096));
+        assertEquals(-1,AppComparison.rss(sample(0,1).raw(),0));
+        assertEquals(8192,AppComparison.rss(sample(0,1).raw(),16384));
+    }
+    @Test public void middleStateVeto()throws Exception{
+        var middle=new AppComparison.Reading(sample(501,2).raw().replace("10 (SERVICE)","2 (TOP)"),501);
+        var veto=AppComparison.measure("local.private",sample(1,0),middle,sample(1501,3),100,8,4096,false,"");
+        assertEquals("PROTECTED",veto.decision());
+        assertEquals("INSUFFICIENT_EVIDENCE",example(1).decision());
+        var report=new AppComparison(java.util.List.of(veto,example(0)),Pressure.State.ELEVATED).json();
+        assertEquals(0,report.getInt("closeCount"));
+        assertFalse(report.toString().contains("local.private"));
+        assertFalse(report.getJSONArray("ranked").getJSONObject(0).getBoolean("wouldClose"));
+    }
+    @Test public void comparisonLimits(){
+        var id=new Identity("a.b",0,10123,1,"a".repeat(64));
+        AppComparison.check(java.util.List.of(id));
+        try{AppComparison.check(java.util.List.of(id,id));fail();}catch(SecurityException expected){}
+        try{AppComparison.check(java.util.List.of());fail();}catch(IllegalArgumentException expected){}
+        try{AppComparison.check(java.util.List.of(id,id,id,id));fail();}catch(IllegalArgumentException expected){}
     }
 }

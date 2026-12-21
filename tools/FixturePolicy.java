@@ -10,7 +10,7 @@ import static f7.core.InitialCleanup.*;
  * Nothing here can execute an Android command.
  */
 public final class FixturePolicy {
-    private static final String APP="com.brick.f7booster.lens";
+    private static final String APP="com.brick.f7booster.lensplus";
     private static final Set<String> CACHED=Set.of("16 (CACHED_ACTIVITY)","18 (CACHED_RECENT)","19 (CACHED_EMPTY)");
     private final Identity owner, target, standIn;
     private final CallerGuard.Peer peer;
