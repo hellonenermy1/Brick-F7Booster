@@ -1,6 +1,14 @@
 # F7 Game Booster V1
 
-## Phase F8 · Brick F7 Scope
+## Phase F9 · Brick F7 Gauge
+
+21 December 2026, 13:55 SGT. **Release blocked.** Private read-only diagnostic build. Select **Start or stop 20-second memory check**, wait for three samples and tap **Run phone check**. No pairing or game required. [Phone steps](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md) · [Audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F9_VERIFICATION.md) · [Draft #7](https://github.com/hellonenermy1/Brick-F7Booster/pull/7)
+
+- [Source 32de65263f](https://github.com/hellonenermy1/Brick-F7Booster/commit/32de65263f713fa9a88629d1580a660a29ca4883) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50737986206) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50737986215) · [Temporary package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/50737986215/artifacts/17411546140)
+- Brick-F7Booster-PhaseF-Gauge.apk · 474,681 bytes · SHA-256 `718b55f21585f983f469cae35638944fefa814015f964c1ab337f87d90078f6a`
+- 60 checks passed per emulator on API 33 and 35. Both rendering modes tested. Physical Gauge measurements pending. Existing installations stay separate.
+
+## Historical Phase F8 · Brick F7 Scope
 
 21 December 2026, 13:37 SGT. **Release blocked.** Private read-only build. On Home choose **Start or stop 20-second memory check**. Wait for completion and tap **Run phone check**. No pairing or game required. [Phone steps](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md) · [Audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F8_VERIFICATION.md) · [Draft #7](https://github.com/hellonenermy1/Brick-F7Booster/pull/7)
 
