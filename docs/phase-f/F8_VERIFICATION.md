@@ -38,3 +38,13 @@ Keep #2 and release blocked. The physical memory target, background CPU attribut
 - Certificate SHA-256 `235ad1c9225533a680545b205313e9c5c737673f9a7e45771b9b85a9d9411c78`
 - Source SHA-256 `440bba93e2cc4f2f519325c798250e8e102e3055267e0b351bfdcd9dca0cfda0`
 - Verified package SHA-256 `b2c064e089600ab7f45aafc7c0f2884c672188e0fe9c35aad8039f7e1d7053ef`
+
+## POCO field check · 21 December 2026, 13:43 SGT
+
+The supplied APK and signer digests match the packaged Scope build. The pasted report ends inside the last window field. This review covers complete fields only. No full JSON validation is claimed.
+
+The quick check finished with three app PSS readings of 89.58, 90.28 and 90.31 MiB over 20.157 seconds. Their arithmetic mean was 90.06 MiB. Scope recorded no package changes during this run. This verifies one successful series export on the phone. It does not exercise activity recreation or package invalidation on the phone.
+
+The two intervals were 10.076 and 10.081 seconds. The reported process percentages correspond to 1,088 and 82 ms of process CPU time, or 5.80% of one core over both intervals. The reason for the higher first interval is unknown. The earlier 57.4% aggregate reading spans 355 ms across cores and is separate. The individual phone check measured 90.95 MiB, with components summing exactly to that sample. Graphics and system were the largest categories. Android reported normal thermal state and no low-memory flag.
+
+The short visible run exceeds both numerical overhead goals. It cannot establish combined steady gameplay overhead, a leak or a performance gain. Prioritize isolating warm-up and UI costs before requesting further timed tests. All 20 manual observations remain untested. Writes and release stay blocked. Documentation only.
