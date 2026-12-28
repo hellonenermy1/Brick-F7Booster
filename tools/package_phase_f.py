@@ -153,5 +153,10 @@ with zipfile.ZipFile(bundle, 'w', zipfile.ZIP_DEFLATED) as archive:
             archive.write(file, file.relative_to(output))
 with zipfile.ZipFile(bundle) as archive:
     assert archive.testzip() is None
-print('PASS: exact source/APK hashes, 12+3+4+3+2+1+1+3+4+4 executed tests on each API 33/35 and complete final ZIP')
+# Derive the display count from the same verified suites as the evidence file.
+for api, evidence in results.items():
+    count = sum(item["executed_tests"] for item in evidence.values()
+                if isinstance(item, dict) and "executed_tests" in item)
+    print(f"PASS API {api} · {count} Android instrumentation tests")
+print("PASS exact source and APK hashes and complete final ZIP")
 print('SHA256', hashlib.sha256(bundle.read_bytes()).hexdigest())

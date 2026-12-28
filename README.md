@@ -1,6 +1,15 @@
 # F7 Game Booster V1
 
-## Phase F10 · Brick F7 LensLog
+## Phase F10 · Brick F7 LensCheck
+
+28 December 2026, 18:42 SGT. **Release blocked.** This read-only audit build replaces the inactive session button with an installation check, strengthens wireless pairing and recovery guards, and separates contradictory process readings from measured zeros. Main-space game selection works independently of the stricter intervention gate. Physical API 37 qualification is pending.
+
+- [Full audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F10_FULL_AUDIT.md) · [Phone guide](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md) · [Tested source](https://github.com/hellonenermy1/Brick-F7Booster/commit/4c9532a5ac4bbef38f599b1970cc46d336e869c3)
+- [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52276903888) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52276903896) · [Temporary evidence package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52276903896/artifacts/18044015173)
+- Brick-F7Booster-PhaseF-LensCheck.apk · 511,233 bytes · SHA-256 `f6e88e2ad31b8dc13ab32a5eb7ac3d2c7de7f79a6bf92e3bddf4937e5ecd4d36`
+- 84 tests passed on each of API 33 and 35. Separate debug installation with its own wireless pairing. Cleanup, restriction and restore remain disabled.
+
+## Historical Phase F10 · Brick F7 LensLog
 
 28 December 2026, 18:20 SGT. **Release blocked.** The read-only app comparison now explains missing counters, retains partial results and saves the latest five redacted checks by default. Open **History → View saved comparisons** to copy the JSON later. [Phone guide](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md) · [Audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F10_LOG_VERIFICATION.md)
 
