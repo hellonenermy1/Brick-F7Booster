@@ -17,9 +17,7 @@ public final class SafetyRuntime {
     private final TransactionAuthority authority;
     private final ForegroundTracker foreground=new ForegroundTracker();
     private final SharedPreferences checkpoints;
-    private final Capabilities capabilities=new Capabilities(UUID.randomUUID().toString());
     private final Handler expiry=new Handler(Looper.getMainLooper());
-    private String epoch=UUID.randomUUID().toString();
     private Session.Token token;
     private Identity game;
     private long started;
@@ -37,7 +35,7 @@ public final class SafetyRuntime {
         coordinator=new Coordinator(store);authority=TransactionAuthority.readOnly(store);
         checkpoints=context.getSharedPreferences("phase-a-checkpoints",Context.MODE_PRIVATE);
         interrupted=checkpoints.getBoolean("active-read-only",false);
-        permanent=loadPermanent();coordinator.recovery();refreshCapabilities();
+        permanent=loadPermanent();coordinator.recovery();
     }
     private Set<Identity> loadPermanent()throws IOException {
         var result=new HashSet<Identity>();Set<String> stored=checkpoints.getStringSet("protected-identities",Set.of());
@@ -62,8 +60,19 @@ public final class SafetyRuntime {
     public synchronized Set<Identity> permanent(){return permanent;}
     public synchronized Preview preview(String pkg)throws Exception {
         Identity selected=AndroidIdentity.resolve(context,pkg);
-        if(!AndroidIdentity.primaryProfile(context)||pkg.equals(BuildConfig.APPLICATION_ID)||context.getPackageManager().getLaunchIntentForPackage(pkg)==null)throw new SecurityException("Select a verified launchable game");
+        if(!AndroidIdentity.primaryReader(context)||pkg.equals(BuildConfig.APPLICATION_ID)||context.getPackageManager().getLaunchIntentForPackage(pkg)==null)throw new SecurityException("Select a verified launchable game");
         return new Preview(selected,SystemClock.elapsedRealtime());
+    }
+    synchronized String preflight(Preview preview)throws Exception{
+        if(!visible||preview==null||!preview.game().equals(AndroidIdentity.resolve(context,preview.game().pkg())))
+            throw new SecurityException("Changed game or screen");
+        var journal=coordinator.recovery();
+        String reason=journal.status()!=RecoveryStartup.Status.EMPTY?"Recovery review required":
+            interrupted?"Interrupted session needs acknowledgement":
+            !AndroidIdentity.primaryProfile(context)?"Extra or uncertain profiles · main-space reading only":
+            "No live connection or verified exclusive game window";
+        return "Game check · "+preview.game().pkg()+"\n"+reason+
+            "\nNo session started. No apps or settings changed.\n"+status();
     }
     public synchronized void beginReadOnly(Preview preview)throws Exception {
         long now=SystemClock.elapsedRealtime();
@@ -75,6 +84,7 @@ public final class SafetyRuntime {
         if(!coordinator.arm(next,preview.game(),List.of(),permanent,now)){coordinator.disconnect(now);throw new IOException("Session preflight rejected");}
         if(!checkpoints.edit().putBoolean("active-read-only",true).commit()){coordinator.disconnect(now);throw new IOException("Cannot persist interrupted-session marker");}
         token=next;game=preview.game();started=now;foreground.invalidate();observe();
+        if(token==null)return;
         expiry.removeCallbacks(deadline);expiry.postDelayed(deadline,5001);changed();
     }
     public synchronized void observe(){
@@ -87,18 +97,18 @@ public final class SafetyRuntime {
         if(coordinator.state()==Session.State.IDLE)clearSession();changed();
     }
     public synchronized void visible(boolean value){visible=value;if(!value)end("Activity not visible");}
-    public synchronized void end(String reason){boolean active=token!=null;coordinator.disconnect(SystemClock.elapsedRealtime());expiry.removeCallbacks(deadline);if(active)clearSession();changed();}
+    public synchronized void end(String reason){if(token==null)return;
+        coordinator.disconnect(SystemClock.elapsedRealtime());expiry.removeCallbacks(deadline);clearSession();changed();}
     private void clearSession(){token=null;game=null;expiry.removeCallbacks(deadline);if(!checkpoints.edit().putBoolean("active-read-only",false).commit())interrupted=true;}
-    public synchronized void invalidate(String reason){end(reason);foreground.invalidate();epoch=UUID.randomUUID().toString();capabilities.invalidate(epoch);}
+    public synchronized void invalidate(String reason){end(reason);foreground.invalidate();}
     public synchronized void acknowledgeInterrupted()throws IOException {
-        if(coordinator.recovery().status()!=RecoveryStartup.Status.EMPTY)throw new IOException("Journal unresolved; cannot acknowledge");
+        if(token!=null||!coordinator.acknowledgeResolved())throw new IOException("Session or journal unresolved");
         if(!checkpoints.edit().putBoolean("active-read-only",false).commit())throw new IOException("Checkpoint persistence unavailable");
-        interrupted=false;coordinator.acknowledgeResolved();changed();
+        interrupted=false;changed();
     }
-    public synchronized void refreshCapabilities(){epoch=UUID.randomUUID().toString();capabilities.invalidate(epoch);for(var item:CapabilityMatrix.collect(context).entrySet())capabilities.put(epoch,item.getKey(),item.getValue());}
     public synchronized String capabilityReport(ShellSnapshot shell){
-        refreshCapabilities();
-        var display=new java.util.EnumMap<Capabilities.Key,Capabilities.Observation>(capabilities.snapshot());
+        // Display only. Each request collects a fresh map with no process-lifetime epoch list.
+        var display=new java.util.EnumMap<Capabilities.Key,Capabilities.Observation>(CapabilityMatrix.collect(context));
         if(ShellSnapshot.fresh(shell,android.os.SystemClock.elapsedRealtime())&&AndroidIdentity.primaryReader(context))
             shell.overlay(display);
         StringBuilder out=new StringBuilder();for(var key:Capabilities.Key.values()){var o=display.get(key);out.append(key).append(": ").append(o.status()).append(" · ").append(o.reason()).append(" · ").append(o.at()).append(" ms\n");}return out.toString();}

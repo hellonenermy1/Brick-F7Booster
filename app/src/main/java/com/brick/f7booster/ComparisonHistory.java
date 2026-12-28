@@ -35,7 +35,44 @@ final class ComparisonHistory {
     static JSONArray read(Context c)throws JSONException{
         String raw=prefs(c).getString("entries","[]");
         if(raw==null||raw.length()>24000)throw new JSONException("Invalid history");
-        return new JSONArray(raw);
+        var entries=new JSONArray(raw);
+        check(entries.length()<=5);
+        for(int i=0;i<entries.length();i++){
+            var entry=entries.getJSONObject(i);
+            check(entry.length()==2&&entry.get("savedMs") instanceof Number);
+            var comparison=entry.getJSONObject("appComparison");
+            check(comparison.length()==3&&comparison.get("closeCount") instanceof Number
+                &&comparison.getDouble("closeCount")==0);
+            f7.core.Pressure.State.valueOf(comparison.getString("systemCpuPressure"));
+            var rows=comparison.getJSONArray("ranked");
+            check(rows.length()>0&&rows.length()<=3);
+            for(int j=0;j<rows.length();j++)validateRow(rows.getJSONObject(j));
+        }
+        return entries;
+    }
+    private static void check(boolean valid)throws JSONException{
+        if(!valid)throw new JSONException("Invalid history");
+    }
+    private static void validateRow(JSONObject row)throws JSONException{
+        AppProbe.State.valueOf(row.getString("first"));
+        AppProbe.State.valueOf(row.getString("middle"));
+        AppProbe.State.valueOf(row.getString("last"));
+        ProbeQuality.valueOf(row.getString("quality"));
+        check(Boolean.FALSE.equals(row.get("wouldClose"))&&row.get("retried") instanceof Boolean
+            &&row.get("focusObserved") instanceof Boolean);
+        check(java.util.Set.of("PROTECTED","INSUFFICIENT_EVIDENCE").contains(row.getString("decision")));
+        check(java.util.Set.of("UNKNOWN","OBSERVED").contains(row.getString("cpuStatus")));
+        var keys=row.keys();
+        while(keys.hasNext()){
+            String key=keys.next();
+            switch(key){
+                case "first","middle","last","quality","wouldClose","retried","focusObserved","decision","cpuStatus" -> {}
+                case "ticksInBoth" -> check(row.get(key) instanceof Boolean);
+                case "partialPercent","partialMs","rssKiB","oneCorePercent","windowMs","stableProcesses",
+                     "earlyPercent","latePercent","firstMs","secondMs" -> check(row.get(key) instanceof Number);
+                default -> throw new JSONException("Unexpected field");
+            }
+        }
     }
     static String describe(Context c){
         try{

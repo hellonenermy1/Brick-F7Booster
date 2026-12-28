@@ -50,6 +50,7 @@ final class LocalDiscovery {
         while(!Thread.currentThread().isInterrupted()){
             try{observe(c,true,report,20000);}
             catch(IOException|RuntimeException ignored){/* manual input remains available */}
+            report.accept(0);
             Thread.sleep(500);
         }
     }
@@ -88,7 +89,7 @@ final class LocalDiscovery {
                     if(remaining<=0)break;
                     var info=result.get(Math.min(2200,remaining),TimeUnit.MILLISECONDS);
                     if(events.stream().anyMatch(e->e.gone()&&e.info()!=null&&item.getServiceName().equals(e.info().getServiceName())))continue;
-                    if(info==null)continue;
+                    if(info==null||SystemClock.elapsedRealtime()>=end)continue;
                     int port=info.getPort();
                     boolean own=false;
                     if(android.os.Build.VERSION.SDK_INT>=34){

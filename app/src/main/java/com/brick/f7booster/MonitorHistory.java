@@ -55,7 +55,7 @@ final class MonitorHistory {
         return true;
     }
     private void expire(long now){
-        if(!points.isEmpty()&&now-points.getLast().at()>TTL){
+        if(!points.isEmpty()&&(now<points.getLast().at()||now-points.getLast().at()>TTL)){
             points.clear();
             kind="NONE";
             if(!state.equals("WAITING"))state="EXPIRED";

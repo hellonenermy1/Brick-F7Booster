@@ -16,7 +16,7 @@ public final class AndroidIdentity {
     public static Identity resolve(Context context,String pkg)throws PackageManager.NameNotFoundException {
         if(android.os.Process.myUid()/100000!=0)throw new SecurityException("Primary user required");
         var p=context.getPackageManager().getPackageInfo(pkg,PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES));
-        if(p.applicationInfo==null||p.signingInfo==null||p.signingInfo.hasMultipleSigners()||p.signingInfo.getApkContentsSigners().length!=1)throw new SecurityException("Unverified install identity");
+        if(p.applicationInfo==null||p.signingInfo==null||p.signingInfo.hasMultipleSigners()||p.signingInfo.getApkContentsSigners()==null||p.signingInfo.getApkContentsSigners().length!=1)throw new SecurityException("Unverified install identity");
         String cert=certificate(p);
         return new Identity(pkg,0,p.applicationInfo.uid,p.firstInstallTime,cert);
     }

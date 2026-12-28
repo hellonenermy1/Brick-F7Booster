@@ -45,7 +45,7 @@ final class AppProbe {
         var result=new HashMap<Integer,Counters>();
         if(raw==null||raw.length()>2048)return Map.of();
         String[] rows=raw.split("\\n",-1);
-        if(rows.length<3||rows.length>14||!rows[rows.length-1].equals("COUNT "+(rows.length-2)))return Map.of();
+        if(state(rows[0])==State.ABSENT||rows.length<3||rows.length>14||!rows[rows.length-1].equals("COUNT "+(rows.length-2)))return Map.of();
         try{
             for(int i=1;i<rows.length-1;i++){
                 if(!rows[i].matches("[1-9][0-9]{0,6} [1-9][0-9]{0,17} [0-9]{1,18} [0-9]{1,18}(?: [0-9]{1,10})?"))return Map.of();

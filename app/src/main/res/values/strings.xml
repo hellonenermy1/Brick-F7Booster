@@ -1,4 +1,5 @@
 <resources>
+    <string name="selection_cleared">Selection cleared. Saved games and protections are unchanged.</string>
     <string name="keep_checks">Keep the last five comparisons on this phone without app names</string>
     <string name="saved_checks">View saved comparisons</string>
     <string name="clear_checks">Clear saved comparisons</string>
@@ -20,8 +21,8 @@
     <string name="no_candidates">No supported installations found. No action taken.</string>
     <string name="partial_list">%1$s · Partial list, scan limit reached</string>
     <string name="cleanup_check">Why is initial cleanup blocked?</string>
-    <string name="app_name">Brick F7 LensLog</string>
-    <string name="title">Brick F7 · LensLog</string>
+    <string name="app_name">Brick F7 LensCheck</string>
+    <string name="title">Brick F7 · LensCheck</string>
     <string name="scope">Read-only build. Cleanup and restrictions are disabled. This separate diagnostics app does not inspect an older booster app’s recovery journal.</string>
     <string name="inspect">Refresh local diagnostics</string>
     <string name="connect">Connect and inspect</string>
@@ -41,8 +42,8 @@
     <string name="canceled">Diagnostics canceled.</string>
     <string name="recovery_checking">Checking recovery status…</string>
     <string name="choose_game">Add an installed game</string>
-    <string name="start_session">Start read-only session</string>
-    <string name="end_session">End session</string>
+    <string name="start_session">Check selected game</string>
+    <string name="end_session">Clear current selection</string>
     <string name="recovery_review">Review recovery</string>
     <string name="acknowledge">Acknowledge interrupted read-only session</string>
     <string name="protect_app">Permanently protect an app</string>
@@ -50,11 +51,11 @@
     <string name="live_safety">Review selected app protections</string>
     <string name="choose_first">Choose a verified game first.</string>
     <string name="protected_saved">Protection saved for %1$s. App selection is bound to its package and certificate. Hush, AdGuard, App Finder, Truecaller and custom chats can be selected here; no name matching is used.</string>
-    <string name="game_selected">Selected %1$s. Review the session confirmation before starting.</string>
+    <string name="game_selected">Selected %1$s. Tap Check selected game for readiness.</string>
     <string name="confirm_session">Game: %1$s
 Profile: %2$s
 Approved write targets: none
-Cleanup, restriction and restoration writes are disabled. Independent exclusive-foreground evidence is unqualified, so the session pauses when that evidence is unknown. This visible-only diagnostic session ends when you leave the diagnostics app. No game is launched automatically.</string>
+Cleanup, restriction and restoration writes are disabled. This check verifies the saved installation and recovery status. It cannot launch a game or start a live boost.</string>
     <string name="pressure_toggle">Start or stop adaptive pressure monitoring</string>
     <string name="pressure_hint">Visible only. Reads memory, thermal state and available stall counters. Stops when this screen loses focus.</string>
     <string name="pressure_starting">Measuring pressure…</string>

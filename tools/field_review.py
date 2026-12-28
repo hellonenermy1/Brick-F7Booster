@@ -42,6 +42,12 @@ def validate_comparison(data):
         require(all(s in ('TOP','ACTIVE_SERVICE','BACKGROUND','CACHED_HINT','ABSENT','UNKNOWN') for s in states)
                 and row['wouldClose'] is False and type(row['focusObserved']) is bool,'state')
         require(row['decision'] in ('PROTECTED','INSUFFICIENT_EVIDENCE'),'decision')
+        if row['quality'] in ('IDENTITY','REVIEW'):
+            require(states==['UNKNOWN']*3 and row['decision']=='PROTECTED' and 'partialPercent' not in row
+                    and 'rssKiB' not in row and not row['retried'] and not row['focusObserved'],'failed review')
+        require(states[-1]!='ABSENT' or 'rssKiB' not in row,'absent RSS')
+        require('ABSENT' not in states or row['cpuStatus']=='UNKNOWN','absent CPU')
+        require(states[1]!='ABSENT' or 'partialPercent' not in row,'absent midpoint')
         if row['focusObserved'] or set(states)&{'TOP','ACTIVE_SERVICE'}:
             require(row['decision']=='PROTECTED','veto')
         if 'rssKiB' in row:
@@ -76,8 +82,8 @@ def read(path,limit):
 
 
 def review(data,digest,cert,frames=None):
-    require(data['schema']==1 and data['phase']=='F10' and data['version']==10025
-            and data['app']=='com.brick.f7booster.lenslog' and data['release']=='BLOCKED','wrong build')
+    require(data['schema']==1 and data['phase']=='F10' and data['version']==10026
+            and data['app']=='com.brick.f7booster.lenscheck' and data['release']=='BLOCKED','wrong build')
     require(data['crossProfileActions'] is False and type(data['visibleProfiles']) is int
             and data['visibleProfiles']>=-1,'profile guard')
     for key in ('firmwareHash' ,'apkSha256','signer'):
@@ -221,7 +227,7 @@ def review(data,digest,cert,frames=None):
 
 if __name__=='__main__':
     root=Path(sys.argv[1])
-    apk=root/'Brick-F7Booster-PhaseF-LensLog.apk'
+    apk=root/'Brick-F7Booster-PhaseF-LensCheck.apk'
     digest=hashlib.sha256(apk.read_bytes()).hexdigest()
     cert=re.search('Signer #1 certificate SHA-256 digest: ([0-9a-f]{64})',(root/'APK_SIGNATURE.txt').read_text())[1]
     result=review(read(sys.argv[2],65536),digest,cert,read(sys.argv[3],128*1024*1024) if len(sys.argv)>3 else None)

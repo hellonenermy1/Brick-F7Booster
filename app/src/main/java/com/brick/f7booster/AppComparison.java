@@ -18,12 +18,12 @@ record AppComparison(List<Row> rows,Pressure.State pressure) {
     }
     record Reading(String raw,long at){}
     record Row(String pkg,AppProbe.Result summary,double early,double late,long rssKiB,
-               long firstMs,long secondMs,AppProbe.State middle,ProbeQuality quality,boolean retried){
+               long firstMs,long secondMs,AppProbe.State middle,ProbeQuality quality,boolean retried,boolean protectedSignal){
         boolean complete(){return early>=0&&late>=0&&summary.percent()>=0;}
         double score(){return complete()?summary.percent():-1;}
         boolean repeated(){return complete()&&early>0&&late>0;}
         String decision(){
-            if(summary.focus()||summary.review().startsWith("Protected")||
+            if(summary.focus()||protectedSignal||
                 active(summary.first())||active(middle)||active(summary.last()))return "PROTECTED";
             return "INSUFFICIENT_EVIDENCE";
         }
@@ -66,10 +66,10 @@ record AppComparison(List<Row> rows,Pressure.State pressure) {
     }
     static Row measure(String pkg,Reading a,Reading b,Reading c,long hz,int cores,long page,
                        boolean focus,String review){
-        return measure(pkg,a,b,c,hz,cores,page,focus,review,false);
+        return measure(pkg,a,b,c,hz,cores,page,focus,review,false,false);
     }
     static Row measure(String pkg,Reading a,Reading b,Reading c,long hz,int cores,long page,
-                       boolean focus,String review,boolean retried){
+                       boolean focus,String review,boolean retried,boolean protectedSignal){
         long x=b.at-a.at,y=c.at-b.at;
         double first=AppProbe.cpu(a.raw,b.raw,x,hz,cores);
         double second=AppProbe.cpu(b.raw,c.raw,y,hz,cores);
@@ -77,13 +77,13 @@ record AppComparison(List<Row> rows,Pressure.State pressure) {
         var result=new AppProbe.Result(label(a),label(c),average,x+y,AppProbe.parse(c.raw).size(),focus,review);
         var quality=second<0?ProbeQuality.interval(b,c,second):first<0?ProbeQuality.interval(a,b,first):
             average==0?ProbeQuality.NO_TICKS:ProbeQuality.ACTIVITY;
-        return new Row(pkg,result,first,second,rss(c.raw,page),x,y,label(b),quality,retried);
+        return new Row(pkg,result,first,second,rss(c.raw,page),x,y,label(b),quality,retried,protectedSignal);
     }
     static AppProbe.State label(Reading r){return AppProbe.state(r.raw.split("\\n",2)[0]);}
     static Row unavailable(Identity id,ProbeQuality reason){
         var unknown=AppProbe.State.UNKNOWN;
         var result=new AppProbe.Result(unknown,unknown,-1,0,0,false,"Protected · "+id.pkg()+" · "+reason.text);
-        return new Row(id.pkg(),result,-1,-1,-1,0,0,unknown,reason,false);
+        return new Row(id.pkg(),result,-1,-1,-1,0,0,unknown,reason,false,true);
     }
     static Row finish(Context context,Identity id,Reading[] samples,boolean focus)throws Exception{
         AppProbe.validate(context,id);
@@ -101,7 +101,9 @@ record AppComparison(List<Row> rows,Pressure.State pressure) {
         int offset=samples.length>3&&samples[3]!=null?1:0;
         return measure(id.pkg(),samples[offset],samples[offset+1],samples[offset+2],Os.sysconf(OsConstants._SC_CLK_TCK),
             Runtime.getRuntime().availableProcessors(),Os.sysconf(OsConstants._SC_PAGESIZE),focus,
-            CleanupReview.describe(id,snapshot,start,SystemClock.elapsedRealtime()),offset==1);
+            CleanupReview.describe(id,snapshot,start,SystemClock.elapsedRealtime()),offset==1,
+            snapshot.signals(SystemClock.elapsedRealtime()).values().stream()
+                .anyMatch(s->s.state()==f7.core.SafetySnapshot.State.PROTECTED));
     }
     AppComparison {
         if(rows.isEmpty()||rows.size()>3)throw new IllegalArgumentException();

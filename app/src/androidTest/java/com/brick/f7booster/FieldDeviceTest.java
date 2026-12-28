@@ -345,7 +345,7 @@ public final class FieldDeviceTest {
             assertEquals(64,data.getString("apkSha256").length());
             assertTrue(FieldReport.summary(data).contains("20 pending"));
             String raw=data.toString(2);
-            assertFalse(raw.contains("com.brick.f7booster.lenslog.test"));
+            assertFalse(raw.contains("com.brick.f7booster.lenscheck.test"));
             assertFalse(raw.contains("serial"));
             Files.write(ctx.getFilesDir().toPath().resolve("field-control.json"),raw.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         }
@@ -504,5 +504,60 @@ public final class FieldDeviceTest {
             assertFalse(ComparisonHistory.save(c,result));
         }finally{ComparisonHistory.clear(c);ComparisonHistory.enable(c,true);}
         assertEquals(0,ComparisonHistory.read(c).length());
+    }
+
+    @Test public void repeatedRefreshStaysAvailable()throws Exception{
+        var r=new SafetyRuntime(InstrumentationRegistry.getInstrumentation().getTargetContext());
+        for(int n=0;n<1100;n++)r.invalidate("window");
+        assertTrue(r.capabilityReport(null).contains("MODEL"));
+    }
+    @Test public void gameCheckDoesNotArm()throws Exception{
+        var c=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        var r=new SafetyRuntime(c);
+        var preview=new SafetyRuntime.Preview(AndroidIdentity.resolve(c,c.getPackageName()),SystemClock.elapsedRealtime());
+        r.visible(true);
+        String before=r.status();
+        assertTrue(r.preflight(preview).contains("No session started"));
+        assertEquals(before,r.status());
+    }
+    @Test public void rolledBackMonitorTimeExpires()throws Exception{
+        var h=new MonitorHistory();
+        assertTrue(h.add(h.begin(),true,900,1,200));
+        assertEquals(0,dump(h,899).getJSONArray("visibleAppPssKiB").length());
+    }
+    @Test public void quickGapBounds(){
+        for(long gap:new long[]{9499,20001}){
+            var r=new MonitorRun(new MonitorHistory(),true,false,0);
+            assertNotNull(r.accept(local(0,1000,false),10,0,0,0,false));
+            assertNull(r.accept(local(gap,1000,false),gap+10,0,0,0,false));
+            assertEquals(1,r.count());
+        }
+    }
+    @Test public void protectionSurvivesTextChange(){
+        var row=AppComparison.measure("a.b",sample(1,0),sample(501,1),sample(1501,1),100,8,4096,false,"Translated",false,true);
+        assertEquals("PROTECTED",row.decision());
+    }
+    @Test public void absentWithCountersCannotRank(){
+        String raw=sample(1,0).raw().replace("10 (SERVICE)","20 (NONEXISTENT)");
+        assertTrue(AppProbe.parse(raw).isEmpty());
+        assertEquals(-1.0,AppProbe.cpu(raw,raw,550,100,8),0.0);
+    }
+    private void rejectLog(String raw){
+        var c=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        try{
+            c.getSharedPreferences("comparison-log",android.content.Context.MODE_PRIVATE).edit().putString("entries",raw).apply();
+            assertTrue(ComparisonHistory.describe(c).startsWith("Unreadable"));
+        }finally{ComparisonHistory.clear(c);}
+    }
+    @Test public void rejectUnexpectedHistoryFields()throws Exception{
+        var data=new AppComparison(java.util.List.of(example(2)),Pressure.State.UNKNOWN).json();
+        data.getJSONArray("ranked").getJSONObject(0).put("pkg","local.private");
+        rejectLog(new org.json.JSONArray().put(new org.json.JSONObject().put("savedMs",1).put("appComparison",data)).toString());
+    }
+    @Test public void rejectOversizedHistory()throws Exception{
+        var data=new AppComparison(java.util.List.of(example(2)),Pressure.State.UNKNOWN).json();
+        var entries=new org.json.JSONArray();
+        for(int i=0;i<6;i++)entries.put(new org.json.JSONObject().put("savedMs",1).put("appComparison",data));
+        rejectLog(entries.toString());
     }
 }

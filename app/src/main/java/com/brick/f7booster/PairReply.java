@@ -46,6 +46,16 @@ public final class PairReply extends Service {
         var intent=new Intent(this,PairReply.class).setAction(name).putExtra("challenge",token);
         return PendingIntent.getService(this,ID,intent,PendingIntent.FLAG_CANCEL_CURRENT|flags);
     }
+    private boolean safeShow(){
+        try{
+            if(!permitted(this))throw new SecurityException();
+            show();
+            return true;
+        }catch(RuntimeException unavailable){
+            finish("Pairing stopped","Notifications unavailable. Use Manual ports.",false);
+            return false;
+        }
+    }
     private void show(){
         String title=detected>0?"Pairing port found":"Looking for the pairing port";
         String message=detected>0?"Keep the dialog open and send the six digits.":"Tap Pair device with pairing code in Settings. If discovery stalls, enter the pairing port, a space and the code.";
@@ -86,11 +96,11 @@ public final class PairReply extends Service {
             String session=token;
             prefs(this).edit().clear().putLong("start",SystemClock.elapsedRealtime()).apply();
             getSystemService(NotificationManager.class).cancel(ID+1);
-            show();
+            if(!safeShow())return START_NOT_STICKY;
             main.postDelayed(()->finish("Pairing expired","Start again in Brick.",false),120000);
             work=lane.submit(()->{
                 try{LocalDiscovery.watch(this,port->main.post(()->{
-                    if(session.equals(token)&&!busy&&port!=detected){detected=port;show();}
+                    if(session.equals(token)&&!busy&&port!=detected){detected=port;safeShow();}
                 }));}catch(InterruptedException ended){Thread.currentThread().interrupt();}
             });
         }else if(token==null){stopSelf();}
@@ -110,12 +120,14 @@ public final class PairReply extends Service {
         work.cancel(true);
         int saved=detected;
         String session=token;
-        startForeground(ID,base("Pairing with Android","Keep the code dialog open.").setOngoing(true).build());
+        try{startForeground(ID,base("Pairing with Android","Keep the code dialog open.").setOngoing(true).build());}
+        catch(RuntimeException unavailable){finish("Pairing stopped","Use Manual ports.",false);return;}
         work=lane.submit(()->{
             try{
                 int port=reply.port();
                 if(port==0)port=LocalDiscovery.occupied(saved)?saved:LocalDiscovery.find(this,true);
-                if(getSystemService(KeyguardManager.class).isDeviceLocked())throw new SecurityException();
+                if(!permitted(this)||!fresh(prefs(this).getLong("start",-1),SystemClock.elapsedRealtime())
+                    ||getSystemService(KeyguardManager.class).isDeviceLocked())throw new SecurityException();
                 WirelessReader.run(this,port,reply.code());
                 main.post(()->{if(session.equals(token))finish("Paired with Brick","Tap to find the connection port and inspect.",true);});
             }catch(Exception|LinkageError failure){
@@ -132,7 +144,7 @@ public final class PairReply extends Service {
         stopForeground(STOP_FOREGROUND_REMOVE);
         try{if(permitted(this))getSystemService(NotificationManager.class).notify(ID+1,
             base(title,message).setAutoCancel(true).setTimeoutAfter(120000).build());}
-        catch(SecurityException ignored){}
+        catch(RuntimeException ignored){}
         stopSelf();
     }
     private void reset(){

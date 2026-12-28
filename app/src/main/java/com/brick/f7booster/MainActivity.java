@@ -57,7 +57,7 @@ public final class MainActivity extends Activity {
     private volatile boolean started;
     private PowerManager power;
     private volatile int thermal=PowerManager.THERMAL_STATUS_NONE;
-    private boolean thermalKnown;
+    private volatile boolean thermalKnown;
     private final PowerManager.OnThermalStatusChangedListener thermalListener=status->{thermal=status;thermalKnown=true;if(status>=PowerManager.THERMAL_STATUS_MODERATE)stopPressure(R.string.pressure_thermal);SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.observe();updateStatus();};
     private volatile ShellSnapshot recentShell;
     private final int[] observations=new int[FieldReport.CASES.size()];
@@ -184,7 +184,7 @@ public final class MainActivity extends Activity {
         var entry=current;
         String text=entry==null?"Choose a game\nSafe  ·  Read-only":entry.line();
         hero.setText(text);
-        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Wireless snapshot • Closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in LensLog");
+        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Wireless snapshot • Closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in LensCheck");
         String status=link+"  ·  Boost and restore writes disabled";
         bridge.setText(status);
     }
@@ -272,7 +272,10 @@ public final class MainActivity extends Activity {
         pressureStatus=line(home,getString(R.string.pressure_hint),14,muted);
         pressureStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         button(home,R.string.start_session,this::startSession);
-        button(home,R.string.end_session,()->{cancelWork();SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.end("User ended");updateStatus();});
+        button(home,R.string.end_session,()->{
+            cancelWork();current=null;selected=null;pendingField=null;recentShell=null;
+            refreshHero();report.setText(R.string.selection_cleared);
+        });
         button(home,R.string.recovery_review,()->runtimeTask(r->r.review()));
         heading(home,"Device signals");
         button(home,R.string.inspect,this::local);
@@ -375,7 +378,17 @@ public final class MainActivity extends Activity {
         cancelWork();long expected=generation.incrementAndGet();
         task=worker.submit(()->{try{SafetyRuntime r=((App)getApplication()).runtime();display(expected,action.run(r));updateStatus();}catch(Exception e){display(expected,getString(R.string.error_report,e.getClass().getSimpleName()));updateStatus();}});
     }
-    private void updateStatus(){runOnUiThread(()->{SafetyRuntime r=((App)getApplication()).existingRuntime();if(recoveryStatus!=null&&r!=null&&!isDestroyed())recoveryStatus.setText(r.status());});}
+    private void updateStatus(){
+        if(!started||worker.isShutdown())return;
+        worker.execute(()->{
+            SafetyRuntime r=((App)getApplication()).existingRuntime();
+            if(!started||r==null)return;
+            String status=r.status();
+            runOnUiThread(()->{
+                if(started&&recoveryStatus!=null&&!isDestroyed())recoveryStatus.setText(status);
+            });
+        });
+    }
     private void pick(@androidx.annotation.StringRes int action){
         cancelWork();long expected=generation.incrementAndGet();
         task=worker.submit(()->{
@@ -579,7 +592,7 @@ public final class MainActivity extends Activity {
                 if(!entry.equals(book.saved(entry.id().pkg())))throw new SecurityException("Changed game");
                 var preview=r.preview(entry.id().pkg());
                 if(!preview.game().equals(entry.id()))throw new SecurityException();
-                r.beginReadOnly(preview);return r.status();
+                return r.preflight(preview);
             })).show();
     }
     private TextView pressureStatus;
@@ -691,7 +704,7 @@ public final class MainActivity extends Activity {
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},730);
             return;
         }
-        cancelWork();recentShell=null;pendingField=null;
+        cancelWork();recentShell=null;pendingField=null;report.setText("");
         try{
             PairReply.begin(this);
             bridge.setText(R.string.reply_wait);
@@ -701,7 +714,7 @@ public final class MainActivity extends Activity {
     }
     @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){
         super.onRequestPermissionsResult(request,permissions,results);
-        if(request==730){
+        if(request==730&&started&&!isFinishing()&&!isDestroyed()){
             if(results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED)quickPair();
             else bridge.setText(R.string.reply_disabled);
         }
@@ -809,7 +822,7 @@ public final class MainActivity extends Activity {
         int port=LocalDiscovery.endpoint((pair?pairPort:portInput).getText().toString());
         String code=pair?codeInput.getText().toString():null;
         codeInput.getText().clear();
-        recentShell=null;pendingField=null;cancelWork();
+        recentShell=null;pendingField=null;cancelWork();report.setText("");
         if(port<0||(pair&&!WirelessReader.validCode(code))){
             bridge.setText(R.string.wireless_invalid);return;
         }

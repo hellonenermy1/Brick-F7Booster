@@ -39,7 +39,7 @@ final class GameBook {
         PackageManager pm=context.getPackageManager();
         var p=pm.getPackageInfo(id.pkg(),PackageManager.PackageInfoFlags.of(0));
         if(p.applicationInfo==null||pm.getLaunchIntentForPackage(id.pkg())==null
-                ||id.pkg().equals(context.getPackageName())||!AndroidIdentity.primaryProfile(context))
+                ||id.pkg().equals(context.getPackageName())||!AndroidIdentity.primaryReader(context))
             throw new SecurityException("Not launchable on primary profile");
         var app=p.applicationInfo;
         String label=clean(app.loadLabel(pm).toString());
