@@ -64,6 +64,23 @@ def validate_comparison(data):
                     and math.isclose(score,(a*x+b*y)/(x+y),abs_tol=1e-8)
                     and row['ticksInBoth'] is (a>0 and b>0),'weights')
         else:require(row['cpuStatus']=='UNKNOWN','coverage')
+        keys.add('cpuPattern')
+        paired='systemFirstPercent' in row or 'systemSecondPercent' in row
+        if paired:
+            keys.update(('systemFirstPercent','systemSecondPercent'))
+            left,right=row.get('systemFirstPercent'),row.get('systemSecondPercent')
+            require(all(type(v) in (int,float) and 0<=v<=100 for v in (left,right))
+                    and row['quality'] not in ('REVIEW','IDENTITY'),'paired system coverage')
+        pattern='INCOMPLETE'
+        if row['cpuStatus']=='OBSERVED':
+            if paired:require(max(x,y)<=2000,'paired window limit')
+            if max(a,b)<8:pattern='BELOW'
+            elif min(a,b)<8:pattern='SPIKE'
+            elif not paired:pattern='SYSTEM_UNKNOWN'
+            elif min(left,right)>=75:pattern='TWO_OVERLAPS'
+            elif max(left,right)>=75:pattern='ONE_OVERLAP'
+            else:pattern='NO_OVERLAP'
+        require(row.get('cpuPattern')==pattern,'CPU pattern disagreement')
         require(set(row)==keys and score<=previous,'redaction or ranking')
         previous=score
 
@@ -82,8 +99,8 @@ def read(path,limit):
 
 
 def review(data,digest,cert,frames=None):
-    require(data['schema']==1 and data['phase']=='F12' and data['version']==10028
-            and data['app']=='com.brick.f7booster.guard' and data['release']=='BLOCKED','wrong build')
+    require(data['schema']==1 and data['phase']=='F13' and data['version']==10029
+            and data['app']=='com.brick.f7booster.scout' and data['release']=='BLOCKED','wrong build')
     require(data['crossProfileActions'] is False and type(data['visibleProfiles']) is int
             and data['visibleProfiles']>=-1,'profile guard')
     for key in ('firmwareHash' ,'apkSha256','signer'):
@@ -227,7 +244,7 @@ def review(data,digest,cert,frames=None):
 
 if __name__=='__main__':
     root=Path(sys.argv[1])
-    apk=root/'Brick-F7Booster-PhaseF-Guard.apk'
+    apk=root/'Brick-F7Booster-PhaseF-Scout.apk'
     digest=hashlib.sha256(apk.read_bytes()).hexdigest()
     cert=re.search('Signer #1 certificate SHA-256 digest: ([0-9a-f]{64})',(root/'APK_SIGNATURE.txt').read_text())[1]
     result=review(read(sys.argv[2],65536),digest,cert,read(sys.argv[3],128*1024*1024) if len(sys.argv)>3 else None)

@@ -345,7 +345,7 @@ public final class FieldDeviceTest {
             assertEquals(64,data.getString("apkSha256").length());
             assertTrue(FieldReport.summary(data).contains("20 pending"));
             String raw=data.toString(2);
-            assertFalse(raw.contains("com.brick.f7booster.guard.test"));
+            assertFalse(raw.contains("com.brick.f7booster.scout.test"));
             assertFalse(raw.contains("serial"));
             Files.write(ctx.getFilesDir().toPath().resolve("field-control.json"),raw.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         }
@@ -394,10 +394,12 @@ public final class FieldDeviceTest {
         try(var source=new android.os.ParcelFileDescriptor.AutoCloseInputStream(pipes[0])){
             // Finish input before waiting for EOF on the automation output pipe.
             try(var sink=new android.os.ParcelFileDescriptor.AutoCloseOutputStream(pipes[1])){
-                sink.write((AppProbe.command(id.uid())+"\nexit\n").getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+                sink.write((WirelessReader.pairedCommand(id.uid())+"\nexit\n").getBytes(java.nio.charset.StandardCharsets.US_ASCII));
             }
             String raw=new String(source.readNBytes(2048),java.nio.charset.StandardCharsets.US_ASCII).strip();
-            assertTrue("own counters missing: "+raw,AppProbe.parse(raw).containsKey(android.os.Process.myPid()));
+            var pair=AppComparison.Reading.split(raw,1,51);
+            assertNotNull(pair.system());
+            assertTrue("own counters missing",AppProbe.parse(pair.raw()).containsKey(android.os.Process.myPid()));
         }
     }
     private static AppComparison.Reading sample(long time,int ticks){

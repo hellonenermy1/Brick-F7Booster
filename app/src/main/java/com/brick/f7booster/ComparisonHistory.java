@@ -58,6 +58,13 @@ final class ComparisonHistory {
         AppProbe.State.valueOf(row.getString("middle"));
         AppProbe.State.valueOf(row.getString("last"));
         ProbeQuality.valueOf(row.getString("quality"));
+        boolean paired=row.has("systemFirstPercent");
+        check(paired==row.has("systemSecondPercent"));
+        var pair=paired?new CleanupAssessment.Pair(row.getDouble("systemFirstPercent"),row.getDouble("systemSecondPercent")):CleanupAssessment.UNKNOWN;
+        check(!paired||pair.known());
+        boolean measured="OBSERVED".equals(row.getString("cpuStatus"));
+        check(measured==row.has("earlyPercent")&&measured==row.has("latePercent"));
+        check(pair.pattern(row.optDouble("earlyPercent",-1),row.optDouble("latePercent",-1)).name().equals(row.getString("cpuPattern")));
         check(Boolean.FALSE.equals(row.get("wouldClose"))&&row.get("retried") instanceof Boolean
             &&row.get("focusObserved") instanceof Boolean);
         check(java.util.Set.of("PROTECTED","INSUFFICIENT_EVIDENCE").contains(row.getString("decision")));
@@ -66,9 +73,9 @@ final class ComparisonHistory {
         while(keys.hasNext()){
             String key=keys.next();
             switch(key){
-                case "first","middle","last","quality","wouldClose","retried","focusObserved","decision","cpuStatus" -> {}
+                case "cpuPattern","first","middle","last","quality","wouldClose","retried","focusObserved","decision","cpuStatus" -> {}
                 case "ticksInBoth" -> check(row.get(key) instanceof Boolean);
-                case "partialPercent","partialMs","rssKiB","oneCorePercent","windowMs","stableProcesses",
+                case "systemFirstPercent","systemSecondPercent","partialPercent","partialMs","rssKiB","oneCorePercent","windowMs","stableProcesses",
                      "earlyPercent","latePercent","firstMs","secondMs" -> check(row.get(key) instanceof Number);
                 default -> throw new JSONException("Unexpected field");
             }

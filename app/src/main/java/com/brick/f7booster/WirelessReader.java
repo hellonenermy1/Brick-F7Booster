@@ -49,7 +49,7 @@ final class WirelessReader extends AbsAdbConnectionManager {
     }
     @Override protected PrivateKey getPrivateKey(){return key;}
     @Override protected Certificate getCertificate(){return certificate;}
-    @Override protected String getDeviceName(){return "Brick-F7-Guard";}
+    @Override protected String getDeviceName(){return "Brick-F7-Scout";}
     private enum Read {
         UID("id -u"), USER("am get-current-user"), MEMORY("cat /proc/meminfo"),
         CPU_TOTAL("head -n 1 /proc/stat"),
@@ -74,7 +74,11 @@ final class WirelessReader extends AbsAdbConnectionManager {
             throw new IOException("Incomplete observation");
         }
     }
-    private void round(List<Identity> ids,AppComparison.Reading[][] samples,int round,boolean[] valid,long deadline)throws Exception{
+    static String pairedCommand(int uid){
+        return AppProbe.command(uid)+"; echo __BRICK_SYSTEM__; "+Read.CPU_TOTAL.command;
+    }
+    private void round(List<Identity> ids,AppComparison.Reading[][] samples,int round,boolean[] valid,long deadline,Context context)throws Exception{
+        CleanupAssessment.guard(context);
         long hz=round==3?android.system.Os.sysconf(android.system.OsConstants._SC_CLK_TCK):0;
         for(int i=0;i<ids.size();i++){
             if(!valid[i])continue;
@@ -88,9 +92,9 @@ final class WirelessReader extends AbsAdbConnectionManager {
             }
             if(SystemClock.elapsedRealtime()>=deadline)throw new java.net.SocketTimeoutException();
             long start=SystemClock.elapsedRealtime();
-            String raw=collect(AppProbe.command(ids.get(i).uid()));
+            String raw=collect(pairedCommand(ids.get(i).uid()));
             long end=SystemClock.elapsedRealtime();
-            samples[i][round]=new AppComparison.Reading(raw,start+(end-start)/2);
+            samples[i][round]=AppComparison.Reading.split(raw,start,end);
         }
     }
     static synchronized ShellSnapshot run(Context context,int port,String code)throws Exception{
@@ -102,6 +106,7 @@ final class WirelessReader extends AbsAdbConnectionManager {
         if(targets!=null){
             if(code!=null)throw new SecurityException();
             AppComparison.check(targets);
+            CleanupAssessment.guard(context);
             for(int i=0;i<targets.size();i++){
                 try{AppProbe.validate(context,targets.get(i));valid[i]=true;}
                 catch(SecurityException|android.content.pm.PackageManager.NameNotFoundException changed){valid[i]=false;}
@@ -129,7 +134,7 @@ final class WirelessReader extends AbsAdbConnectionManager {
             if(!"2000".equals(uid)||!allowed(uid,client.read(Read.USER)))throw new SecurityException();
             var samples=targets==null?null:new AppComparison.Reading[targets.size()][4];
             var before=targets==null?null:DeviceGuard.audio(context);
-            if(targets!=null)client.round(targets,samples,0,valid,deadline);
+            if(targets!=null)client.round(targets,samples,0,valid,deadline,context);
             String first=client.read(Read.CPU_TOTAL);
             long start=android.os.SystemClock.elapsedRealtime();
             var memory=MeminfoParser.parse(client.read(Read.MEMORY));
@@ -142,12 +147,12 @@ final class WirelessReader extends AbsAdbConnectionManager {
             var cpu=CpuWindow.measure(first,second,android.os.SystemClock.elapsedRealtime()-start);
             AppComparison preview=null;
             if(targets!=null){
-                client.round(targets,samples,1,valid,deadline);
+                client.round(targets,samples,1,valid,deadline,context);
                 StringBuilder focus=new StringBuilder("f=$(dumpsys window windows | grep -F mCurrentFocus); ");
                 for(int k=0;k<targets.size();k++)if(!valid[k])focus.append("echo 0; ");else focus.append("echo \"$f\" | grep -Fc ' u0 ").append(targets.get(k).pkg()).append("/'; ");
                 String[] hits=client.collect(focus.append("true").toString()).split("\\n");
-                client.round(targets,samples,2,valid,deadline);
-                client.round(targets,samples,3,valid,deadline);
+                client.round(targets,samples,2,valid,deadline,context);
+                client.round(targets,samples,3,valid,deadline,context);
                 var rows=new java.util.ArrayList<AppComparison.Row>();
                 for(int i=0;i<targets.size();i++){
                     if(Thread.currentThread().isInterrupted())throw new InterruptedException();
@@ -160,6 +165,7 @@ final class WirelessReader extends AbsAdbConnectionManager {
                         rows.add(AppComparison.unavailable(id,ProbeQuality.IDENTITY));
                     }catch(Exception review){rows.add(AppComparison.unavailable(id,ProbeQuality.REVIEW));}
                 }
+                CleanupAssessment.guard(context);
                 var psi=readings.get(Capabilities.Key.CPU_PSI).value();
                 preview=new AppComparison(rows,Pressure.cpu(cpu.busy(),psi==null?java.util.OptionalDouble.empty():
                     java.util.OptionalDouble.of(psi.some().avg10())));

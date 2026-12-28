@@ -2,7 +2,7 @@
 from copy import deepcopy
 from field_review import review,KEYS,CASES,DISABLED,PIN,unique
 digest,cert='0'*64,'1'*64
-base=dict(visibleProfiles=2,crossProfileActions=False,schema=1,phase='F12',version=10028,app='com.brick.f7booster.guard',release='BLOCKED',
+base=dict(visibleProfiles=2,crossProfileActions=False,schema=1,phase='F13',version=10029,app='com.brick.f7booster.scout',release='BLOCKED',
           firmwareHash='2'*64,apkSha256=digest,signer=cert,disabled=list(DISABLED),brand='POCO',model='fixture',
           incremental=PIN,api=35,emulatorHint=False,interactive=True,locked=False,charging=False,interrupted=False,
           lowMemory=False,thermal='NORMAL',journal='EMPTY',availableBytes=2000000000,totalBytes=8000000000,
@@ -79,7 +79,7 @@ for key,value in [('monitorAtMs',[1,2,3]),('mainThreadCpuPercentOneCore',[0,101]
 try:unique([('a',0),('a',1)])
 except ValueError:pass
 else:raise AssertionError('duplicate accepted')
-print('PASS F12 release interlock, 20 manual failures, 23 missing capabilities and malformed controls')
+print('PASS F13 release interlock, 20 manual failures, 23 missing capabilities and malformed controls')
 
 probe=deepcopy(base)
 row=dict(first='TOP',last='BACKGROUND',focusObserved=False,wouldClose=False,cpuStatus='UNKNOWN')
@@ -95,8 +95,8 @@ check(probe)
 print('PASS preview redaction, blocked cleanup and unknown CPU controls')
 
 from field_review import validate_comparison
-unseen=dict(row,quality='HIDDEN',retried=False,middle='UNKNOWN',decision='PROTECTED')
-known=dict(unseen,quality='ACTIVITY',cpuStatus='OBSERVED',firstMs=500,secondMs=1000,windowMs=1500,earlyPercent=4,
+unseen=dict(row,cpuPattern='INCOMPLETE',quality='HIDDEN',retried=False,middle='UNKNOWN',decision='PROTECTED')
+known=dict(unseen,cpuPattern='BELOW',quality='ACTIVITY',cpuStatus='OBSERVED',firstMs=500,secondMs=1000,windowMs=1500,earlyPercent=4,
            latePercent=1,ticksInBoth=True,oneCorePercent=2,rssKiB=1,stableProcesses=2)
 def group(rows):return dict(ranked=rows,closeCount=0,systemCpuPressure='UNKNOWN')
 validate_comparison(group([known,unseen]))
@@ -109,3 +109,14 @@ for rows in [[dict(known,middle='ABSENT')],[dict(unseen,last='ABSENT',rssKiB=1)]
     except ValueError:continue
     raise AssertionError(rows)
 print('PASS comparison weights, privacy, protective veto and missing data')
+
+busy=dict(known,earlyPercent=8,latePercent=8,oneCorePercent=8,cpuPattern='TWO_OVERLAPS',
+          systemFirstPercent=75,systemSecondPercent=75)
+validate_comparison(group([busy]))
+validate_comparison(group([dict(busy,systemFirstPercent=74,cpuPattern='ONE_OVERLAP')]))
+for change in [dict(cpuPattern='BELOW'),dict(systemFirstPercent=74),dict(systemSecondPercent=101),
+               dict(systemSecondPercent=True),dict(systemFirstPercent=None),dict(wouldClose=True)]:
+    try:validate_comparison(group([dict(busy,**change)]))
+    except ValueError:continue
+    raise AssertionError(change)
+print('PASS paired CPU thresholds, incomplete signals, redaction and no action')

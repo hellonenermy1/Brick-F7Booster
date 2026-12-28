@@ -184,7 +184,7 @@ public final class MainActivity extends Activity {
         var entry=current;
         String text=entry==null?"Choose a game\nSafe  ·  Read-only":entry.line();
         if(!android.text.TextUtils.equals(hero.getText(),text))hero.setText(text);
-        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Wireless snapshot • Closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in Guard");
+        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Wireless snapshot • Closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in Scout");
         String status=link+"  ·  Boost and restore writes disabled";
         if(!android.text.TextUtils.equals(bridge.getText(),status))bridge.setText(status);
     }
@@ -731,6 +731,7 @@ public final class MainActivity extends Activity {
         }
     }
     private static int connectionError(Throwable failure){
+        if(failure instanceof CleanupAssessment.Paused)return R.string.comparison_paused;
         if(failure instanceof java.net.SocketTimeoutException||failure instanceof InterruptedException)return R.string.check_timeout;
         if(failure instanceof LocalDiscovery.EndpointMissing)return R.string.no_port;
         if(failure instanceof SecurityException)return R.string.wireless_scope;
@@ -798,7 +799,7 @@ public final class MainActivity extends Activity {
                 });
             }catch(Exception|LinkageError unavailable){
                 int reason=connectionError(unavailable);
-                runOnUiThread(()->{if(started&&generation.get()==expected){bridge.setText(reason);showPorts(true);portInput.requestFocus();}});
+                runOnUiThread(()->{if(started&&generation.get()==expected){bridge.setText(reason);if(reason!=R.string.comparison_paused){showPorts(true);portInput.requestFocus();}}});
             }
         });
     }
