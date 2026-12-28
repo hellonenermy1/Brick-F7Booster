@@ -90,7 +90,7 @@ public final class DiagnosticsTest {
             }
             assertTrue("Local snapshot must complete on Android",completed[0]);
             activity.recreate();
-            activity.onActivity(a->{View b=find(a.getWindow().getDecorView(),a.getString(R.string.connect));assertNotNull(b);b.performClick();assertTrue(allText(a.getWindow().getDecorView()).contains(a.getString(R.string.wireless_invalid)));});
+            activity.onActivity(a->{find(a.getWindow().getDecorView(),a.getString(R.string.ports)).performClick();View b=find(a.getWindow().getDecorView(),a.getString(R.string.connect));assertNotNull(b);b.performClick();assertTrue(allText(a.getWindow().getDecorView()).contains(a.getString(R.string.wireless_invalid)));});
             activity.onActivity(a->find(a.getWindow().getDecorView(),a.getString(R.string.cancel)).performClick());
         }
     }
@@ -216,6 +216,7 @@ public final class DiagnosticsTest {
         assertFalse(LocalDiscovery.occupied(port));
         try(var activity=ActivityScenario.launch(MainActivity.class)){
             activity.onActivity(a->{
+                find(a.getWindow().getDecorView(),a.getString(R.string.ports)).performClick();
                 var edits=new java.util.ArrayList<android.widget.EditText>();
                 collectFields(a.getWindow().getDecorView(),edits);
                 assertTrue(edits.size()>=3);
