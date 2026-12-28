@@ -345,7 +345,7 @@ public final class FieldDeviceTest {
             assertEquals(64,data.getString("apkSha256").length());
             assertTrue(FieldReport.summary(data).contains("20 pending"));
             String raw=data.toString(2);
-            assertFalse(raw.contains("com.brick.f7booster.scout.test"));
+            assertFalse(raw.contains("com.brick.f7booster.anchor.test"));
             assertFalse(raw.contains("serial"));
             Files.write(ctx.getFilesDir().toPath().resolve("field-control.json"),raw.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         }

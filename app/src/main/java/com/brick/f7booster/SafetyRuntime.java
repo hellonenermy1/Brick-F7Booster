@@ -119,6 +119,24 @@ public final class SafetyRuntime {
         return out.append("No restore mode can be supplied by the UI. AppOps ownership and scope remain unverified. No setting is written.\nKeep the original app and its data until recovery is verified. Clearing data or uninstalling may erase the only recovery record. If another app changed the same setting, review it before restoring.\nLegacy app journals are outside this app's storage.").toString();
     }
     public synchronized SafetySnapshot safety(Identity identity)throws Exception{return LiveSafety.collect(context,identity,permanent);}
+    private volatile String rehearsal="NOT_RUN";
+    String rehearsalResult(){return rehearsal;}
+    String rehearse(){
+        rehearsal="INCOMPLETE";
+        var before=fieldRecovery();
+        if(before.status()!=RecoveryStartup.Status.EMPTY || fieldInterrupted() || authority.writable())
+            return "Rehearsal skipped. Review recovery first.";
+        try{
+            RecoveryRehearsal.run(context.getCacheDir().toPath());
+            if(!before.equals(fieldRecovery()))return "Journal changed. Review recovery again.";
+            rehearsal="PASSED_SIMULATION";
+            return "Recovery rehearsal passed · simulation only\n"
+                +"Both default and explicit allow survived reopening. The session stayed blocked until archival. "
+                +"Retry made no duplicate change.\nNo phone settings changed. Live restoration remains disabled.";
+        }catch(IOException|RuntimeException failure){
+            return "Rehearsal incomplete. Check storage and retry. Live restoration remains disabled.";
+        }
+    }
     synchronized RecoveryStartup.Result fieldRecovery(){return coordinator.recovery();}
     synchronized boolean fieldInterrupted(){return interrupted;}
     public synchronized Session.State state(){return coordinator.state();}

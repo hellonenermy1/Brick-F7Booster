@@ -24,8 +24,8 @@
     <string name="no_candidates">No supported installations found. No action taken.</string>
     <string name="partial_list">%1$s · Partial list, scan limit reached</string>
     <string name="cleanup_check">Why is initial cleanup blocked?</string>
-    <string name="app_name">Brick F7 Scout</string>
-    <string name="title">Brick F7 · Scout</string>
+    <string name="app_name">Brick F7 Anchor</string>
+    <string name="title">Brick F7 · Anchor</string>
     <string name="scope">Read-only build. Cleanup and restrictions are disabled. This separate diagnostics app does not inspect an older booster app’s recovery journal.</string>
     <string name="inspect">Refresh local diagnostics</string>
     <string name="connect">Connect and inspect</string>
@@ -48,6 +48,7 @@
     <string name="start_session">Check selected game</string>
     <string name="end_session">Clear current selection</string>
     <string name="recovery_review">Review recovery</string>
+    <string name="rehearse">Run recovery rehearsal</string>
     <string name="acknowledge">Acknowledge interrupted read-only session</string>
     <string name="protect_app">Permanently protect an app</string>
     <string name="capability_matrix">Review all capabilities</string>

@@ -18,6 +18,7 @@ public final class RecoveryReview {
             }catch(IOException|RuntimeException unavailable){/* retain unresolved record */}
             out.add(new Item(record.transaction(),record.identity(),record.original(),record.phase(),decision));
         }
+        if(!journal.equals(store.load()))throw new IOException("Journal changed during review. Retry.");
         return List.copyOf(out);
     }
     private RecoveryReview(){}

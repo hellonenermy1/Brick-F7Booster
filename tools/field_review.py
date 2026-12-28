@@ -99,8 +99,8 @@ def read(path,limit):
 
 
 def review(data,digest,cert,frames=None):
-    require(data['schema']==1 and data['phase']=='F13' and data['version']==10029
-            and data['app']=='com.brick.f7booster.scout' and data['release']=='BLOCKED','wrong build')
+    require(data['schema']==1 and data['phase']=='F14' and data['version']==10030
+            and data['app']=='com.brick.f7booster.anchor' and data['release']=='BLOCKED','wrong build')
     require(data['crossProfileActions'] is False and type(data['visibleProfiles']) is int
             and data['visibleProfiles']>=-1,'profile guard')
     for key in ('firmwareHash' ,'apkSha256','signer'):
@@ -117,6 +117,10 @@ def review(data,digest,cert,frames=None):
     issues=[]
     if data['emulatorHint']:issues.append('emulator control')
     if data['brand'].upper()!='POCO' or data['incremental']!=PIN:issues.append('brand or reported firmware differs')
+    require(data['recoveryRehearsal'] in ('NOT_RUN','INCOMPLETE','PASSED_SIMULATION'),'invalid rehearsal')
+    require(all(type(data[k]) is int for k in ('journalRevision','journalRecords')),'journal metadata')
+    if data['journal']=='EMPTY':require(data['journalRecords']==0 and data['journalRevision']>=0,'journal contradiction')
+    if data['recoveryRehearsal']=='INCOMPLETE':issues.append('rehearsal incomplete')
     if data['interrupted'] or data['journal']!='EMPTY':issues.append('recovery unresolved')
     if not data['interactive'] or data['locked']:issues.append('screen unavailable')
     if data['thermal']!='NORMAL' or data['lowMemory'] or data['availableBytes']<858993460:
@@ -244,7 +248,7 @@ def review(data,digest,cert,frames=None):
 
 if __name__=='__main__':
     root=Path(sys.argv[1])
-    apk=root/'Brick-F7Booster-PhaseF-Scout.apk'
+    apk=root/'Brick-F7Booster-PhaseF-Anchor.apk'
     digest=hashlib.sha256(apk.read_bytes()).hexdigest()
     cert=re.search('Signer #1 certificate SHA-256 digest: ([0-9a-f]{64})',(root/'APK_SIGNATURE.txt').read_text())[1]
     result=review(read(sys.argv[2],65536),digest,cert,read(sys.argv[3],128*1024*1024) if len(sys.argv)>3 else None)

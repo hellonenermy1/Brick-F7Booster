@@ -36,7 +36,7 @@ final class FieldReport {
     }
     static JSONObject capture(Activity a,SafetyRuntime runtime,ShellSnapshot shell,int[] answers,Budget budget)throws Exception{
         guard(budget);
-        var result=new JSONObject().put("schema",1).put("phase","F13").put("release","BLOCKED")
+        var result=new JSONObject().put("schema",1).put("phase","F14").put("release","BLOCKED")
             .put("app",BuildConfig.APPLICATION_ID).put("version",BuildConfig.VERSION_CODE)
             .put("capturedUtcMs",System.currentTimeMillis()).put("model",Build.MODEL).put("brand",Build.BRAND)
             .put("device",Build.DEVICE).put("api",Build.VERSION.SDK_INT).put("incremental",Build.VERSION.INCREMENTAL)
@@ -94,7 +94,7 @@ final class FieldReport {
             .put("scanMs",input.end()-input.start()).put("workerNs",input.workerNanos()<0?JSONObject.NULL:input.workerNanos())
             .put("appPssKiB",input.pssKiB()>0?input.pssKiB():JSONObject.NULL);
         var journal=runtime.fieldRecovery();
-        result.put("journal",journal.status().name()).put("interrupted",runtime.fieldInterrupted());
+        result.put("recoveryRehearsal",runtime.rehearsalResult()).put("journalRevision",journal.revision()).put("journalRecords",journal.records()).put("journal",journal.status().name()).put("interrupted",runtime.fieldInterrupted());
         var checks=new JSONObject();
         if(answers.length!=CASES.size())throw new IllegalArgumentException();
         for(int k=0;k<answers.length;k++)checks.put(CASES.get(k),STATES[answers[k]]);

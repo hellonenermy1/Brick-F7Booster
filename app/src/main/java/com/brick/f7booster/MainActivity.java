@@ -184,7 +184,7 @@ public final class MainActivity extends Activity {
         var entry=current;
         String text=entry==null?"Choose a game\nSafe  ·  Read-only":entry.line();
         if(!android.text.TextUtils.equals(hero.getText(),text))hero.setText(text);
-        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Wireless snapshot • Closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in Scout");
+        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Wireless snapshot • Closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in Anchor");
         String status=link+"  ·  Boost and restore writes disabled";
         if(!android.text.TextUtils.equals(bridge.getText(),status))bridge.setText(status);
     }
@@ -270,6 +270,7 @@ public final class MainActivity extends Activity {
             refreshHero();report.setText(R.string.selection_cleared);
         });
         button(home,R.string.recovery_review,()->runtimeTask(r->r.review()));
+        button(home,R.string.rehearse,()->runtimeTask(SafetyRuntime::rehearse));
         heading(home,"Device signals");
         button(home,R.string.inspect,this::local);
         button(home,R.string.capability_matrix,()->runtimeTask(r->r.capabilityReport(recentShell)));
