@@ -1,6 +1,14 @@
 # F7 Game Booster V1
 
-## Phase F13 · Brick F7 Scout
+## Phase F14 · Brick F7 Anchor
+
+29 December 2026, 00:40 SGT. **Release blocked.** Open **Home → Run recovery rehearsal** to simulate an interrupted restore without pairing. Journal checks reject shared UIDs and stale reviews. 121 tests passed per emulator on API 33 and 35. Live phone cleanup, restrictions and restoration remain disabled. Physical API 37 qualification is open.
+
+- [F14 audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F14_VERIFICATION.md) · [Phone guide](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md)
+- [Tested source](https://github.com/hellonenermy1/Brick-F7Booster/commit/f10a6c817402c1a09362471160b234f850bf42aa) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52337772214) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52337772305) · [Temporary evidence bundle](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52337772305/artifacts/18067278021)
+- Brick-F7Booster-PhaseF-Anchor.apk · 536,429 bytes · SHA-256 `b1ccfd6938f0fa7f014f9e9d088c5b44558849e1f169a0352717cfdfb268229a`
+
+## Historical Phase F13 · Brick F7 Scout
 
 28 December 2026, 23:17 SGT. **Release blocked.** Background comparisons distinguish spikes from two intervals of elevated app and system CPU. The app pauses comparisons under unsafe resource or screen conditions. No app closures, restrictions or restoration writes. 113 tests passed per emulator on API 33 and 35. Physical POCO testing remains open.
 
