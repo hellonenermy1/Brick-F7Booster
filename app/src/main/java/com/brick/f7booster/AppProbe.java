@@ -31,7 +31,7 @@ final class AppProbe {
     static String command(int uid){
         if(uid<10000||uid>19999)throw new SecurityException();
         return "set -f; u="+uid+"; cmd activity get-uid-state $u; "
-            +"pids=$(ps -u $u -o PID 2>/dev/null); n=0; for p in $pids; do "
+            +"pids=$(ps -u $u -o PID 2>/dev/null) || echo UNREADABLE; n=0; for p in $pids; do "
             +"case $p in PID) continue;; *[!0-9]*) echo INVALID; break;; esac; "
             +"n=$((n+1)); if [ $n -gt 12 ]; then echo LIMIT; break; fi; "
             +"d=/proc/$p; a=$(stat -c %u $d 2>/dev/null); "

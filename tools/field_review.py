@@ -28,7 +28,16 @@ def validate_comparison(data):
     require(type(rows) is list and 1<=len(rows)<=3,'row count')
     previous=25600
     for row in rows:
-        keys={'first','middle','last','decision','focusObserved','wouldClose','cpuStatus'}
+        keys={'quality','retried','first','middle','last','decision','focusObserved','wouldClose','cpuStatus'}
+        require(type(row['retried']) is bool,'retry flag')
+        if row['cpuStatus']=='UNKNOWN':
+            require(row['quality'] in ('NO_PROCESS','HIDDEN','UNREADABLE','LIMIT','CHURN','INVALID','TIMING','COUNTER','IDENTITY','REVIEW'),'missing cause')
+            if 'partialPercent' in row:
+                keys.update(('partialPercent','partialMs'))
+                require(type(row['partialPercent']) in (int,float) and 0<=row['partialPercent']<=25600
+                    and type(row['partialMs']) is int and 400<=row['partialMs']<=2500,'partial')
+        else:
+            require(row['quality']==('NO_TICKS' if row['oneCorePercent']==0 else 'ACTIVITY'),'quality')
         states=[row[k] for k in ('first','middle','last')]
         require(all(s in ('TOP','ACTIVE_SERVICE','BACKGROUND','CACHED_HINT','ABSENT','UNKNOWN') for s in states)
                 and row['wouldClose'] is False and type(row['focusObserved']) is bool,'state')
@@ -67,8 +76,8 @@ def read(path,limit):
 
 
 def review(data,digest,cert,frames=None):
-    require(data['schema']==1 and data['phase']=='F10' and data['version']==10024
-            and data['app']=='com.brick.f7booster.lensplus' and data['release']=='BLOCKED','wrong build')
+    require(data['schema']==1 and data['phase']=='F10' and data['version']==10025
+            and data['app']=='com.brick.f7booster.lenslog' and data['release']=='BLOCKED','wrong build')
     require(data['crossProfileActions'] is False and type(data['visibleProfiles']) is int
             and data['visibleProfiles']>=-1,'profile guard')
     for key in ('firmwareHash' ,'apkSha256','signer'):
@@ -212,7 +221,7 @@ def review(data,digest,cert,frames=None):
 
 if __name__=='__main__':
     root=Path(sys.argv[1])
-    apk=root/'Brick-F7Booster-PhaseF-LensPlus.apk'
+    apk=root/'Brick-F7Booster-PhaseF-LensLog.apk'
     digest=hashlib.sha256(apk.read_bytes()).hexdigest()
     cert=re.search('Signer #1 certificate SHA-256 digest: ([0-9a-f]{64})',(root/'APK_SIGNATURE.txt').read_text())[1]
     result=review(read(sys.argv[2],65536),digest,cert,read(sys.argv[3],128*1024*1024) if len(sys.argv)>3 else None)

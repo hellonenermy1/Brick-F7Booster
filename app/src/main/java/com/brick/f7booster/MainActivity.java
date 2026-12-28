@@ -184,7 +184,7 @@ public final class MainActivity extends Activity {
         var entry=current;
         String text=entry==null?"Choose a game\nSafe  ·  Read-only":entry.line();
         hero.setText(text);
-        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Wireless snapshot • Closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in LensPlus");
+        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Wireless snapshot • Closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in LensLog");
         String status=link+"  ·  Boost and restore writes disabled";
         bridge.setText(status);
     }
@@ -316,7 +316,17 @@ public final class MainActivity extends Activity {
         }
         if(which==3){
             var history=pages[which];
-            heading(history,"Local history");
+            heading(history,"Comparison history");
+            var keep=new CheckBox(this);
+            keep.setText(R.string.keep_checks);keep.setTextColor(ink);keep.setMinHeight(dp(48));
+            keep.setChecked(ComparisonHistory.enabled(this));history.addView(keep);
+            keep.setOnCheckedChangeListener((v,on)->ComparisonHistory.enable(this,on));
+            button(history,R.string.saved_checks,()->{cancelWork();display(generation.get(),ComparisonHistory.describe(this));});
+            button(history,R.string.clear_checks,()->new AlertDialog.Builder(this).setMessage(R.string.clear_confirm)
+                .setPositiveButton(R.string.clear_checks,(dialog,w)->{
+                    cancelWork();ComparisonHistory.clear(this);report.setText(R.string.cleared_checks);
+                }).setNegativeButton(android.R.string.cancel,null).show());
+            heading(history,"Monitor history");
             line(history,"Optional. Keep up to 96 recent monitor samples on this device. Trends use up to 12 matching readings for the same installation, version, profile and thermal state. These are diagnostics while this screen is open.",15,muted);
             var save=new CheckBox(this);save.setText(R.string.remember);save.setTextColor(ink);save.setMinHeight(dp(48));
             save.setChecked(preferences.getBoolean("save",false));history.addView(save);
@@ -709,6 +719,7 @@ public final class MainActivity extends Activity {
         }
     }
     private static int connectionError(Throwable failure){
+        if(failure instanceof java.net.SocketTimeoutException||failure instanceof InterruptedException)return R.string.check_timeout;
         if(failure instanceof LocalDiscovery.EndpointMissing)return R.string.no_port;
         if(failure instanceof SecurityException)return R.string.wireless_scope;
         if(failure instanceof java.security.KeyStoreException)return R.string.not_paired;
@@ -731,7 +742,12 @@ public final class MainActivity extends Activity {
         lastPort=port;
         lastVerified=snapshot.at();
         bridge.setText(R.string.inspected);
-        if(snapshot.preview()!=null)display(generation.get(),snapshot.describe());
+        if(snapshot.preview()!=null){
+            boolean saved=ComparisonHistory.save(this,snapshot.preview());
+            String notice=getString(saved?R.string.comparison_saved:ComparisonHistory.enabled(this)?R.string.comparison_failed:R.string.log_disabled);
+            display(generation.get(),snapshot.describe()+"\n"+notice);
+            bridge.setText(notice);
+        }
         else report.setText(snapshot.describe());
         bridge.removeCallbacks(expireSnapshot);
         bridge.postDelayed(expireSnapshot,60001);

@@ -49,7 +49,7 @@ final class WirelessReader extends AbsAdbConnectionManager {
     }
     @Override protected PrivateKey getPrivateKey(){return key;}
     @Override protected Certificate getCertificate(){return certificate;}
-    @Override protected String getDeviceName(){return "Brick-F7-LensPlus";}
+    @Override protected String getDeviceName(){return "Brick-F7-LensLog";}
     private enum Read {
         UID("id -u"), USER("am get-current-user"), MEMORY("cat /proc/meminfo"),
         CPU_TOTAL("head -n 1 /proc/stat"),
@@ -74,12 +74,19 @@ final class WirelessReader extends AbsAdbConnectionManager {
             throw new IOException("Incomplete observation");
         }
     }
-    private void round(List<Identity> ids,AppComparison.Reading[][] samples,int round)throws Exception{
+    private void round(List<Identity> ids,AppComparison.Reading[][] samples,int round,boolean[] valid,long deadline)throws Exception{
+        long hz=round==3?android.system.Os.sysconf(android.system.OsConstants._SC_CLK_TCK):0;
         for(int i=0;i<ids.size();i++){
+            if(!valid[i])continue;
+            if(round==3&&(!ProbeQuality.recoverable(samples[i],hz,Runtime.getRuntime().availableProcessors())
+                ||deadline-SystemClock.elapsedRealtime()<1300))continue;
             if(round>0){
-                long wait=500-(SystemClock.elapsedRealtime()-samples[i][round-1].at());
+                long delay=round==2?ProbeQuality.delay(samples[i][0],samples[i][1]):550;
+                if(round==2&&deadline-SystemClock.elapsedRealtime()<delay+1000)delay=500;
+                long wait=delay-(SystemClock.elapsedRealtime()-samples[i][round-1].at());
                 if(wait>0)Thread.sleep(wait);
             }
+            if(SystemClock.elapsedRealtime()>=deadline)throw new java.net.SocketTimeoutException();
             long start=SystemClock.elapsedRealtime();
             String raw=collect(AppProbe.command(ids.get(i).uid()));
             long end=SystemClock.elapsedRealtime();
@@ -90,10 +97,15 @@ final class WirelessReader extends AbsAdbConnectionManager {
         return run(context,port,code,null);
     }
     static synchronized ShellSnapshot run(Context context,int port,String code,List<Identity> targets)throws Exception{
+        long deadline=SystemClock.elapsedRealtime()+5000;
+        boolean[] valid=new boolean[targets==null?0:targets.size()];
         if(targets!=null){
             if(code!=null)throw new SecurityException();
             AppComparison.check(targets);
-            for(var id:targets)AppProbe.validate(context,id);
+            for(int i=0;i<targets.size();i++){
+                try{AppProbe.validate(context,targets.get(i));valid[i]=true;}
+                catch(SecurityException|android.content.pm.PackageManager.NameNotFoundException changed){valid[i]=false;}
+            }
         }
         if(port<1024||port>65535||(code!=null&&!validCode(code))||!AndroidIdentity.primaryReader(context))
             throw new SecurityException();
@@ -115,8 +127,8 @@ final class WirelessReader extends AbsAdbConnectionManager {
             if(previous!=null&&!previous.equals(fingerprint))throw new java.security.cert.CertificateException("Re-pair after daemon change");
             String uid=client.read(Read.UID);
             if(!"2000".equals(uid)||!allowed(uid,client.read(Read.USER)))throw new SecurityException();
-            var samples=targets==null?null:new AppComparison.Reading[targets.size()][3];
-            if(targets!=null)client.round(targets,samples,0);
+            var samples=targets==null?null:new AppComparison.Reading[targets.size()][4];
+            if(targets!=null)client.round(targets,samples,0,valid,deadline);
             String first=client.read(Read.CPU_TOTAL);
             long start=android.os.SystemClock.elapsedRealtime();
             var memory=MeminfoParser.parse(client.read(Read.MEMORY));
@@ -129,22 +141,30 @@ final class WirelessReader extends AbsAdbConnectionManager {
             var cpu=CpuWindow.measure(first,second,android.os.SystemClock.elapsedRealtime()-start);
             AppComparison preview=null;
             if(targets!=null){
-                client.round(targets,samples,1);
+                client.round(targets,samples,1,valid,deadline);
                 StringBuilder focus=new StringBuilder("f=$(dumpsys window windows | grep -F mCurrentFocus); ");
-                for(var id:targets)focus.append("echo \"$f\" | grep -Fc ' u0 ").append(id.pkg()).append("/'; ");
+                for(int k=0;k<targets.size();k++)if(!valid[k])focus.append("echo 0; ");else focus.append("echo \"$f\" | grep -Fc ' u0 ").append(targets.get(k).pkg()).append("/'; ");
                 String[] hits=client.collect(focus.append("true").toString()).split("\\n");
-                client.round(targets,samples,2);
+                client.round(targets,samples,2,valid,deadline);
+                client.round(targets,samples,3,valid,deadline);
                 var rows=new java.util.ArrayList<AppComparison.Row>();
                 for(int i=0;i<targets.size();i++){
                     if(Thread.currentThread().isInterrupted())throw new InterruptedException();
                     boolean matched=hits.length==targets.size()&&hits[i].matches("[1-9][0-9]*");
-                    rows.add(AppComparison.finish(context,targets.get(i),samples[i],matched));
+                    var id=targets.get(i);
+                    if(!valid[i]){rows.add(AppComparison.unavailable(id,ProbeQuality.IDENTITY));continue;}
+                    try{rows.add(AppComparison.finish(context,id,samples[i],matched));}
+                    catch(InterruptedException cancelled){throw cancelled;}
+                    catch(SecurityException|android.content.pm.PackageManager.NameNotFoundException changed){
+                        rows.add(AppComparison.unavailable(id,ProbeQuality.IDENTITY));
+                    }catch(Exception review){rows.add(AppComparison.unavailable(id,ProbeQuality.REVIEW));}
                 }
                 var psi=readings.get(Capabilities.Key.CPU_PSI).value();
                 preview=new AppComparison(rows,Pressure.cpu(cpu.busy(),psi==null?java.util.OptionalDouble.empty():
                     java.util.OptionalDouble.of(psi.some().avg10())));
             }
             if(!allowed(uid,client.read(Read.USER))||!AndroidIdentity.primaryReader(context))throw new SecurityException();
+            if(targets!=null&&SystemClock.elapsedRealtime()>=deadline)throw new java.net.SocketTimeoutException();
             if(previous==null&&!prefs.edit().putString("daemon",fingerprint).commit())throw new IOException();
             return new ShellSnapshot(android.os.SystemClock.elapsedRealtime(),memory.map(m->m.availableBytes()).orElse(-1L),readings,cpu,preview);
         }catch(Exception|LinkageError failure){

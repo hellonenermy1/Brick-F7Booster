@@ -18,7 +18,7 @@ record AppComparison(List<Row> rows,Pressure.State pressure) {
     }
     record Reading(String raw,long at){}
     record Row(String pkg,AppProbe.Result summary,double early,double late,long rssKiB,
-               long firstMs,long secondMs,AppProbe.State middle){
+               long firstMs,long secondMs,AppProbe.State middle,ProbeQuality quality,boolean retried){
         boolean complete(){return early>=0&&late>=0&&summary.percent()>=0;}
         double score(){return complete()?summary.percent():-1;}
         boolean repeated(){return complete()&&early>0&&late>0;}
@@ -29,6 +29,11 @@ record AppComparison(List<Row> rows,Pressure.State pressure) {
         }
         JSONObject json()throws JSONException{
             var item=summary.json().put("middle",middle.name()).put("decision",decision());
+            item.put("quality",quality.name()).put("retried",retried);
+            if(!complete()&&(early>=0||late>=0)){
+                boolean first=early>=0;
+                item.put("partialPercent",first?early:late).put("partialMs",first?firstMs:secondMs);
+            }
             if(rssKiB>0)item.put("rssKiB",rssKiB);
             if(complete())item.put("earlyPercent",early).put("latePercent",late)
                 .put("firstMs",firstMs).put("secondMs",secondMs).put("ticksInBoth",repeated());
@@ -36,7 +41,11 @@ record AppComparison(List<Row> rows,Pressure.State pressure) {
         }
         String describe(){
             String cpu=complete()?String.format(Locale.ROOT,"%.2f%% of one core · %.2f%% → %.2f%%",score(),early,late)
-                :"CPU unknown · incomplete or changing process set";
+                :"Unranked · "+quality.text;
+            if(!complete()&&(early>=0||late>=0))
+                cpu+=String.format(Locale.ROOT,"\nOne usable interval · %.2f%% of one core",Math.max(early,late));
+            if(quality==ProbeQuality.NO_TICKS)cpu+="\n"+quality.text;
+            if(retried)cpu+="\nOne extra reading taken";
             String ram=rssKiB>0?String.format(Locale.ROOT,"%.1f MiB RSS",rssKiB/1024.0):"RSS unknown";
             return pkg+"\n"+cpu+"\n"+ram+" · "+(decision().equals("PROTECTED")?"Protected":"Safety unverified")
                 +"\n"+summary.first()+" → "+middle+" → "+summary.last()
@@ -57,19 +66,31 @@ record AppComparison(List<Row> rows,Pressure.State pressure) {
     }
     static Row measure(String pkg,Reading a,Reading b,Reading c,long hz,int cores,long page,
                        boolean focus,String review){
+        return measure(pkg,a,b,c,hz,cores,page,focus,review,false);
+    }
+    static Row measure(String pkg,Reading a,Reading b,Reading c,long hz,int cores,long page,
+                       boolean focus,String review,boolean retried){
         long x=b.at-a.at,y=c.at-b.at;
         double first=AppProbe.cpu(a.raw,b.raw,x,hz,cores);
         double second=AppProbe.cpu(b.raw,c.raw,y,hz,cores);
         double average=first>=0&&second>=0?(first*x+second*y)/(x+y):-1;
         var result=new AppProbe.Result(label(a),label(c),average,x+y,AppProbe.parse(c.raw).size(),focus,review);
-        return new Row(pkg,result,first,second,rss(c.raw,page),x,y,label(b));
+        var quality=second<0?ProbeQuality.interval(b,c,second):first<0?ProbeQuality.interval(a,b,first):
+            average==0?ProbeQuality.NO_TICKS:ProbeQuality.ACTIVITY;
+        return new Row(pkg,result,first,second,rss(c.raw,page),x,y,label(b),quality,retried);
     }
     static AppProbe.State label(Reading r){return AppProbe.state(r.raw.split("\\n",2)[0]);}
+    static Row unavailable(Identity id,ProbeQuality reason){
+        var unknown=AppProbe.State.UNKNOWN;
+        var result=new AppProbe.Result(unknown,unknown,-1,0,0,false,"Protected · "+id.pkg()+" · "+reason.text);
+        return new Row(id.pkg(),result,-1,-1,-1,0,0,unknown,reason,false);
+    }
     static Row finish(Context context,Identity id,Reading[] samples,boolean focus)throws Exception{
         AppProbe.validate(context,id);
         long start=SystemClock.elapsedRealtime();
         var snapshot=((App)context.getApplicationContext()).runtime().safety(id);
         for(var sample:samples){
+            if(sample==null)continue;
             var state=label(sample);
             if(state==AppProbe.State.ACTIVE_SERVICE)
                 snapshot.record(f7.core.Protection.Risk.FOREGROUND_SERVICE,f7.core.SafetySnapshot.State.PROTECTED,"Service hint",start);
@@ -77,9 +98,10 @@ record AppComparison(List<Row> rows,Pressure.State pressure) {
                 snapshot.record(f7.core.Protection.Risk.VISIBLE,f7.core.SafetySnapshot.State.PROTECTED,"Focus or top state",start);
         }
         AppProbe.validate(context,id);
-        return measure(id.pkg(),samples[0],samples[1],samples[2],Os.sysconf(OsConstants._SC_CLK_TCK),
+        int offset=samples.length>3&&samples[3]!=null?1:0;
+        return measure(id.pkg(),samples[offset],samples[offset+1],samples[offset+2],Os.sysconf(OsConstants._SC_CLK_TCK),
             Runtime.getRuntime().availableProcessors(),Os.sysconf(OsConstants._SC_PAGESIZE),focus,
-            CleanupReview.describe(id,snapshot,start,SystemClock.elapsedRealtime()));
+            CleanupReview.describe(id,snapshot,start,SystemClock.elapsedRealtime()),offset==1);
     }
     AppComparison {
         if(rows.isEmpty()||rows.size()>3)throw new IllegalArgumentException();

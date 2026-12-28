@@ -345,7 +345,7 @@ public final class FieldDeviceTest {
             assertEquals(64,data.getString("apkSha256").length());
             assertTrue(FieldReport.summary(data).contains("20 pending"));
             String raw=data.toString(2);
-            assertFalse(raw.contains("com.brick.f7booster.lensplus.test"));
+            assertFalse(raw.contains("com.brick.f7booster.lenslog.test"));
             assertFalse(raw.contains("serial"));
             Files.write(ctx.getFilesDir().toPath().resolve("field-control.json"),raw.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         }
@@ -441,5 +441,63 @@ public final class FieldDeviceTest {
         try{AppComparison.check(java.util.List.of(id,id));fail();}catch(SecurityException expected){}
         try{AppComparison.check(java.util.List.of());fail();}catch(IllegalArgumentException expected){}
         try{AppComparison.check(java.util.List.of(id,id,id,id));fail();}catch(IllegalArgumentException expected){}
+    }
+    @Test public void zeroIsMeasured()throws Exception{
+        var r=AppComparison.measure("a.b",sample(1,0),sample(501,0),sample(1601,0),100,8,4096,false,"");
+        assertEquals("NO_TICKS",r.json().getString("quality"));
+        assertTrue(r.complete());
+        assertEquals(1100,ProbeQuality.delay(sample(1,0),sample(501,0)));
+        assertEquals(550,ProbeQuality.delay(sample(1,0),sample(501,1)));
+    }
+    @Test public void missingAndHidden(){
+        assertEquals(ProbeQuality.NO_PROCESS,ProbeQuality.missing(new AppComparison.Reading("20 (NONEXISTENT)\nCOUNT 0",1)));
+        assertEquals(ProbeQuality.HIDDEN,ProbeQuality.missing(new AppComparison.Reading("10 (SERVICE)\nCOUNT 0",1)));
+        assertEquals(ProbeQuality.UNREADABLE,ProbeQuality.missing(new AppComparison.Reading("UNREADABLE\nCOUNT 0",1)));
+        assertEquals(ProbeQuality.LIMIT,ProbeQuality.missing(new AppComparison.Reading("LIMIT",1)));
+        assertEquals(ProbeQuality.INVALID,ProbeQuality.missing(new AppComparison.Reading("unparsed",1)));
+    }
+    @Test public void retryEligibility()throws Exception{
+        var lost=new AppComparison.Reading("UNREADABLE",1);
+        var readings=new AppComparison.Reading[]{lost,sample(551,1),sample(1101,2)};
+        assertTrue(ProbeQuality.recoverable(readings,100,8));
+        var partial=AppComparison.measure("a.b",readings[0],readings[1],readings[2],100,8,4096,false,"");
+        assertTrue(partial.json().has("partialPercent"));
+        assertFalse(partial.json().has("oneCorePercent"));
+        readings[0]=sample(1,0);
+        assertFalse(ProbeQuality.recoverable(readings,100,8));
+        readings[1]=lost;
+        assertFalse(ProbeQuality.recoverable(readings,100,8));
+    }
+    @Test public void diagnosticReasons(){
+        var a=sample(1,2);
+        assertEquals(ProbeQuality.TIMING,ProbeQuality.interval(a,sample(2,3),-1));
+        assertEquals(ProbeQuality.COUNTER,ProbeQuality.interval(a,sample(501,1),-1));
+        var changed=new AppComparison.Reading(a.raw().replace("22 100","22 200"),501);
+        assertEquals(ProbeQuality.CHURN,ProbeQuality.interval(a,changed,-1));
+    }
+    @Test public void failedRowDoesNotHidePeer()throws Exception{
+        var id=new Identity("hidden.private",0,10123,1,"b".repeat(64));
+        var bad=AppComparison.unavailable(id,ProbeQuality.IDENTITY);
+        var result=new AppComparison(java.util.List.of(bad,example(3)),Pressure.State.UNKNOWN);
+        assertEquals("PROTECTED",bad.decision());
+        assertTrue(result.rows().get(0).complete());
+        assertFalse(result.json().toString().contains("hidden.private"));
+        assertEquals(0,result.json().getInt("closeCount"));
+    }
+    @Test public void boundedComparisonLog()throws Exception{
+        var c=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        var result=new AppComparison(java.util.List.of(example(2)),Pressure.State.UNKNOWN);
+        ComparisonHistory.clear(c);
+        try{
+            ComparisonHistory.enable(c,true);
+            for(int i=0;i<7;i++)assertTrue(ComparisonHistory.save(c,result));
+            var rows=ComparisonHistory.read(c);
+            assertEquals(5,rows.length());
+            assertFalse(rows.toString().contains("local.private"));
+            assertTrue(ComparisonHistory.describe(c).contains("appComparison"));
+            ComparisonHistory.enable(c,false);
+            assertFalse(ComparisonHistory.save(c,result));
+        }finally{ComparisonHistory.clear(c);ComparisonHistory.enable(c,true);}
+        assertEquals(0,ComparisonHistory.read(c).length());
     }
 }
