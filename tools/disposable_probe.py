@@ -10,7 +10,7 @@ import re
 import subprocess
 import time
 
-APP = 'com.brick.f7booster.lenscheck'
+APP = 'com.brick.f7booster.lean'
 TARGET = APP + '.test'
 REPORT = Path('app/build/outputs/androidTest-results/direct/disposable.json')
 deadline = None

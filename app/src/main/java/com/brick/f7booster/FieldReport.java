@@ -19,9 +19,16 @@ final class FieldReport {
     static final String[] STATES={"Untested","Observed OK","Problem","Unavailable"};
     private FieldReport(){}
     private static String hash(byte[] bytes)throws Exception{
-        var out=new StringBuilder();
-        for(byte b:MessageDigest.getInstance("SHA-256").digest(bytes))out.append(String.format(Locale.ROOT,"%02x",b&255));
-        return out.toString();
+        return hex(MessageDigest.getInstance("SHA-256").digest(bytes));
+    }
+    static String hex(byte[] digest){
+        char[] out=new char[digest.length*2];
+        int i=0;
+        for(byte value:digest){
+            out[i++]=Character.forDigit((value>>>4)&15,16);
+            out[i++]=Character.forDigit(value&15,16);
+        }
+        return new String(out);
     }
     private static void guard(Budget budget){
         if(Thread.currentThread().isInterrupted()||budget.remaining(SystemClock.elapsedRealtime())==0)
@@ -29,7 +36,7 @@ final class FieldReport {
     }
     static JSONObject capture(Activity a,SafetyRuntime runtime,ShellSnapshot shell,int[] answers,Budget budget)throws Exception{
         guard(budget);
-        var result=new JSONObject().put("schema",1).put("phase","F10").put("release","BLOCKED")
+        var result=new JSONObject().put("schema",1).put("phase","F11").put("release","BLOCKED")
             .put("app",BuildConfig.APPLICATION_ID).put("version",BuildConfig.VERSION_CODE)
             .put("capturedUtcMs",System.currentTimeMillis()).put("model",Build.MODEL).put("brand",Build.BRAND)
             .put("device",Build.DEVICE).put("api",Build.VERSION.SDK_INT).put("incremental",Build.VERSION.INCREMENTAL)
@@ -41,11 +48,18 @@ final class FieldReport {
             byte[] bytes=new byte[32768];int total=0;
             for(int n;(n=input.read(bytes))!=-1;){guard(budget);total+=n;if(total>33554432)throw new IOException("APK size");digest.update(bytes,0,n);}
             if(total==0)throw new IOException("Empty APK");
-            result.put("apkSha256",String.format(Locale.ROOT,"%064x",new java.math.BigInteger(1,digest.digest())));
+            result.put("apkSha256",hex(digest.digest()));
         }
         result.put("signer",AndroidIdentity.resolve(a,BuildConfig.APPLICATION_ID).cert());
         guard(budget);
-        var capabilities=new EnumMap<Capabilities.Key,Capabilities.Observation>(CapabilityMatrix.collect(a));
+        var power=a.getSystemService(PowerManager.class);
+        long storage=new StatFs(a.getNoBackupFilesDir().getAbsolutePath()).getAvailableBytes();
+        int heat=-1;
+        try{heat=power.getCurrentThermalStatus();}catch(RuntimeException unknown){/* unsupported */}
+        var reading=PressureMonitor.measure(a,budget,heat,PressureMonitor.Mode.REPORT);
+        var input=reading.input();
+        var capabilities=new EnumMap<Capabilities.Key,Capabilities.Observation>(CapabilityMatrix.collect(a,
+            input.memory().totalBytes(),input.memory().availableBytes(),storage,heat,input.start()));
         long sample=SystemClock.elapsedRealtime();
         if(ShellSnapshot.fresh(shell,sample)&&AndroidIdentity.primaryReader(a)){
             shell.overlay(capabilities);
@@ -60,23 +74,18 @@ final class FieldReport {
                 .put("reason",o.reason()));
         }
         result.put("capabilities",matrix);
-        var power=a.getSystemService(PowerManager.class);
         var battery=a.getSystemService(BatteryManager.class);
         int percent=battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
         result.put("batteryPercent",percent>=0&&percent<=100?percent:JSONObject.NULL)
             .put("charging",battery.isCharging()).put("interactive",power.isInteractive())
             .put("locked",a.getSystemService(KeyguardManager.class).isKeyguardLocked())
-            .put("storageAvailable",new StatFs(a.getNoBackupFilesDir().getAbsolutePath()).getAvailableBytes());
+            .put("storageAvailable",storage);
         var display=a.getDisplay();
         if(display!=null){
             var mode=display.getMode();
             result.put("displayHz",mode.getRefreshRate()).put("displayWidth",mode.getPhysicalWidth())
                 .put("displayHeight",mode.getPhysicalHeight()).put("densityDpi",a.getResources().getDisplayMetrics().densityDpi);
         }
-        int heat=-1;
-        try{heat=power.getCurrentThermalStatus();}catch(RuntimeException unknown){/* unsupported */}
-        var reading=PressureMonitor.sample(a,budget,heat);
-        var input=reading.input();
         result.put("appMemoryKiB",new JSONObject(reading.breakdown()))
             .put("osThresholdBytes",reading.threshold()>0?reading.threshold():JSONObject.NULL)
             .put("ramSignal",PressureMonitor.fallback(input.memory().availableBytes(),reading.threshold(),input.memory().lowMemory()));

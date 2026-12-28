@@ -160,7 +160,7 @@ public final class MainActivity extends Activity {
         parent.addView(b,params);
     }
     private void choosePage(int which){
-        if(which!=page){cancelWork();report.setText("");}
+        if(which!=page){showPorts(false);cancelWork();report.setText("");}
         if(which<0||which>=pages.length)which=0;
         if(which!=2)inventory=null;
         if(page!=0&&which!=page)pages[page].removeAllViews();
@@ -183,10 +183,10 @@ public final class MainActivity extends Activity {
         if(hero==null)return;
         var entry=current;
         String text=entry==null?"Choose a game\nSafe  ·  Read-only":entry.line();
-        hero.setText(text);
-        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Wireless snapshot • Closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in LensCheck");
+        if(!android.text.TextUtils.equals(hero.getText(),text))hero.setText(text);
+        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Wireless snapshot • Closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in Lean");
         String status=link+"  ·  Boost and restore writes disabled";
-        bridge.setText(status);
+        if(!android.text.TextUtils.equals(bridge.getText(),status))bridge.setText(status);
     }
     @Override protected void onSaveInstanceState(Bundle state){
         super.onSaveInstanceState(state);state.putInt("page",page);
@@ -255,15 +255,8 @@ public final class MainActivity extends Activity {
             pick(R.string.compare_apps);
         });
         fallback=stack();
-        button(home,R.string.ports,()->fallback.setVisibility(fallback.getVisibility()==View.GONE?View.VISIBLE:View.GONE));
+        button(home,R.string.ports,()->showPorts(fallback.getVisibility()==View.GONE));
         home.addView(fallback);fallback.setVisibility(View.GONE);
-        line(fallback,"1. Pairing dialog · Use split screen. Enter this phone’s full IP:port or just the number after the colon, then the six digits.",14,muted);
-        pairPort=digits(fallback,"Pairing IP:port or port",false);
-        codeInput=digits(fallback,"Six-digit code",true);
-        button(fallback,R.string.pair,()->wireless(true));
-        line(fallback,"2. Already paired? Use IP address and port from the main Wireless debugging page. This is a different port.",14,muted);
-        portInput=digits(fallback,"Connection IP:port or port",false);
-        button(fallback,R.string.connect,()->wireless(false));
         button(home,R.string.field_save,this::saveField);
         line(home,"Only record tests you observed on this phone. Answers start untested and stay in memory until the activity is recreated.",14,muted);
         button(home,R.string.field_manual,this::observeCases);
@@ -613,7 +606,7 @@ public final class MainActivity extends Activity {
         if(monitor==null)return;
         monitor.stop(reason);
         monitor=null;
-        refreshMemory();
+        if(message!=0||!"FINISHED".equals(reason))refreshMemory();
         pressureStatus.removeCallbacks(nextSample);
         pressureStatus.removeCallbacks(timeoutSample);
         generation.incrementAndGet();
@@ -629,7 +622,7 @@ public final class MainActivity extends Activity {
         cancelWork();
         pendingField=null;
         monitor=new MonitorRun(historyBuffer,shortCheck,current!=null&&current.slow(),SystemClock.elapsedRealtime());
-        refreshMemory();
+        if(!shortCheck)refreshMemory();
         pressureStatus.setText(R.string.pressure_starting);
         if(shortCheck)memorySummary.setText(R.string.measuring);
         samplePressure();
@@ -658,7 +651,7 @@ public final class MainActivity extends Activity {
                     if(plan==null){stopPressure(R.string.pressure_stopped,"SAMPLE_UNAVAILABLE");return;}
                     if(run.quick()){
                         if(run.complete()){
-                            stopPressure(0);
+                            stopPressure(0,"FINISHED");
                             pressureStatus.setText(R.string.quick_done);
                             memorySummary.setText(getString(R.string.pressure_summary,getString(R.string.quick_done),historyBuffer.describe(end)));
                         }else{
@@ -667,8 +660,9 @@ public final class MainActivity extends Activity {
                         }
                         return;
                     }
-                    refreshMemory();
-                    pressureStatus.setText(getString(R.string.pressure_summary,sample.describe(plan),historyBuffer.describe(end)));
+                    String summary=historyBuffer.describe(end);
+                    memorySummary.setText(summary);
+                    pressureStatus.setText(getString(R.string.pressure_summary,sample.describe(plan),summary));
                     if(preferences.getBoolean("save",false)){
                         var entry=current;
                         worker.submit(()->{
@@ -800,9 +794,29 @@ public final class MainActivity extends Activity {
                 });
             }catch(Exception|LinkageError unavailable){
                 int reason=connectionError(unavailable);
-                runOnUiThread(()->{if(started&&generation.get()==expected){bridge.setText(reason);fallback.setVisibility(View.VISIBLE);portInput.requestFocus();}});
+                runOnUiThread(()->{if(started&&generation.get()==expected){bridge.setText(reason);showPorts(true);portInput.requestFocus();}});
             }
         });
+    }
+    private void showPorts(boolean show){
+        if(!show){
+            if(codeInput!=null){
+                codeInput.getText().clear();
+                fallback.removeAllViews();
+                pairPort=codeInput=portInput=null;
+            }
+            fallback.setVisibility(View.GONE);
+            return;
+        }
+        fallback.setVisibility(View.VISIBLE);
+        if(codeInput!=null)return;
+        line(fallback,"1. Pairing dialog · Use split screen. Enter this phone’s full IP:port or just the number after the colon, then the six digits.",14,muted);
+        pairPort=digits(fallback,"Pairing IP:port or port",false);
+        codeInput=digits(fallback,"Six-digit code",true);
+        button(fallback,R.string.pair,()->wireless(true));
+        line(fallback,"2. Already paired? Use IP address and port from the main Wireless debugging page. This is a different port.",14,muted);
+        portInput=digits(fallback,"Connection IP:port or port",false);
+        button(fallback,R.string.connect,()->wireless(false));
     }
     private LinearLayout fallback;
     private EditText portInput,codeInput,pairPort;
@@ -861,6 +875,6 @@ public final class MainActivity extends Activity {
     @Override public void onMultiWindowModeChanged(boolean active,android.content.res.Configuration config){super.onMultiWindowModeChanged(active,config);if(active){windows.multiWindow(SystemClock.elapsedRealtime());interruptSession();}}
     @Override public void onPictureInPictureModeChanged(boolean active,android.content.res.Configuration config){super.onPictureInPictureModeChanged(active,config);if(active){windows.picture(SystemClock.elapsedRealtime());interruptSession();}}
     private void interruptSession(){stopPressure(R.string.pressure_stopped,"FOCUS_OR_WINDOW");if(windows.active())windowStatus.setText(windows.summary());SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Window interrupted");}
-    @Override protected void onStop(){started=false;stopPressure(R.string.pressure_stopped,"ACTIVITY_STOP");report.setText("");bridge.removeCallbacks(expireSnapshot);inventory=null;codeInput.getText().clear();recentShell=null;if(!choosingDestination)pendingField=null;current=null;selected=null;if(windows.active())endReview();dismissPicker();SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null){r.observer(null);r.visible(false);}if(receivers){unregisterReceiver(changes);receivers=false;}cancelWork();try{power.removeThermalStatusListener(thermalListener);}catch(RuntimeException ignored){/* unavailable */}thermalKnown=false;super.onStop();}
+    @Override protected void onStop(){started=false;stopPressure(R.string.pressure_stopped,"ACTIVITY_STOP");report.setText("");bridge.removeCallbacks(expireSnapshot);inventory=null;showPorts(false);recentShell=null;if(!choosingDestination)pendingField=null;current=null;selected=null;if(windows.active())endReview();dismissPicker();SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null){r.observer(null);r.visible(false);}if(receivers){unregisterReceiver(changes);receivers=false;}cancelWork();try{power.removeThermalStatusListener(thermalListener);}catch(RuntimeException ignored){/* unavailable */}thermalKnown=false;super.onStop();}
     @Override protected void onDestroy(){worker.shutdownNow();super.onDestroy();}
 }

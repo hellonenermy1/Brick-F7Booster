@@ -345,7 +345,7 @@ public final class FieldDeviceTest {
             assertEquals(64,data.getString("apkSha256").length());
             assertTrue(FieldReport.summary(data).contains("20 pending"));
             String raw=data.toString(2);
-            assertFalse(raw.contains("com.brick.f7booster.lenscheck.test"));
+            assertFalse(raw.contains("com.brick.f7booster.lean.test"));
             assertFalse(raw.contains("serial"));
             Files.write(ctx.getFilesDir().toPath().resolve("field-control.json"),raw.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         }
@@ -559,5 +559,79 @@ public final class FieldDeviceTest {
         var entries=new org.json.JSONArray();
         for(int i=0;i<6;i++)entries.put(new org.json.JSONObject().put("savedMs",1).put("appComparison",data));
         rejectLog(entries.toString());
+    }
+    @Test public void digestLeadingZeros(){
+        assertEquals("00010f80ff",FieldReport.hex(new byte[]{0,1,15,-128,-1}));
+    }
+    @Test public void sharedSnapshotUsesSuppliedSignals(){
+        var c=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        var m=CapabilityMatrix.collect(c,100,101,0,-1,700);
+        assertEquals(Capabilities.Status.UNVERIFIED,m.get(Capabilities.Key.MEMORY).status());
+        assertEquals(Capabilities.Status.UNAVAILABLE,m.get(Capabilities.Key.THERMAL).status());
+        assertEquals(Capabilities.Status.UNAVAILABLE,m.get(Capabilities.Key.STORAGE).status());
+        assertEquals(700L,m.get(Capabilities.Key.MEMORY).at());
+    }
+    @Test public void adaptiveSkipsCategoryAllocation(){
+        var c=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        var r=PressureMonitor.sample(c,new Budget(SystemClock.elapsedRealtime()),0);
+        assertTrue(r.breakdown().isEmpty());
+        assertTrue(r.input().memory().totalBytes()>0);
+        if(!r.input().memory().lowMemory()&&r.input().memory().availableBytes()>=858993460L)
+            assertTrue(r.input().pssKiB()>0);
+    }
+    @Test public void reportKeepsCategoriesWithoutLocalPressure(){
+        var c=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        var r=PressureMonitor.measure(c,new Budget(SystemClock.elapsedRealtime()),0,PressureMonitor.Mode.REPORT);
+        assertTrue(r.input().cpuStall().isEmpty());
+        assertTrue(r.input().memory().stallPercent().isEmpty());
+        assertTrue(r.input().ioStall().isEmpty());
+        if(r.input().pssKiB()>0)assertTrue(r.breakdown().containsKey("java-heap"));
+    }
+    @Test public void unknownHeatSkipsPss(){
+        var c=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        for(var mode:PressureMonitor.Mode.values()){
+            var r=PressureMonitor.measure(c,new Budget(SystemClock.elapsedRealtime()),-1,mode);
+            assertEquals(-1,r.input().pssKiB());
+            assertTrue(r.breakdown().isEmpty());
+        }
+    }
+    private static int editors(android.view.View v){
+        int n=v instanceof android.widget.EditText?1:0;
+        if(v instanceof android.view.ViewGroup g)for(int i=0;i<g.getChildCount();i++)n+=editors(g.getChildAt(i));
+        return n;
+    }
+    @Test public void manualPortsAllocatedOnlyWhileOpen(){
+        try(var scenario=ActivityScenario.launch(MainActivity.class)){
+            scenario.onActivity(a->{
+                var root=a.getWindow().getDecorView();
+                var b=quickButton(root,a.getString(R.string.ports));
+                assertEquals(0,editors(root));
+                for(int i=0;i<2;i++){
+                    b.performClick();
+                    assertEquals(3,editors(root));
+                    b.performClick();
+                    assertEquals(0,editors(root));
+                }
+            });
+        }
+    }
+    @Test public void pairedMemoryReadCost(){
+        var inst=InstrumentationRegistry.getInstrumentation();
+        for(int pair=0;pair<8;pair++)for(int pos=0;pos<2;pos++){
+            boolean lean=(pair+pos)%2==0;
+            long start=SystemClock.elapsedRealtimeNanos(),cpu=android.os.Debug.threadCpuTimeNanos();
+            long kib;
+            if(lean)kib=android.os.Debug.getPss();
+            else{
+                var info=new android.os.Debug.MemoryInfo();
+                android.os.Debug.getMemoryInfo(info);
+                kib=info.getTotalPss();
+            }
+            long end=android.os.Debug.threadCpuTimeNanos(),wall=SystemClock.elapsedRealtimeNanos()-start;
+            assertTrue(kib>0);
+            var data=new android.os.Bundle();
+            data.putString("f11_pss",pair+","+(lean?1:0)+","+wall+","+(cpu<0||end<cpu?-1:end-cpu)+","+kib);
+            inst.sendStatus(2,data);
+        }
     }
 }
