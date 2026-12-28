@@ -1,6 +1,14 @@
 # F7 Game Booster V1
 
-## Phase F12 · Brick F7 Guard
+## Phase F13 · Brick F7 Scout
+
+28 December 2026, 23:17 SGT. **Release blocked.** Background comparisons distinguish spikes from two intervals of elevated app and system CPU. The app pauses comparisons under unsafe resource or screen conditions. No app closures, restrictions or restoration writes. 113 tests passed per emulator on API 33 and 35. Physical POCO testing remains open.
+
+- [F13 audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F13_VERIFICATION.md) · [Phone guide](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md)
+- [Tested source](https://github.com/hellonenermy1/Brick-F7Booster/commit/2ccd7e3ff0512a0413de8d147eaaf47caf502a2c) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52322677175) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52322677172) · [Temporary evidence bundle](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52322677172/artifacts/18062582245)
+- Brick-F7Booster-PhaseF-Scout.apk · 531,561 bytes · SHA-256 `9c3c3a58f122fed209d9773a8b3b4e015936ba860f64320228ef48daec339673`
+
+## Historical Phase F12 · Brick F7 Guard
 
 28 December 2026, 22:54 SGT. **Release blocked.** Open **Protect → Check device protections** for a local check without pairing. Device-wide activity can block cleanup. Unknown signals remain protected. No new permissions or enabled system writes. 102 tests passed on each emulator. Physical POCO verification is pending.
 
