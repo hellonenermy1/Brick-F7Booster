@@ -1,6 +1,14 @@
 # F7 Game Booster V1
 
-## Phase F11 · Brick F7 Lean
+## Phase F12 · Brick F7 Guard
+
+28 December 2026, 22:54 SGT. **Release blocked.** Open **Protect → Check device protections** for a local check without pairing. Device-wide activity can block cleanup. Unknown signals remain protected. No new permissions or enabled system writes. 102 tests passed on each emulator. Physical POCO verification is pending.
+
+- [F12 audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F12_VERIFICATION.md) · [Phone guide](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md)
+- [Tested source](https://github.com/hellonenermy1/Brick-F7Booster/commit/5b5d9500cdeac0bc0311e3716b98d6caf2cefb40) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52318692967) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52318692902) · [Temporary evidence bundle](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52318692902/artifacts/18060416970)
+- Brick-F7Booster-PhaseF-Guard.apk · 524,133 bytes · SHA-256 `83f3f2acb496a67dde546c69d59c38d6a71d5ae5c50a07e9c17bdaaec6bca29f`
+
+## Historical Phase F11 · Brick F7 Lean
 
 28 December 2026, 20:33 SGT. **Release blocked.** Lighter adaptive sampling, shared phone-check measurements and on-demand pairing controls. 91 tests passed per emulator on API 33 and 35. New debug installation with separate pairing. Combined cost and physical POCO verification remain open.
 
