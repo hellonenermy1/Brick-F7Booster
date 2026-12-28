@@ -21,6 +21,9 @@ final class AppProbe {
             default -> State.UNKNOWN;
         };
     }
+    static boolean sensitiveState(String line){
+        return line.matches("[0-9]{1,2} \\((IMPORTANT_FOREGROUND|TRANSIENT_BACKGROUND|TOP_SLEEPING|BACKUP|PERSISTENT|PERSISTENT_UI|RECEIVER|HEAVY_WEIGHT|HOME)\\)");
+    }
     static void validate(Context c,Identity id)throws Exception{
         CleanupReview.requireSame(c,id);
         String[] peers=c.getPackageManager().getPackagesForUid(id.uid());

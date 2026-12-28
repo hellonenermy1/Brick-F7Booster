@@ -184,7 +184,7 @@ public final class MainActivity extends Activity {
         var entry=current;
         String text=entry==null?"Choose a game\nSafe  ·  Read-only":entry.line();
         if(!android.text.TextUtils.equals(hero.getText(),text))hero.setText(text);
-        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Wireless snapshot • Closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in Lean");
+        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Wireless snapshot • Closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in Guard");
         String status=link+"  ·  Boost and restore writes disabled";
         if(!android.text.TextUtils.equals(bridge.getText(),status))bridge.setText(status);
     }
@@ -296,6 +296,10 @@ public final class MainActivity extends Activity {
         if(which==2){
             var protect=pages[which];
             heading(protect,"Protected apps");
+            button(protect,R.string.guard_check,()->{
+                report.setText(R.string.guard_wait);
+                runtimeTask(r->DeviceGuard.check(this).describe());
+            });
             line(protect,"Add Hush, AdGuard, App Finder, Truecaller, and personal exceptions individually. Check each package and signer. Games stay protected. Chat and media cleanup is off.",15,muted);
             button(protect,R.string.protect_app,()->pick(R.string.protect_app));
             button(protect,R.string.my_protections,()->runtimeTask(r->{

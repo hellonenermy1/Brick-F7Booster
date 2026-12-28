@@ -85,13 +85,17 @@ record AppComparison(List<Row> rows,Pressure.State pressure) {
         var result=new AppProbe.Result(unknown,unknown,-1,0,0,false,"Protected · "+id.pkg()+" · "+reason.text);
         return new Row(id.pkg(),result,-1,-1,-1,0,0,unknown,reason,false,true);
     }
-    static Row finish(Context context,Identity id,Reading[] samples,boolean focus)throws Exception{
+    static Row finish(Context context,Identity id,Reading[] samples,boolean focus,DeviceGuard.Reading before)throws Exception{
         AppProbe.validate(context,id);
         long start=SystemClock.elapsedRealtime();
         var snapshot=((App)context.getApplicationContext()).runtime().safety(id);
+        before.apply(snapshot);
         for(var sample:samples){
             if(sample==null)continue;
             var state=label(sample);
+            if(AppProbe.sensitiveState(sample.raw().split("\n",2)[0]))
+                snapshot.record(f7.core.Protection.Risk.DEPENDENCY,f7.core.SafetySnapshot.State.PROTECTED,
+                    "Important, transitional or system UID state",start);
             if(state==AppProbe.State.ACTIVE_SERVICE)
                 snapshot.record(f7.core.Protection.Risk.FOREGROUND_SERVICE,f7.core.SafetySnapshot.State.PROTECTED,"Service hint",start);
             if(focus||state==AppProbe.State.TOP)

@@ -49,7 +49,7 @@ final class WirelessReader extends AbsAdbConnectionManager {
     }
     @Override protected PrivateKey getPrivateKey(){return key;}
     @Override protected Certificate getCertificate(){return certificate;}
-    @Override protected String getDeviceName(){return "Brick-F7-Lean";}
+    @Override protected String getDeviceName(){return "Brick-F7-Guard";}
     private enum Read {
         UID("id -u"), USER("am get-current-user"), MEMORY("cat /proc/meminfo"),
         CPU_TOTAL("head -n 1 /proc/stat"),
@@ -128,6 +128,7 @@ final class WirelessReader extends AbsAdbConnectionManager {
             String uid=client.read(Read.UID);
             if(!"2000".equals(uid)||!allowed(uid,client.read(Read.USER)))throw new SecurityException();
             var samples=targets==null?null:new AppComparison.Reading[targets.size()][4];
+            var before=targets==null?null:DeviceGuard.audio(context);
             if(targets!=null)client.round(targets,samples,0,valid,deadline);
             String first=client.read(Read.CPU_TOTAL);
             long start=android.os.SystemClock.elapsedRealtime();
@@ -153,7 +154,7 @@ final class WirelessReader extends AbsAdbConnectionManager {
                     boolean matched=hits.length==targets.size()&&hits[i].matches("[1-9][0-9]*");
                     var id=targets.get(i);
                     if(!valid[i]){rows.add(AppComparison.unavailable(id,ProbeQuality.IDENTITY));continue;}
-                    try{rows.add(AppComparison.finish(context,id,samples[i],matched));}
+                    try{rows.add(AppComparison.finish(context,id,samples[i],matched,before));}
                     catch(InterruptedException cancelled){throw cancelled;}
                     catch(SecurityException|android.content.pm.PackageManager.NameNotFoundException changed){
                         rows.add(AppComparison.unavailable(id,ProbeQuality.IDENTITY));
