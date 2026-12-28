@@ -1,6 +1,14 @@
 # F7 Game Booster V1
 
-## Phase F10 · Brick F7 LensPlus
+## Phase F10 · Brick F7 LensLog
+
+28 December 2026, 18:20 SGT. **Release blocked.** The read-only app comparison now explains missing counters, retains partial results and saves the latest five redacted checks by default. Open **History → View saved comparisons** to copy the JSON later. [Phone guide](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md) · [Audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F10_LOG_VERIFICATION.md)
+
+- [Source 27927c0062](https://github.com/hellonenermy1/Brick-F7Booster/commit/27927c00626b6dbbb3c80c9c97e075570d613bd8) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52273483709) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52273483814) · [Temporary package](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52273483814/artifacts/18041872061)
+- Brick-F7Booster-PhaseF-LensLog.apk · 507,645 bytes · SHA-256 `177e3a834e403d2b1338bd4cf30210fecf9f24eb3904d0cc6e2e905f5b974f0e`
+- 76 instrumentation tests passed on each of API 33 and 35. Separate debug installation with its own pairing. Physical LensLog verification pending.
+
+## Historical Phase F10 · Brick F7 LensPlus
 
 21 December 2026, 15:07 SGT. **Release blocked.** Private read-only build. After pairing, use **Compare background apps**. Choose two or three recently opened apps, tap **Compare** and use **Run phone check** within 60 seconds. [Phone steps](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md) · [Audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F10_PLUS_VERIFICATION.md) · [Draft #7](https://github.com/hellonenermy1/Brick-F7Booster/pull/7)
 
