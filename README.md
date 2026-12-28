@@ -1,6 +1,14 @@
 # F7 Game Booster V1
 
-## Phase F10 · Brick F7 LensCheck
+## Phase F11 · Brick F7 Lean
+
+28 December 2026, 20:33 SGT. **Release blocked.** Lighter adaptive sampling, shared phone-check measurements and on-demand pairing controls. 91 tests passed per emulator on API 33 and 35. New debug installation with separate pairing. Combined cost and physical POCO verification remain open.
+
+- [Audit and measured results](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F11_VERIFICATION.md) · [Phone guide](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md)
+- [Tested source](https://github.com/hellonenermy1/Brick-F7Booster/commit/6ccbdd341201b57b2fb4af7ce4a9c9ed99cbcd98) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52294643254) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52294643265) · [Temporary bundle](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52294643265/artifacts/18050006699)
+- Brick-F7Booster-PhaseF-Lean.apk · 512,509 bytes · SHA-256 `d679aee0620c50b933f86f4c0e766774025c6cd9efcbad8e4e7555e83521dd67`
+
+## Historical Phase F10 · Brick F7 LensCheck
 
 28 December 2026, 18:42 SGT. **Release blocked.** This read-only audit build replaces the inactive session button with an installation check, strengthens wireless pairing and recovery guards, and separates contradictory process readings from measured zeros. Main-space game selection works independently of the stricter intervention gate. Physical API 37 qualification is pending.
 
