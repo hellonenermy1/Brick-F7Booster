@@ -317,6 +317,7 @@ public final class MainActivity extends Activity {
         if(which==3){
             var history=pages[which];
             heading(history,"Comparison history");
+            line(history,"Newest first. Tap View saved comparisons, then hold the text to select and copy the JSON. Saved checks cannot authorize cleanup.",14,muted);
             var keep=new CheckBox(this);
             keep.setText(R.string.keep_checks);keep.setTextColor(ink);keep.setMinHeight(dp(48));
             keep.setChecked(ComparisonHistory.enabled(this));history.addView(keep);

@@ -3,7 +3,7 @@ package com.brick.f7booster;
 import android.content.Context;
 import android.content.SharedPreferences;
 import org.json.*;
-import java.util.Date;
+
 
 /** Historical aggregate reports only. Never returned to the capability or session paths. */
 final class ComparisonHistory {
@@ -41,13 +41,8 @@ final class ComparisonHistory {
         try{
             JSONArray items=read(c);
             if(items.length()==0)return "No saved comparisons yet.";
-            var text=new StringBuilder("Saved comparisons · newest first · historical only\n");
-            for(int i=0;i<Math.min(items.length(),5);i++){
-                var item=items.getJSONObject(i);
-                text.append("\n").append(new Date(item.getLong("savedMs")).toString()).append("\n")
-                    .append(item.getJSONObject("appComparison").toString(2)).append("\n");
-            }
-            return text.toString();
+            // Preserve the entry wrapper so selecting all yields parseable JSON.
+            return items.toString(2);
         }catch(JSONException|RuntimeException invalid){return "Unreadable comparison history. Clear saved comparisons to reset.";}
     }
 }

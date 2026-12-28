@@ -494,7 +494,12 @@ public final class FieldDeviceTest {
             var rows=ComparisonHistory.read(c);
             assertEquals(5,rows.length());
             assertFalse(rows.toString().contains("local.private"));
-            assertTrue(ComparisonHistory.describe(c).contains("appComparison"));
+            var copied=new org.json.JSONArray(ComparisonHistory.describe(c));
+            assertEquals(5,copied.length());
+            assertTrue(copied.getJSONObject(0).getLong("savedMs")>0);
+            assertEquals("ACTIVITY",copied.getJSONObject(0).getJSONObject("appComparison")
+                .getJSONArray("ranked").getJSONObject(0).getString("quality"));
+            assertFalse(copied.toString().contains("local.private"));
             ComparisonHistory.enable(c,false);
             assertFalse(ComparisonHistory.save(c,result));
         }finally{ComparisonHistory.clear(c);ComparisonHistory.enable(c,true);}
