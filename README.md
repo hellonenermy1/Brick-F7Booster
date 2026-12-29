@@ -2,7 +2,9 @@
 
 ## Phase F15 · Brick F7 Orbit
 
-29 December 2026, 19:13 SGT. **Release blocked.** Home now shows an on-demand RAM and thermal snapshot with shortcuts for two local checks. Five tabs and the recovery shortcut stay visible. 126 tests passed on each of API 33 and 35. POCO layout validation remains open. No phone cleanup, restriction or restoration enabled.
+29 December 2026, 20:29 SGT. The user’s POCO F7 screenshot passed the portrait Home layout check at the displayed scale.
+
+29 December 2026, 19:13 SGT. **Release blocked.** Home now shows an on-demand RAM and thermal snapshot with shortcuts for two local checks. Five tabs and the recovery shortcut stay visible. 126 tests passed on each of API 33 and 35. Other display configurations remain unverified. No phone cleanup, restriction or restoration enabled.
 
 - [F15 audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F15_VERIFICATION.md) · [Phone guide](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md)
 - [Tested source](https://github.com/hellonenermy1/Brick-F7Booster/commit/8bdc60a3b4792df30fec77d3e7015a38d8c9f2c0) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52507116946) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52507117003) · [Temporary evidence bundle](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52507117003/artifacts/18137134820)
