@@ -112,6 +112,13 @@ public final class SafetyRuntime {
         if(ShellSnapshot.fresh(shell,android.os.SystemClock.elapsedRealtime())&&AndroidIdentity.primaryReader(context))
             shell.overlay(display);
         StringBuilder out=new StringBuilder();for(var key:Capabilities.Key.values()){var o=display.get(key);out.append(key).append(": ").append(o.status()).append(" · ").append(o.reason()).append(" · ").append(o.at()).append(" ms\n");}return out.toString();}
+    synchronized String summaryBar(){
+        var journal=coordinator.recovery();
+        if(journal.status()==RecoveryStartup.Status.UNAVAILABLE)return "Recovery unavailable · Review";
+        if(journal.status()==RecoveryStartup.Status.PENDING)return "Recovery pending ("+journal.records()+") · Review";
+        if(interrupted)return "Interrupted session · Review recovery";
+        return coordinator.state()==Session.State.IDLE?"Idle   ·   Recovery clear":"Session "+coordinator.state()+"   ·   Recovery clear";
+    }
     public synchronized String status(){var recovery=coordinator.recovery();return "Session: "+coordinator.state()+" · journal: "+recovery.status()+" ("+recovery.records()+")\nInterrupted read-only session: "+interrupted+"\nTransaction write authority: "+(authority.writable()?"ERROR":"DISABLED")+(game==null?"":"\nSelected: "+game.pkg()+" · elapsed "+((SystemClock.elapsedRealtime()-started)/1000)+" s");}
     public synchronized String review()throws IOException {
         StringBuilder out=new StringBuilder(status()).append('\n');

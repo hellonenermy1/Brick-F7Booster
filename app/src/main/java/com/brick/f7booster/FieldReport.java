@@ -36,7 +36,7 @@ final class FieldReport {
     }
     static JSONObject capture(Activity a,SafetyRuntime runtime,ShellSnapshot shell,int[] answers,Budget budget)throws Exception{
         guard(budget);
-        var result=new JSONObject().put("schema",1).put("phase","F14").put("release","BLOCKED")
+        var result=new JSONObject().put("schema",1).put("phase","F15").put("release","BLOCKED")
             .put("app",BuildConfig.APPLICATION_ID).put("version",BuildConfig.VERSION_CODE)
             .put("capturedUtcMs",System.currentTimeMillis()).put("model",Build.MODEL).put("brand",Build.BRAND)
             .put("device",Build.DEVICE).put("api",Build.VERSION.SDK_INT).put("incremental",Build.VERSION.INCREMENTAL)
@@ -142,7 +142,7 @@ final class FieldReport {
         }
         return "Read-only field check  ·  Release blocked\n"+o.getString("brand")+" "+o.getString("model")
             +"  ·  API "+o.getInt("api")+"\nBuild "+o.getString("incremental")
-            +"\nWireless read "+(o.has("shell")?"observed":"unverified")+"  ·  Journal "+o.getString("journal")
+            +"\nWireless read "+(o.has("shell")?"included":"missing · Inspect and rerun within 60s")+"  ·  Journal "+o.getString("journal")
             +"\nThermal "+o.getString("thermal")+"  ·  Available RAM "+o.getLong("availableBytes")/1048576+" MiB"
             +"\nAndroid RAM · "+o.getString("ramSignal")
             +(o.has("shell")?"\n"+o.getJSONObject("capabilities").getJSONObject("CPU").getString("reason"):"")

@@ -143,12 +143,12 @@ public final class MainActivity extends Activity {
         parent.addView(v);return v;
     }
     private void heading(LinearLayout parent,String text){
-        var t=line(parent,text,21,ink);t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        var t=line(parent,text,19,ink);t.setPadding(dp(3),dp(18),0,dp(11));t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         t.setAccessibilityHeading(true);
     }
     private Button control(String label,Runnable action){
         var b=new Button(this);
-        b.setText(label);b.setTextColor(ink);b.setTextSize(15);b.setAllCaps(false);
+        b.setStateListAnimator(null);b.setText(label);b.setTextColor(ink);b.setTextSize(15);b.setAllCaps(false);
         b.setMinHeight(dp(50));b.setMinimumHeight(dp(50));b.setPadding(dp(14),dp(10),dp(14),dp(10));
         b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x4464abbd),surface(panel,14),null));
         b.setOnClickListener(v->action.run());return b;
@@ -157,7 +157,91 @@ public final class MainActivity extends Activity {
         var params=new LinearLayout.LayoutParams(-1,-2);params.bottomMargin=dp(8);
         var b=control(getString(text),action);
         b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+        b.setCompoundDrawablesRelative(null,null,icon(R.drawable.orbit_arrow,muted,17),null);
+        b.setCompoundDrawablePadding(dp(8));
         parent.addView(b,params);
+    }
+    private OrbitDial dial;
+    private TextView freeRam,ramContext,heat;
+    private long sampleId;
+    private final int[] symbols={R.drawable.orbit_home,R.drawable.orbit_games,R.drawable.orbit_protect,R.drawable.orbit_history,R.drawable.orbit_settings};
+    private android.graphics.drawable.Drawable icon(@androidx.annotation.DrawableRes int id,int color,int size){
+        var image=java.util.Objects.requireNonNull(getDrawable(id)).mutate();
+        image.setTint(color);image.setBounds(0,0,dp(size),dp(size));return image;
+    }
+    private LinearLayout row(LinearLayout parent){
+        var r=new LinearLayout(this);r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setBaselineAligned(false);parent.addView(r,new LinearLayout.LayoutParams(-1,-2));return r;
+    }
+    private void header(LinearLayout outer){
+        var top=row(outer);
+        var brand=line(top,getString(R.string.title),18,ink);
+        brand.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        brand.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_brick,0,0,0);
+        brand.setCompoundDrawablePadding(dp(10));
+        brand.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+        var badge=line(top,"READ ONLY",10,accent);
+        badge.setLetterSpacing(.09f);badge.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        badge.setPadding(dp(10),dp(6),dp(10),dp(6));
+        badge.setBackground(surface(panel,20));
+    }
+    private void dashboard(LinearLayout home){
+        var card=row(home);
+        card.setPadding(dp(14),dp(12),dp(12),dp(12));
+        var gradient=new android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,new int[]{0xffe4e0ff,0xffb6adff});
+        gradient.setCornerRadius(dp(25));card.setBackground(gradient);
+        var details=stack();card.addView(details,new LinearLayout.LayoutParams(0,-2,1));
+        var label=line(details,"AVAILABLE RAM",11,0xff353155);
+        label.setLetterSpacing(.10f);label.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        freeRam=line(details,"—",32,0xff18172d);
+        freeRam.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);freeRam.setPadding(dp(3),0,0,0);
+        ramContext=line(details,"Reading device…",12,0xff393651);
+        heat=line(details,"",13,0xff252245);
+        heat.setPadding(dp(4),0,0,dp(5));
+        dial=new OrbitDial(this);
+        card.addView(dial,new LinearLayout.LayoutParams(dp(98),dp(98)));
+        card.setOnClickListener(v->readDashboard());
+        card.setFocusable(true);
+        card.setContentDescription("Refresh device snapshot");
+        var actions=row(home);actions.setPadding(0,dp(12),0,dp(6));
+        tile(actions,R.string.field_run,R.drawable.orbit_phone,this::captureField,true);
+        tile(actions,R.string.quick_memory,R.drawable.orbit_pulse,()->startMonitor(true),false);
+    }
+    private void tile(LinearLayout parent,@androidx.annotation.StringRes int label,@androidx.annotation.DrawableRes int image,Runnable action,boolean main){
+        var b=control(getString(label),action);
+        b.setMinHeight(dp(80));b.setTextSize(14);
+        b.setPadding(dp(6),dp(12),dp(6),dp(12));
+        b.setCompoundDrawables(null,icon(image,main?contrast:accent,23),null,null);
+        b.setCompoundDrawablePadding(dp(6));
+        if(main){b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x33555555),surface(accent,19),null));b.setTextColor(contrast);}
+        var params=new LinearLayout.LayoutParams(0,-1,1);
+        if(main)params.setMarginEnd(dp(10));
+        parent.addView(b,params);
+    }
+    private void readDashboard(){
+        long id=++sampleId;
+        dial.reading(-1);freeRam.setText("—");ramContext.setText("Reading device…");heat.setText("");
+        worker.execute(()->{
+            var m=new ActivityManager.MemoryInfo();
+            try{getSystemService(ActivityManager.class).getMemoryInfo(m);}catch(RuntimeException unavailable){m.totalMem=0;}
+            int percent=OrbitDial.percentage(m.availMem,m.totalMem);
+            String time=android.text.format.DateFormat.getTimeFormat(this).format(new java.util.Date());
+            String level;
+            try{level=switch(power.getCurrentThermalStatus()){
+                case 0->"Normal";case 1->"Light";case 2->"Moderate";case 3->"Severe";
+                case 4->"Critical";case 5->"Emergency";case 6->"Shutdown";default->"Unknown";};
+            }catch(RuntimeException unavailable){level="Unknown";}
+            String thermalText="Thermal · "+level;
+            String value=percent<0?"—":String.format(java.util.Locale.getDefault(),"%.2f GiB",m.availMem/1073741824.0);
+            runOnUiThread(()->{
+                if(!started||id!=sampleId||isDestroyed())return;
+                freeRam.setText(value);dial.reading(percent);
+                String detail=percent<0?"RAM unavailable · Retry":time+"  ·  Tap to refresh";
+                ramContext.setText(detail);heat.setText(thermalText);
+                ((View)dial.getParent()).setContentDescription("Available RAM "+value+(percent<0?"":", "+percent+" percent")+", "+thermalText+", "+detail);
+            });
+        });
     }
     private void choosePage(int which){
         if(which!=page){showPorts(false);cancelWork();report.setText("");}
@@ -170,8 +254,9 @@ public final class MainActivity extends Activity {
             boolean active=i==page;
             pages[i].setVisibility(active?View.VISIBLE:View.GONE);
             nav[i].setSelected(active);
-            nav[i].setTextColor(active?contrast:ink);
-            nav[i].setBackground(surface(active?accent:base,18));
+            nav[i].setTextColor(active?accent:muted);
+            nav[i].setCompoundDrawables(null,icon(symbols[i],active?accent:muted,21),null,null);
+            nav[i].setBackground(surface(active?panel:base,16));
         }
         scroll.scrollTo(0,0);
         refreshHero();
@@ -182,10 +267,10 @@ public final class MainActivity extends Activity {
     private void refreshHero(){
         if(hero==null)return;
         var entry=current;
-        String text=entry==null?"Choose a game\nSafe  ·  Read-only":entry.line();
+        String text=entry==null?"Choose a game":entry.line();
         if(!android.text.TextUtils.equals(hero.getText(),text))hero.setText(text);
-        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Wireless snapshot • Closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in Anchor");
-        String status=link+"  ·  Boost and restore writes disabled";
+        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Snapshot ready · Connection closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in Orbit");
+        String status=link;
         if(!android.text.TextUtils.equals(bridge.getText(),status))bridge.setText(status);
     }
     @Override protected void onSaveInstanceState(Bundle state){
@@ -202,49 +287,55 @@ public final class MainActivity extends Activity {
         boolean dark=preferences.getBoolean("dark",true);
         setTheme(dark?android.R.style.Theme_Material_NoActionBar:android.R.style.Theme_Material_Light_NoActionBar);
         ink=dark?0xfff3f7fa:0xff122335;muted=dark?0xffb6c9d7:0xff45576a;
-        base=dark?0xff0d151f:0xfff1f5f8;panel=dark?0xff1d2b39:0xffffffff;
-        accent=dark?0xff73e6c3:0xff086650;contrast=dark?0xff052c25:0xffffffff;
+        base=dark?0xff101115:0xfff4f5f8;panel=dark?0xff202228:0xffffffff;
+        accent=dark?0xffbdfa72:0xff236538;contrast=dark?0xff16240e:0xffffffff;
         book=new GameBook(this);
         power=getSystemService(PowerManager.class);
         var outer=stack();outer.setBackgroundColor(base);
         int pad=dp(16);
-        outer.setOnApplyWindowInsetsListener((view,insets)->{var bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());view.setPadding(pad+bars.left,bars.top,pad+bars.right,bars.bottom);return insets;});
-        var bar=new HorizontalScrollView(this);
-        var row=new LinearLayout(this);bar.addView(row);
+        var systemBars=getWindow().getInsetsController();
+        int light=WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+        if(systemBars!=null)systemBars.setSystemBarsAppearance(dark?0:light,light);
+        outer.setOnApplyWindowInsetsListener((view,insets)->{var bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());view.setPadding(pad+bars.left,bars.top,pad+bars.right,bars.bottom);return insets;});
+        header(outer);
+        var bar=new LinearLayout(this);
+        bar.setBaselineAligned(false);bar.setPadding(0,dp(6),0,dp(6));
         String[] names={"Home","Games","Protect","History","Settings"};
         for(int i=0;i<names.length;i++){
             final int tab=i;
-            nav[i]=control(names[i],()->choosePage(tab));nav[i].setMinWidth(dp(72));
-            row.addView(nav[i]);pages[i]=stack();
+            var item=control(names[i],()->choosePage(tab));nav[i]=item;
+            item.setMinWidth(0);item.setMinimumWidth(0);item.setMinHeight(dp(60));
+            item.setPadding(0,dp(7),0,dp(7));item.setTextSize(11);item.setLetterSpacing(0);
+            item.setCompoundDrawablePadding(dp(4));item.setGravity(Gravity.CENTER);
+            item.setContentDescription(names[i]);
+            if(getResources().getConfiguration().fontScale>1.2f||getResources().getConfiguration().screenWidthDp<350)
+                item.setAutoSizeTextTypeUniformWithConfiguration(8,11,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+            bar.addView(item,new LinearLayout.LayoutParams(0,-2,1));pages[i]=stack();
         }
-        outer.addView(bar,new LinearLayout.LayoutParams(-1,-2));
-        recoveryStatus=line(outer,getString(R.string.recovery_checking),12,muted);
-        recoveryStatus.setMaxLines(4);
+        recoveryStatus=line(outer,getString(R.string.recovery_checking),13,muted);
+        recoveryStatus.setMinHeight(dp(48));recoveryStatus.setGravity(Gravity.CENTER_VERTICAL);
+        recoveryStatus.setCompoundDrawablesRelative(icon(R.drawable.orbit_protect,accent,18),null,icon(R.drawable.orbit_arrow,muted,16),null);
+        recoveryStatus.setCompoundDrawablePadding(dp(8));
         recoveryStatus.setOnClickListener(v->runtimeTask(r->r.review()));
         recoveryStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         var column=stack();
         for(var section:pages)column.addView(section);
         var home=pages[0];
-        heading(home,getString(R.string.title));
-        button(home,R.string.quick_memory,()->startMonitor(true));
+        dashboard(home);
         memorySummary=line(home,"",14,muted);
-        memorySummary.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        button(home,R.string.field_run,this::captureField);
-        button(home,R.string.clear_samples,()->{
-            cancelWork();
-            historyBuffer.clear();
-            pendingField=null;
-            report.setText("");
-            pressureStatus.setText(R.string.pressure_hint);
-            refreshMemory();
-        });
-
-        hero=line(home,"",20,contrast);hero.setBackground(surface(accent,20));
+        memorySummary.setPadding(0,0,0,dp(6));memorySummary.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        hero=line(home,"",16,ink);hero.setBackground(surface(panel,16));
         hero.setPadding(pad,pad,pad,pad);hero.setOnClickListener(v->choosePage(1));
+        hero.setCompoundDrawablesRelative(icon(R.drawable.orbit_games,accent,22),null,icon(R.drawable.orbit_arrow,muted,18),null);
+        hero.setCompoundDrawablePadding(dp(12));
+        heading(home,"Wireless debugging");
         bridge=line(home,"",14,muted);
-        line(home,"Open Wireless debugging → Pair device with pairing code. Keep the dialog open. When Brick says Pairing port found, tap Enter code and send the six digits. If it keeps searching, tap Port + code and send both separated by a space.",14,muted);
+        bridge.setCompoundDrawablesRelative(icon(R.drawable.orbit_wifi,muted,18),null,null,null);
+        bridge.setCompoundDrawablePadding(dp(8));
         button(home,R.string.quick_pair,this::quickPair);
         button(home,R.string.quick_check,this::inspectAuto);
+        line(home,"In Wireless debugging, tap Pair device with pairing code. Keep it open and enter the six digits in the notification. If discovery stalls, use Port + code.",14,muted);
+        heading(home,"Background apps");
         line(home,getString(R.string.preview_hint),14,muted);
         button(home,R.string.preview_app,()->{
             if(!pairedHere()){bridge.setText(R.string.not_paired);return;}
@@ -257,13 +348,19 @@ public final class MainActivity extends Activity {
         fallback=stack();
         button(home,R.string.ports,()->showPorts(fallback.getVisibility()==View.GONE));
         home.addView(fallback);fallback.setVisibility(View.GONE);
+        heading(home,"Reports");
         button(home,R.string.field_save,this::saveField);
         line(home,"Only record tests you observed on this phone. Answers start untested and stay in memory until the activity is recreated.",14,muted);
         button(home,R.string.field_manual,this::observeCases);
         heading(home,"Pressure monitor");
+        button(home,R.string.clear_samples,()->{
+            cancelWork();historyBuffer.clear();pendingField=null;report.setText("");
+            pressureStatus.setText(R.string.pressure_hint);refreshMemory();
+        });
         button(home,R.string.pressure_toggle,this::togglePressure);
         pressureStatus=line(home,getString(R.string.pressure_hint),14,muted);
         pressureStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        heading(home,"Session & recovery");
         button(home,R.string.start_session,this::startSession);
         button(home,R.string.end_session,()->{
             cancelWork();current=null;selected=null;pendingField=null;recentShell=null;
@@ -277,10 +374,11 @@ public final class MainActivity extends Activity {
         windowStatus=line(home,getString(R.string.window_explain),14,muted);
         windowStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         button(home,R.string.window_check,()->{if(windows.active())endReview();else beginReview();});
+        heading(column,"Results");
         button(column,R.string.cancel,()->{cancelWork();report.setText(R.string.canceled);});
         report=line(column,"",15,ink);report.setTextIsSelectable(true);report.setFreezesText(false);
         scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.addView(column);
-        outer.addView(scroll,new LinearLayout.LayoutParams(-1,0,1f));setContentView(outer);
+        outer.addView(scroll,new LinearLayout.LayoutParams(-1,0,1f));outer.addView(bar,new LinearLayout.LayoutParams(-1,-2));setContentView(outer);
         choosePage(state==null?0:state.getInt("page",0));
     }
     private void buildTab(int which){
@@ -358,7 +456,7 @@ public final class MainActivity extends Activity {
             line(settings,"No automatic actions. Aggressive modes and chat or media cleanup remain unavailable. Keep old data and verify recovery in the original app before migrating. A different signing certificate prevents an in-place update.",15,muted);
         }
     }
-    @Override protected void onStart(){super.onStart();started=true;refreshHero();refreshMemory();
+    @Override protected void onStart(){super.onStart();started=true;refreshHero();refreshMemory();readDashboard();
         var packages=new IntentFilter();packages.addAction(Intent.ACTION_PACKAGE_ADDED);packages.addAction(Intent.ACTION_PACKAGE_REMOVED);packages.addAction(Intent.ACTION_PACKAGE_CHANGED);packages.addAction(Intent.ACTION_PACKAGE_REPLACED);packages.addDataScheme("package");registerReceiver(changes,packages,Context.RECEIVER_NOT_EXPORTED);
         var screen=new IntentFilter(Intent.ACTION_SCREEN_OFF);screen.addAction(Intent.ACTION_MANAGED_PROFILE_ADDED);screen.addAction(Intent.ACTION_MANAGED_PROFILE_REMOVED);registerReceiver(changes,screen,Context.RECEIVER_NOT_EXPORTED);receivers=true;
         worker.submit(()->{try{SafetyRuntime r=((App)getApplication()).runtime();r.observer(started?this::updateStatus:null);r.visible(started);updateStatus();}catch(Exception e){runOnUiThread(()->recoveryStatus.setText(getString(R.string.error_report,e.getClass().getSimpleName())));}});try{power.addThermalStatusListener(getMainExecutor(),thermalListener);thermal=power.getCurrentThermalStatus();thermalKnown=true;}catch(RuntimeException e){thermalKnown=false;}}
@@ -381,7 +479,7 @@ public final class MainActivity extends Activity {
         worker.execute(()->{
             SafetyRuntime r=((App)getApplication()).existingRuntime();
             if(!started||r==null)return;
-            String status=r.status();
+            String status=r.summaryBar();
             runOnUiThread(()->{
                 if(started&&recoveryStatus!=null&&!isDestroyed())recoveryStatus.setText(status);
             });
@@ -598,7 +696,8 @@ public final class MainActivity extends Activity {
     private TextView memorySummary;
 
     private void refreshMemory(){
-        memorySummary.setText(historyBuffer.describe(SystemClock.elapsedRealtime()));
+        String summary=historyBuffer.describe(SystemClock.elapsedRealtime());
+        memorySummary.setText(summary.startsWith("No retained monitor samples")?"":summary);
     }
     private MonitorRun monitor;
     private final Runnable nextSample=this::samplePressure;
@@ -762,7 +861,7 @@ public final class MainActivity extends Activity {
             display(generation.get(),snapshot.describe()+"\n"+notice);
             bridge.setText(notice);
         }
-        else report.setText(snapshot.describe());
+        else display(generation.get(),snapshot.describe());
         bridge.removeCallbacks(expireSnapshot);
         bridge.postDelayed(expireSnapshot,60001);
     }

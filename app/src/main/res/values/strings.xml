@@ -24,8 +24,8 @@
     <string name="no_candidates">No supported installations found. No action taken.</string>
     <string name="partial_list">%1$s · Partial list, scan limit reached</string>
     <string name="cleanup_check">Why is initial cleanup blocked?</string>
-    <string name="app_name">Brick F7 Anchor</string>
-    <string name="title">Brick F7 · Anchor</string>
+    <string name="app_name">Brick F7 Orbit</string>
+    <string name="title">Brick F7 Orbit</string>
     <string name="scope">Read-only build. Cleanup and restrictions are disabled. This separate diagnostics app does not inspect an older booster app’s recovery journal.</string>
     <string name="inspect">Refresh local diagnostics</string>
     <string name="connect">Connect and inspect</string>
@@ -108,9 +108,9 @@ Cleanup, restriction and restoration writes are disabled. This check verifies th
     <string name="closed_port">C03 · Port closed. Copy IP address and port from the main Wireless debugging page.</string>
     <string name="connection_tls">C04 · Secure connection failed. Check the main connection port and pairing.</string>
     <string name="pressure_summary">%1$s\n%2$s</string>
-    <string name="quick_memory">Start or stop 20-second memory check</string>
+    <string name="quick_memory">20s RAM check</string>
     <string name="measuring">Measuring for 20 seconds. Keep this screen open.</string>
-    <string name="quick_done">Check complete. Tap Run phone check below.</string>
+    <string name="quick_done">Check complete. Tap Run phone check.</string>
     <string name="clear_samples">Clear monitor samples</string>
     <string name="renderer">Switch diagnostic renderer</string>
 </resources>

@@ -2,7 +2,7 @@
 from copy import deepcopy
 from field_review import review,KEYS,CASES,DISABLED,PIN,unique
 digest,cert='0'*64,'1'*64
-base=dict(recoveryRehearsal='NOT_RUN',journalRecords=0,journalRevision=0,visibleProfiles=2,crossProfileActions=False,schema=1,phase='F14',version=10030,app='com.brick.f7booster.anchor',release='BLOCKED',
+base=dict(recoveryRehearsal='NOT_RUN',journalRecords=0,journalRevision=0,visibleProfiles=2,crossProfileActions=False,schema=1,phase='F15',version=10031,app='com.brick.f7booster.orbit',release='BLOCKED',
           firmwareHash='2'*64,apkSha256=digest,signer=cert,disabled=list(DISABLED),brand='POCO',model='fixture',
           incremental=PIN,api=35,emulatorHint=False,interactive=True,locked=False,charging=False,interrupted=False,
           lowMemory=False,thermal='NORMAL',journal='EMPTY',availableBytes=2000000000,totalBytes=8000000000,
@@ -79,7 +79,7 @@ for key,value in [('monitorAtMs',[1,2,3]),('mainThreadCpuPercentOneCore',[0,101]
 try:unique([('a',0),('a',1)])
 except ValueError:pass
 else:raise AssertionError('duplicate accepted')
-print('PASS F14 release interlock, 20 manual failures, 23 missing capabilities and malformed controls')
+print('PASS F15 release interlock, 20 manual failures, 23 missing capabilities and malformed controls')
 
 probe=deepcopy(base)
 row=dict(first='TOP',last='BACKGROUND',focusObserved=False,wouldClose=False,cpuStatus='UNKNOWN')
