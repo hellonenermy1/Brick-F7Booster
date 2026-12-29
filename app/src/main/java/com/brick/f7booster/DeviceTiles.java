@@ -30,6 +30,6 @@ final class DeviceTiles {
     }
     static String gpu(ShellSnapshot snapshot,long now){
         if(!ShellSnapshot.fresh(snapshot,now))return "Inspect";
-        return snapshot.preview()==null?clockLabel(snapshot.gpuHz()):"Inspect";
+        return snapshot.preview()==null?snapshot.gpu().label():"Inspect";
     }
 }

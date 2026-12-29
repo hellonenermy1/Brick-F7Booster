@@ -6,7 +6,10 @@ import java.util.*;
 import org.json.*;
 
 /** One closed connection. Only the display and field export consume these observations. */
-record ShellSnapshot(long at, long availableBytes, Map<Key,Reading> pressure,CpuWindow.Estimate cpu,AppComparison preview,long gpuHz) {
+record ShellSnapshot(long at, long availableBytes, Map<Key,Reading> pressure,CpuWindow.Estimate cpu,AppComparison preview,GpuClock gpu) {
+    ShellSnapshot(long at,long availableBytes,Map<Key,Reading> pressure,CpuWindow.Estimate cpu,AppComparison preview,long hz){
+        this(at,availableBytes,pressure,cpu,preview,new GpuClock(hz,hz==-1?GpuClock.Source.UNKNOWN:GpuClock.Source.REQUEST));
+    }
     ShellSnapshot(long at,long availableBytes,Map<Key,Reading> pressure,CpuWindow.Estimate cpu,AppComparison preview){
         this(at,availableBytes,pressure,cpu,preview,-1);
     }
@@ -18,7 +21,7 @@ record ShellSnapshot(long at, long availableBytes, Map<Key,Reading> pressure,Cpu
     }
     static final List<Key> PSI=List.of(Key.CPU_PSI,Key.MEMORY_PSI,Key.IO_PSI);
     ShellSnapshot {
-        if(gpuHz!=-1 && (gpuHz<1000000||gpuHz>3000000000L||preview!=null))throw new IllegalArgumentException();
+        if(gpu==null || (preview!=null&&gpu.source()!=GpuClock.Source.UNKNOWN))throw new IllegalArgumentException();
         pressure=Map.copyOf(pressure);
         if(at<0 || !pressure.keySet().equals(Set.copyOf(PSI)))throw new IllegalArgumentException();
     }
@@ -67,14 +70,16 @@ record ShellSnapshot(long at, long availableBytes, Map<Key,Reading> pressure,Cpu
             }
             readings.put(key.name(),item);
         }
-        return new JSONObject().put("gpuRequestedClockHz",gpuHz<0?null:Long.valueOf(gpuHz)).put("appComparison",preview==null?null:preview.json()).put("transport","loopback-tls").put("user",0).put("uid",2000)
+        return new JSONObject().put("gpuRequestedClockHz",gpu.source()==GpuClock.Source.REQUEST?Long.valueOf(gpu.hz()):null)
+            .put("gpuDriverClockHz",gpu.source()==GpuClock.Source.DEVFREQ?Long.valueOf(gpu.hz()):null)
+            .put("gpuClockSource",gpu.source().name()).put("appComparison",preview==null?null:preview.json()).put("transport","loopback-tls").put("user",0).put("uid",2000)
             .put("atMs",at).put("sources",sources).put("pressure",readings).put("cpu",usage)
             .put("availableBytes",availableBytes>=0?availableBytes:JSONObject.NULL);
     }
     String describe(){
         var out=new StringBuilder(preview==null?"":preview.describe()+"\n\n").append("Wireless read-only sources\nSHELL_UID: SUPPORTED\n");
         out.append(cpuSummary()).append("\n");
-        if(preview==null)out.append("GPU requested clock · ").append(DeviceTiles.clockLabel(gpuHz))
+        if(preview==null)out.append(gpu.description())
             .append("\nGPU utilization and FPS unverified\n");
         out.append(availableBytes>=0?"Available MiB: "+availableBytes/1048576:"Memory unknown");
         for(var key:PSI){

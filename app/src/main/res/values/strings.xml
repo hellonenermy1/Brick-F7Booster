@@ -1,11 +1,14 @@
 <resources>
-    <string name="gaming_mode">Gaming mode</string>
+    <string name="metric_driver">Driver frequency may reflect a target. No GPU load measurement.</string>
+    <string name="refresh_games">Refresh installed games</string>
+    <string name="scan_failed">Scan unavailable. Retry in the main space.</string>
+    <string name="gaming_mode">Max</string>
     <string name="metric_help">Tap for wireless CPU and GPU clock. RAM refresh updates battery.</string>
     <string name="metric_fresh">Wireless snapshot · expires in 60s. GPU clock is not utilization.</string>
     <string name="metric_compare">CPU snapshot · tap to inspect GPU clock separately.</string>
     <string name="readiness">Check gaming readiness</string>
     <string name="check_open">Check and open game</string>
-    <string name="launch_game">Open game</string>
+    <string name="launch_game">Compare</string>
     <string name="play_failed">Could not verify launch. Return to full screen, review recovery and confirm the game again.</string>
     <string name="return_failed">Return readings unavailable. Run another local check.</string>
     <string name="reading_device">Reading device…</string>
@@ -35,8 +38,8 @@
     <string name="no_candidates">No supported installations found. No action taken.</string>
     <string name="partial_list">%1$s · Partial list, scan limit reached</string>
     <string name="cleanup_check">Why is initial cleanup blocked?</string>
-    <string name="app_name">Brick F7 Drift</string>
-    <string name="title">Brick F7 Drift</string>
+    <string name="app_name">Brick F7 Apex</string>
+    <string name="title">Brick F7 Apex</string>
     <string name="scope">Read-only build. Cleanup and restrictions are disabled. This separate diagnostics app does not inspect an older booster app’s recovery journal.</string>
     <string name="inspect">Refresh local diagnostics</string>
     <string name="connect">Connect and inspect</string>
@@ -92,7 +95,7 @@ Cleanup, restriction and restoration writes are disabled. This check verifies th
     <string name="theme">Switch light or dark theme</string>
     <string name="duration">Choose monitoring time limit</string>
     <string name="loading">Checking installed games…</string>
-    <string name="remove_note">Remove this library entry? Its permanent protection stays in place.</string>
+    <string name="remove_note">Remove and hide from automatic scans? Add manually to restore. Its permanent protection stays in place.</string>
     <string name="remove_game">Remove</string>
     <string name="removed">Game removed. Protection retained.</string>
     <string name="verify_game">Confirm installation and profile</string>

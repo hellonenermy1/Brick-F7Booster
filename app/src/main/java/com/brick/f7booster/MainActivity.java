@@ -48,6 +48,7 @@ public final class MainActivity extends Activity {
             stopPressure(R.string.pressure_stopped,"DEVICE_CHANGE");
             cancelWork();report.setText(R.string.invalidated);
         }
+        if(page==1)reloadGames();
         updateStatus();}};
     private AndroidInventory.Snapshot inventory;
     private int inventoryOffset;
@@ -180,7 +181,7 @@ public final class MainActivity extends Activity {
         systemCpu.setText(DeviceTiles.cpu(recentShell,now));
         gpuClock.setText(DeviceTiles.gpu(recentShell,now));
         metricHint.setText(!ShellSnapshot.fresh(recentShell,now)?R.string.metric_help:
-            recentShell.preview()!=null?R.string.metric_compare:R.string.metric_fresh);
+            recentShell.preview()!=null?R.string.metric_compare:recentShell.gpu().source()==GpuClock.Source.DEVFREQ?R.string.metric_driver:R.string.metric_fresh);
     }
     private OrbitDial dial;
     private TextView freeRam,ramContext,heat;
@@ -227,7 +228,7 @@ public final class MainActivity extends Activity {
         card.setContentDescription("Refresh device snapshot");
         var metrics=row(home);metrics.setBackground(surface(panel,17));
         ((LinearLayout.LayoutParams)metrics.getLayoutParams()).topMargin=dp(10);
-        systemCpu=metric(metrics,"System CPU");gpuClock=metric(metrics,"GPU request");batteryLevel=metric(metrics,"Battery");
+        systemCpu=metric(metrics,"System CPU");gpuClock=metric(metrics,"GPU clock");batteryLevel=metric(metrics,"Battery");
         metricHint=line(home,"",12,muted);
         metricHint.setPadding(dp(4),dp(7),dp(4),0);
         metrics.setFocusable(true);
@@ -303,7 +304,7 @@ public final class MainActivity extends Activity {
         play.setText(entry==null?R.string.readiness:R.string.check_open);
         String text=entry==null?"Choose a game":entry.line();
         if(!android.text.TextUtils.equals(hero.getText(),text))hero.setText(text);
-        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Snapshot ready · Connection closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in Drift");
+        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Snapshot ready · Connection closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in Apex");
         String status=link;
         if(!android.text.TextUtils.equals(bridge.getText(),status))bridge.setText(status);
     }
@@ -427,11 +428,13 @@ public final class MainActivity extends Activity {
         if(which==1){
             var games=pages[which];
             heading(games,"Your games");
-            line(games,"Choose a saved game or confirm an installed app. Suggestions use Android’s game category and 24 name hints. Check the package and signer before saving.",15,muted);
-            button(games,R.string.saved_games,()->gameList(true));
+            line(games,"Max · Brick closes after launch. Tap a game to review and launch. Hold to edit or remove.",14,muted);
+            button(games,R.string.refresh_games,this::reloadGames);
             button(games,R.string.choose_game,()->gameList(false));
-            button(games,R.string.game_hints,()->report.setText(String.join("  •  ",GameBook.HINTS)));
-            line(games,"Safe uses normal sampling. Endurance samples less often. Both are read-only. Removing a game here keeps its protection.",14,muted);
+            button(games,R.string.saved_games,()->gameList(true));
+            discoverGames(games);
+            button(games,R.string.game_hints,()->display(generation.get(),String.join("  •  ",GameBook.HINTS)));
+            line(games,"Detected by Android category or title. Verify the package before launch. Monitoring profiles only affect sampling. Removed games stay protected.",14,muted);
         }
         if(which==2){
             var protect=pages[which];
@@ -498,6 +501,7 @@ public final class MainActivity extends Activity {
         }
     }
     @Override protected void onStart(){super.onStart();started=true;refreshHero();refreshMemory();readDashboard();showReturn();
+        if(page==1)reloadGames();
         var packages=new IntentFilter();packages.addAction(Intent.ACTION_PACKAGE_ADDED);packages.addAction(Intent.ACTION_PACKAGE_REMOVED);packages.addAction(Intent.ACTION_PACKAGE_CHANGED);packages.addAction(Intent.ACTION_PACKAGE_REPLACED);packages.addDataScheme("package");registerReceiver(changes,packages,Context.RECEIVER_NOT_EXPORTED);
         var screen=new IntentFilter(Intent.ACTION_SCREEN_OFF);screen.addAction(Intent.ACTION_MANAGED_PROFILE_ADDED);screen.addAction(Intent.ACTION_MANAGED_PROFILE_REMOVED);registerReceiver(changes,screen,Context.RECEIVER_NOT_EXPORTED);receivers=true;
         worker.submit(()->{try{SafetyRuntime r=((App)getApplication()).runtime();r.observer(started?this::updateStatus:null);r.visible(started);updateStatus();}catch(Exception e){runOnUiThread(()->recoveryStatus.setText(getString(R.string.error_report,e.getClass().getSimpleName())));}});try{power.addThermalStatusListener(getMainExecutor(),thermalListener);thermal=power.getCurrentThermalStatus();thermalKnown=true;}catch(RuntimeException e){thermalKnown=false;}}
@@ -591,6 +595,54 @@ public final class MainActivity extends Activity {
             }catch(Exception e){display(expected,getString(R.string.error_report,e.getClass().getSimpleName()));}
         });
     }
+    private void discoverGames(LinearLayout games){
+        var list=stack();games.addView(list);
+        long expected=generation.get();
+        var status=line(list,"Finding installed games…",14,muted);
+        task=worker.submit(()->{
+            try{
+                var scan=book.discover(((App)getApplication()).runtime());
+                runOnUiThread(()->{
+                    if(!started||page!=1||generation.get()!=expected||list.getParent()!=games)return;
+                    String count=scan.games().size()+" games  ·  "+scan.added()+" added"
+                        +(scan.review()==0?"":"  ·  "+scan.review()+" need review")
+                        +(scan.partial()?"  ·  Partial scan. Refresh to retry.":"");
+                    status.setText(count);
+                    for(var e:scan.games()){
+                        var item=control(e.label()+"  ·  Max\n"+e.id().pkg(),()->selectGame(e));
+                        item.setTextSize(14);item.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+                        item.setCompoundDrawablesRelative(icon(R.drawable.orbit_games,accent,22),null,icon(R.drawable.orbit_arrow,muted,16),null);
+                        item.setCompoundDrawablePadding(dp(10));
+                        item.setOnLongClickListener(v->{confirmGame(e,true);return true;});
+                        var margins=new LinearLayout.LayoutParams(-1,-2);margins.bottomMargin=dp(8);
+                        list.addView(item,margins);
+                    }
+                });
+            }catch(Exception unavailable){
+                runOnUiThread(()->{if(started&&generation.get()==expected)status.setText(R.string.scan_failed);});
+            }
+        });
+    }
+    private void selectGame(GameBook.Entry entry){
+        cancelWork();
+        long expected=generation.get();
+        task=worker.submit(()->{
+            try{
+                var e=book.saved(entry.id().pkg());
+                if(!e.equals(entry))throw new SecurityException();
+                var preview=((App)getApplication()).runtime().preview(e.id().pkg());
+                if(!preview.game().equals(e.id()))throw new SecurityException();
+                runOnUiThread(()->{
+                    if(!started||page!=1||expected!=generation.get())return;
+                    current=e;selected=preview;choosePage(0);checkPlay();
+                });
+            }catch(Exception changed){display(expected,getString(R.string.play_failed));}
+        });
+    }
+    private void reloadGames(){
+        if(page!=1||!started)return;
+        cancelWork();pages[1].removeAllViews();buildTab(1);
+    }
     private void gameList(boolean savedOnly){
         cancelWork();
         long expected=generation.get();
@@ -650,7 +702,7 @@ public final class MainActivity extends Activity {
         appPicker=new AlertDialog.Builder(this).setTitle(pkg).setMessage(R.string.remove_note)
             .setNegativeButton(android.R.string.cancel,null).setPositiveButton(R.string.remove_game,(d,w)->{
                 if(current!=null&&current.id().pkg().equals(pkg)){current=null;selected=null;refreshHero();}
-                runtimeTask(r->{book.forget(pkg);return getString(R.string.removed);});
+                runtimeTask(r->{book.forget(pkg);runOnUiThread(this::reloadGames);return getString(R.string.removed);});
             }).show();
     }
     void confirmGame(GameBook.Entry entry,boolean saved){
@@ -736,14 +788,14 @@ public final class MainActivity extends Activity {
                     if(!started||isFinishing()||generation.get()!=expected||current!=entry||!hasWindowFocus())return;
                     String detail=check.summary()+"\n\n"+(!clear?"Review recovery before launch.":
                         entry==null?"Choose and confirm a game to open it here.":
-                        entry.label()+"\n"+entry.id().pkg()+"\n\nGaming mode closes Brick after launch. Open game keeps a comparison for your return. Neither runs a background scan or closes other apps.");
+                        entry.label()+"\n"+entry.id().pkg()+"\n\nMax closes Brick after launch. Compare keeps a return snapshot. Neither changes hardware speeds or closes other apps.");
                     var builder=new AlertDialog.Builder(this).setTitle(R.string.readiness)
                         .setMessage(detail).setNegativeButton(android.R.string.cancel,null);
                     if(clear&&entry==null)builder.setPositiveButton(R.string.choose_game,(d,w)->choosePage(1));
                     else if(clear&&check.eligible())builder
-                        .setNeutralButton(R.string.gaming_mode,(d,w)->play.postDelayed(
+                        .setPositiveButton(R.string.gaming_mode,(d,w)->play.postDelayed(
                             ()->launchConfirmed(entry,expected,check.at(),true),180))
-                        .setPositiveButton(R.string.launch_game,(d,w)->{
+                        .setNeutralButton(R.string.launch_game,(d,w)->{
                         // Wait for the confirmation window to yield focus. Never launch on a later resume.
                         play.postDelayed(()->launchConfirmed(entry,expected,check.at(),false),180);
                     });
