@@ -5,6 +5,10 @@ sha256sum app/build/outputs/apk/debug/app-debug.apk > app/build/outputs/androidT
 mkdir -p build/probe-policy
 javac --release 17 -Xlint:all -Werror -d build/probe-policy core/src/f7/core/*.java tools/FixturePolicy.java
 adb wait-for-device
+# Verify the actual Android Perfetto transport without claiming Adreno hardware.
+javac --release 17 -d build/probe-policy app/src/main/java/com/brick/f7booster/GpuTrace.java tools/GpuTraceSmoke.java
+java -cp build/probe-policy com.brick.f7booster.GpuTraceSmoke | tee app/build/outputs/androidTest-results/direct/gpu-trace.txt
+
 trap 'adb logcat -d -s BroadcastQueue:W BroadcastQueueImpl:W ActivityManager:W | grep -F "com.brick.f7booster.cadencegpu" | cut -c1-220 | tail -12 || true' ERR
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
@@ -59,6 +63,3 @@ run_test com.brick.f7booster.GpuProbeTest 15 gpu
 adb shell am start -W -n com.brick.f7booster.cadencegpu/com.brick.f7booster.MainActivity
 sleep 3
 adb exec-out screencap -p > app/build/outputs/androidTest-results/direct/orbit-home.png
-# Verify the actual Android Perfetto transport without claiming Adreno hardware.
-javac --release 17 -d build/probe-policy app/src/main/java/com/brick/f7booster/GpuTrace.java tools/GpuTraceSmoke.java
-java -cp build/probe-policy com.brick.f7booster.GpuTraceSmoke | tee app/build/outputs/androidTest-results/direct/gpu-trace.txt

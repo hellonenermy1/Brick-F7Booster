@@ -89,7 +89,7 @@ record ShellSnapshot(long at, long availableBytes, Map<Key,Reading> pressure,Cpu
         var out=new StringBuilder(preview==null?"":preview.describe()+"\n\n").append("Wireless read-only sources\nSHELL_UID: SUPPORTED\n");
         out.append(cpuSummary()).append("\n");
         if(preview==null)out.append(gpu.description())
-            .append("\n").append(gpu.busy()).append("\nGPU data is device-wide. FPS is separate.\n");
+            .append("\n").append(gpu.percent()<0?"GPU utilization and FPS unverified":gpu.busy()).append("\nGPU data is device-wide. FPS is separate.\n");
         out.append(availableBytes>=0?"Available MiB: "+availableBytes/1048576:"Memory unknown");
         for(var key:PSI){
             var r=pressure.get(key);
