@@ -129,4 +129,5 @@ Cleanup, restriction and restoration writes are disabled. This check verifies th
     <string name="renderer">Switch diagnostic renderer</string>
     <string name="frame_option">FPS test with Compare run only · Play for 90s. Three short wireless samples. Stop from notification.</string>
     <string name="frame_help">For the optional FPS test, allow notifications and tap Find connection and inspect before choosing a game.</string>
+    <string name="gpu_busy_hint">%1$s. FPS testing is independent of clock access.</string>
 </resources>

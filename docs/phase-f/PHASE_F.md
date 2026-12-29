@@ -1,8 +1,16 @@
 # Phase F · POCO F7 physical validation
 
-29 December 2026 SGT. Read-only test build. The release decision is BLOCKED. The uploaded master §§00–06 and 11–17 require physical evidence, safe recovery, independent review and zero unresolved P0 defects. No emulator, self-report or historical 3DMark score can satisfy those gates.
+30 December 2026 SGT. Read-only test build. The release decision is BLOCKED. The uploaded master §§00–06 and 11–17 require physical evidence, safe recovery, independent review and zero unresolved P0 defects. No emulator, self-report or historical 3DMark score can satisfy those gates.
 
 ## F17 Cadence
+
+1. Allow notifications. Use **Pair by notification** for this separate installation, then **Find connection and inspect**. Check that the wireless snapshot completes. Leave the main Wireless debugging switch on.
+2. Within five minutes, open **Games**, tap the game and tick **FPS test**. Tap **Compare run**. Max skips the test even when checked.
+3. Play for 90 seconds. The private notification has a Stop button. Keep the game on screen and the phone unlocked. The test requests short presentation histories at about 45, 65 and 85 seconds. To avoid loading screens, start from an already loaded game when possible.
+4. After the notification disappears, return through Recents. Read the last FPS card below the game button. Hold to copy. Results live in memory only. Repeat with the same game and comparable conditions to see the change from the previous complete run. A missing or ambiguous history leaves the reading unavailable.
+5. A GPU clock denial can coexist with a driver busy estimate or valid presentation times. The driver ratio has an unknown averaging period. Neither CPU nor GPU load proves a cause. For suspected background competition, run **Compare background apps** before launching and check the readiness warning. No other app is stopped.
+
+## Retained Apex+ launch behavior
 
 Tap **Games** to scan. Mobile Legends: Bang Bang, Clash Royale and Pokémon GO now have package and title hints. Max remains the primary launch action. HyperOS controls Game Turbo, WildBoost and power management. Cadence does not change those settings or register apps with Xiaomi. No pairing is needed to scan or launch.
 

@@ -62,7 +62,7 @@ final class PlayCheck {
             +"\nThermal   "+heat(before.thermal)+" → "+heat(after.thermal)
             +"\nBattery   "+charge(before.battery)+" → "+charge(after.battery)
             +"\nBrick process CPU   "+cpu+"\n\n"+after.advice()
-            +"\nTwo snapshots only. Time away may include other apps. No FPS, game CPU or boost measured.";
+            +"\nTwo snapshots only. Time away may include other apps. See the separate FPS card if tested. No boost verified.";
     }
     static Intent launcher(Context c,GameBook.Entry e,GameBook book,SafetyRuntime owner)throws Exception{
         String pkg=e.id().pkg();

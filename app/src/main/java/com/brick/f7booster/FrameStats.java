@@ -33,11 +33,13 @@ final class FrameStats {
         for(int i=1;i<rows.length;i++){
             String[] cells=rows[i].trim().split("\\s+");
             if(cells.length!=3)throw new IllegalArgumentException();
+            Long.parseLong(cells[0]);Long.parseLong(cells[2]);
             long t=Long.parseLong(cells[1]);
             if(t==Long.MAX_VALUE){pending=true;continue;}
             if(t==0&&last==0)continue;
             if(pending||t<=last||t>now)throw new IllegalArgumentException();
             if(t<earliest)continue;
+            if(last!=0&&t-last<1000000L)throw new IllegalArgumentException();
             if(last!=0)gaps[n++]=t-last;
             else first=t;
             last=t;

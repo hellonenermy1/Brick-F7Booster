@@ -181,7 +181,7 @@ public final class MainActivity extends Activity {
         systemCpu.setText(DeviceTiles.cpu(recentShell,now));
         gpuClock.setText(DeviceTiles.gpu(recentShell,now));
         if(ShellSnapshot.fresh(recentShell,now)&&!recentShell.gpu().busy().isEmpty())
-            metricHint.setText(recentShell.gpu().busy()+". FPS check works independently of the clock.");
+            metricHint.setText(getString(R.string.gpu_busy_hint,recentShell.gpu().busy()));
         else metricHint.setText(!ShellSnapshot.fresh(recentShell,now)?R.string.metric_help:
             recentShell.preview()!=null?R.string.metric_compare:recentShell.gpu().source()==GpuClock.Source.DEVFREQ?R.string.metric_driver:R.string.metric_fresh);
     }
@@ -806,7 +806,10 @@ public final class MainActivity extends Activity {
                 if(entry!=null&&clear)PlayCheck.launcher(this,entry,book,runtime);
                 runOnUiThread(()->{
                     if(!started||isFinishing()||generation.get()!=expected||current!=entry||!hasWindowFocus())return;
-                    String detail=check.summary()+"\n\n"+(!clear?"Review recovery before launch.":
+                    var snapshot=recentShell;
+                    boolean overlap=ShellSnapshot.fresh(snapshot,SystemClock.elapsedRealtime())&&snapshot.preview()!=null
+                        &&snapshot.preview().rows().stream().anyMatch(row->row.pattern()==CleanupAssessment.Pattern.TWO_OVERLAPS);
+                    String detail=check.summary()+(overlap?"\nTwo recent CPU overlaps. Let optional tasks finish before comparing. Cause unknown.":"")+"\n\n"+(!clear?"Review recovery before launch.":
                         entry==null?"Choose and confirm a game to open it here.":
                         entry.label()+"\n"+entry.id().pkg()+"\n\nMax closes Brick after launch. Compare run keeps a return snapshot. Neither changes hardware speeds or closes other apps.");
                     var builder=new AlertDialog.Builder(this).setTitle(R.string.readiness)

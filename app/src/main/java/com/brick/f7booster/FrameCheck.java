@@ -64,14 +64,18 @@ public final class FrameCheck extends Service {
             main.postDelayed(timeout,5000);
             worker.submit(()->{
                 try{
-                    if(!PairReply.permitted(this)||!PlayCheck.sample(this).eligible())throw new SecurityException();
+                    var local=PlayCheck.sample(this);
+                    if(!PairReply.permitted(this)||!local.eligible()){
+                        main.post(()->end("Test stopped · "+(!local.eligible()?local.advice():"Notifications disabled")+detail));
+                        return;
+                    }
                     var capture=WirelessReader.capture(this,port,entry,start);
                     main.post(()->{
                         if(finished)return;
                         main.removeCallbacks(timeout);
                         if(capture.window()!=null)windows.add(capture.window());
                         detail+="\n"+(45+20*attempt)+"s · "+(capture.window()==null?capture.error():
-                            String.format(Locale.ROOT,"%.1f FPS",FrameStats.stats(List.of(capture.window())).fps()))+"\n"+capture.gpu();
+                            String.format(Locale.ROOT,"%.1f FPS",FrameStats.stats(List.of(capture.window())).fps()))+" · "+PlayCheck.heat(local.thermal())+"\n"+capture.gpu();
                         if(++attempt<3)schedule(entry,port);
                         else complete(entry);
                     });
@@ -82,16 +86,17 @@ public final class FrameCheck extends Service {
         },Math.max(0,delay));
     }
     private void complete(GameBook.Entry entry){
-        String title=entry.label()+" · "+windows.size()+"/3 frame samples\n";
+        String title="Last FPS test · "+entry.label()+" · "+windows.size()+"/3 frame samples\n";
         if(windows.isEmpty()){end(title+"FPS unavailable on this run."+detail);return;}
-        var s=FrameStats.stats(windows);
-        String delta="";
+        FrameStats.Stats s;
+        try{s=FrameStats.stats(windows);}catch(IllegalArgumentException overlap){end(title+"Overlapping histories. Retry.");return;}
+        String delta=s.hitches()>0?"\nFor repeated long gaps, retest on the same route with one lower graphics preset.":"";
         if(windows.size()==3){
             if(previous!=null&&entry.key().equals(previousKey))
-                delta=String.format(Locale.ROOT,"\nVs previous complete run · %+.1f FPS · %+.1f ms p95 (lower is better)",s.fps()-previous.fps(),s.p95()-previous.p95());
+                delta+=String.format(Locale.ROOT,"\nVs previous complete run · %+.1f FPS · %+.1f ms p95 (lower is better)",s.fps()-previous.fps(),s.p95()-previous.p95());
             previousKey=entry.key();previous=s;
         }
-        end(title+s.summary()+delta+"\nShort presentation samples only. Menus and loading can affect results."+detail);
+        end(title+s.summary()+delta+"\nShort samples only. Menus and loading affect results."+detail);
     }
     private void end(String result){
         if(finished)return;
