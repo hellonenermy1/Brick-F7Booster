@@ -8,7 +8,7 @@
     <string name="metric_compare">CPU snapshot · tap to inspect GPU clock separately.</string>
     <string name="readiness">Check gaming readiness</string>
     <string name="check_open">Check and open game</string>
-    <string name="launch_game">Compare</string>
+    <string name="launch_game">Compare run</string>
     <string name="play_failed">Could not verify launch. Return to full screen, review recovery and confirm the game again.</string>
     <string name="return_failed">Return readings unavailable. Run another local check.</string>
     <string name="reading_device">Reading device…</string>

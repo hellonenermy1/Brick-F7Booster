@@ -81,7 +81,7 @@ public final class PlayCheckTest {
                 for(var root:android.view.inspector.WindowInspector.getGlobalWindowViews()){
                     if(!root.hasWindowFocus())continue;
                     var t=lookup(root,label);
-                    if(t!=null){hit.set(!click||t.performClick());return;}
+                    if(t!=null&&(!click||label.contentEquals(t.getText()))){hit.set(!click||t.performClick());return;}
                 }
             });
             if(hit.get())return;

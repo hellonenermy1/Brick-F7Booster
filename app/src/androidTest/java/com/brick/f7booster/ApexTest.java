@@ -65,6 +65,6 @@ public final class ApexTest {
     @Test public void maxAndCompare(){
         var c=InstrumentationRegistry.getInstrumentation().getTargetContext();
         assertEquals("Max",c.getString(R.string.gaming_mode));
-        assertEquals("Compare",c.getString(R.string.launch_game));
+        assertEquals("Compare run",c.getString(R.string.launch_game));
     }
 }

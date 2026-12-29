@@ -4,7 +4,7 @@
 
 ## F16.2 automatic game library
 
-Tap **Games**. Apex scans main-space launcher apps when the tab opens and saves games matching Android category or one of the 24 title hints. Verify the package before launching. Tap a row and choose **Max** to open the game and close Brick, or **Compare** to keep return metrics. Neither changes graphics, thermal controls, hardware speeds or Battery Saver. Hold a row to change sampling profile or remove it from future automatic scans. Use **Add an installed game** for missed titles, hidden games or a changed installation.
+Tap **Games**. Apex scans main-space launcher apps when the tab opens and saves games matching Android category or one of the 24 title hints. Verify the package before launching. Tap a row and choose **Max** to open the game and close Brick, or **Compare run** to keep return metrics. Neither changes graphics, thermal controls, hardware speeds or Battery Saver. Hold a row to change sampling profile or remove it from future automatic scans. Use **Add an installed game** for missed titles, hidden games or a changed installation.
 
 For the GPU clock, pair Apex and tap the metrics row. A driver reading may reflect the target frequency. Access denied, missing files and invalid or zero samples are reported separately. No GPU usage percentage or FPS is inferred.
 
@@ -12,11 +12,11 @@ For the GPU clock, pair Apex and tap the metrics row. A driver reading may refle
 
 Battery charge and RAM refresh on entry or a tap on the RAM card. For CPU and the optional GPU requested clock, pair Apex once, then tap the metrics row. Results expire after 60 seconds or on leaving. A missing, denied or malformed KGSL reading is unavailable. MHz describes a clock request, never load or game FPS. CPU is system-wide. No continuous sampler is added.
 
-After selecting a game, tap **Check and open game**. **Max** asks Android to launch it, then finishes the Brick activity. No return comparison or new monitoring service runs. Android may cache the process. **Compare** retains the earlier comparison path. Neither option changes device performance settings.
+After selecting a game, tap **Check and open game**. **Max** asks Android to launch it, then finishes the Brick activity. No return comparison or new monitoring service runs. Android may cache the process. **Compare run** retains the earlier comparison path. Neither option changes device performance settings.
 
 ## Retained F16 local readiness and game launch
 
-Tap **Home → Check gaming readiness** for a single thermal, RAM, battery and saver check. No game, pairing or new permission is needed. For a launch, tap **Choose a game → Add an installed game**, verify the package, then **Save and select → Check and open game → Compare**. Opening is optional. A locked screen, low memory, uncertain readings, heat at moderate or above, interrupted session or recovery issue blocks the launch path. The explicit launcher is limited to the confirmed main-space installation.
+Tap **Home → Check gaming readiness** for a single thermal, RAM, battery and saver check. No game, pairing or new permission is needed. For a launch, tap **Choose a game → Add an installed game**, verify the package, then **Save and select → Check and open game → Compare run**. Opening is optional. A locked screen, low memory, uncertain readings, heat at moderate or above, interrupted session or recovery issue blocks the launch path. The explicit launcher is limited to the confirmed main-space installation.
 
 After leaving the game, bring Apex back from Recents. If the original activity survived a full stop, a temporary card compares the two device snapshots. It expires after two hours away. A short interval below ten seconds omits process CPU. This CPU figure covers only Brick during the interval, including transition costs. Elapsed time away can include other apps. No ongoing game monitor, settings change, frame measurement or cleanup is implied.
 
@@ -32,7 +32,7 @@ In the main space open **Brick F7 Apex → Home → Run recovery rehearsal** bel
 
 ## Retained F13 cleanup assessment
 
-Use **Home → Compare background apps** after pairing. Choose two or three apps, then **Compare**. A single app also works through **Preview one app · CPU and cleanup**. No game is needed. Each row now compares two app CPU intervals with two corresponding system intervals. This is diagnostic evidence only. It never closes an app.
+Use **Home → Compare background apps** after pairing. Choose two or three apps, then **Compare run**. A single app also works through **Preview one app · CPU and cleanup**. No game is needed. Each row now compares two app CPU intervals with two corresponding system intervals. This is diagnostic evidence only. It never closes an app.
 
 The experiment uses at least 8% of one core for the app and 75% across cores for the system, in both intervals. One spike is insufficient. A separate pressure sample is shown for context only. A missing system pair, changing processes or a long read can prevent a conclusion. The reads are sequential, so timing is approximate. Repeated overlap does not prove the app caused a slowdown. A protected app stays protected regardless of CPU rank.
 
@@ -66,7 +66,7 @@ NO_TICKS means stable counters did not advance in this short window. That cannot
 
 ## F16.2 Apex comparison
 
-Open two or three ordinary apps in your main space and return to Apex. On Home choose **Compare background apps**, check their package names and tap **Compare**. Keep the screen visible. After the results appear, scroll up to **Run phone check** and choose **View JSON** within 60 seconds. Share only shell.appComparison if desired. Reconnecting or leaving replaces the snapshot.
+Open two or three ordinary apps in your main space and return to Apex. On Home choose **Compare background apps**, check their package names and tap **Compare run**. Keep the screen visible. After the results appear, scroll up to **Run phone check** and choose **View JSON** within 60 seconds. Share only shell.appComparison if desired. Reconnecting or leaving replaces the snapshot.
 
 Three usable readings form two consecutive intervals. The ranking uses elapsed-time weighted CPU relative to one core. A dash means incomplete evidence. RSS includes shared pages and cannot establish how much memory could be freed. Activity across both intervals only shows that counters advanced. Pressure may remain unknown. No row can trigger an action.
 

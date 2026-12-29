@@ -788,7 +788,7 @@ public final class MainActivity extends Activity {
                     if(!started||isFinishing()||generation.get()!=expected||current!=entry||!hasWindowFocus())return;
                     String detail=check.summary()+"\n\n"+(!clear?"Review recovery before launch.":
                         entry==null?"Choose and confirm a game to open it here.":
-                        entry.label()+"\n"+entry.id().pkg()+"\n\nMax closes Brick after launch. Compare keeps a return snapshot. Neither changes hardware speeds or closes other apps.");
+                        entry.label()+"\n"+entry.id().pkg()+"\n\nMax closes Brick after launch. Compare run keeps a return snapshot. Neither changes hardware speeds or closes other apps.");
                     var builder=new AlertDialog.Builder(this).setTitle(R.string.readiness)
                         .setMessage(detail).setNegativeButton(android.R.string.cancel,null);
                     if(clear&&entry==null)builder.setPositiveButton(R.string.choose_game,(d,w)->choosePage(1));
