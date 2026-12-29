@@ -12,7 +12,7 @@ import java.io.File;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicLong;
 
-/** User-triggered, offline diagnostics; no FGS, boot receiver, overlay or polling. */
+/** User-triggered, offline diagnostics; short pairing and frame tests only. */
 public final class MainActivity extends Activity {
     private final WindowReview windows=new WindowReview();
     private TextView windowStatus;
@@ -180,7 +180,9 @@ public final class MainActivity extends Activity {
         long now=SystemClock.elapsedRealtime();
         systemCpu.setText(DeviceTiles.cpu(recentShell,now));
         gpuClock.setText(DeviceTiles.gpu(recentShell,now));
-        metricHint.setText(!ShellSnapshot.fresh(recentShell,now)?R.string.metric_help:
+        if(ShellSnapshot.fresh(recentShell,now)&&!recentShell.gpu().busy().isEmpty())
+            metricHint.setText(recentShell.gpu().busy()+". FPS check works independently of the clock.");
+        else metricHint.setText(!ShellSnapshot.fresh(recentShell,now)?R.string.metric_help:
             recentShell.preview()!=null?R.string.metric_compare:recentShell.gpu().source()==GpuClock.Source.DEVFREQ?R.string.metric_driver:R.string.metric_fresh);
     }
     private OrbitDial dial;
@@ -304,7 +306,7 @@ public final class MainActivity extends Activity {
         play.setText(entry==null?R.string.readiness:R.string.check_open);
         String text=entry==null?"Choose a game":entry.line();
         if(!android.text.TextUtils.equals(hero.getText(),text))hero.setText(text);
-        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Snapshot ready · Connection closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in Apex+");
+        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Snapshot ready · Connection closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in Cadence");
         String status=link;
         if(!android.text.TextUtils.equals(bridge.getText(),status))bridge.setText(status);
     }
@@ -365,6 +367,12 @@ public final class MainActivity extends Activity {
         play.setCompoundDrawablesRelative(icon(R.drawable.orbit_pulse,accent,20),null,icon(R.drawable.orbit_arrow,muted,17),null);
         play.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);play.setCompoundDrawablePadding(dp(12));
         var playParams=new LinearLayout.LayoutParams(-1,-2);playParams.topMargin=dp(8);home.addView(play,playParams);
+        frameResult=line(home,"",15,ink);
+        frameResult.setTextIsSelectable(true);
+        frameResult.setBackground(surface(panel,16));
+        frameResult.setPadding(pad,pad,pad,pad);
+        frameResult.setOnClickListener(v->showFrames());
+        showFrames();
         comparison=line(home,"",14,ink);comparison.setVisibility(View.GONE);
         comparison.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         heading(home,"Wireless debugging");
@@ -500,7 +508,7 @@ public final class MainActivity extends Activity {
             line(settings,"No automatic actions. Aggressive modes and chat or media cleanup remain unavailable. Keep old data and verify recovery in the original app before migrating. A different signing certificate prevents an in-place update.",15,muted);
         }
     }
-    @Override protected void onStart(){super.onStart();started=true;refreshHero();refreshMemory();readDashboard();showReturn();
+    @Override protected void onStart(){super.onStart();started=true;refreshHero();refreshMemory();readDashboard();showReturn();showFrames();
         if(page==1)reloadGames();
         var packages=new IntentFilter();packages.addAction(Intent.ACTION_PACKAGE_ADDED);packages.addAction(Intent.ACTION_PACKAGE_REMOVED);packages.addAction(Intent.ACTION_PACKAGE_CHANGED);packages.addAction(Intent.ACTION_PACKAGE_REPLACED);packages.addDataScheme("package");registerReceiver(changes,packages,Context.RECEIVER_NOT_EXPORTED);
         var screen=new IntentFilter(Intent.ACTION_SCREEN_OFF);screen.addAction(Intent.ACTION_MANAGED_PROFILE_ADDED);screen.addAction(Intent.ACTION_MANAGED_PROFILE_REMOVED);registerReceiver(changes,screen,Context.RECEIVER_NOT_EXPORTED);receivers=true;
@@ -772,9 +780,21 @@ public final class MainActivity extends Activity {
         });
     }
     private Button play;
-    private TextView comparison;
+    private TextView comparison,frameResult;
+    private void showFrames(){
+        if(frameResult==null)return;
+        String result=FrameCheck.status();
+        frameResult.setVisibility(result.isEmpty()?View.GONE:View.VISIBLE);
+        frameResult.setText(result);
+    }
     private PlayCheck.Sample departure;
     private void checkPlay(){
+        if(FrameCheck.active()){
+            new AlertDialog.Builder(this).setMessage("Frame check running. Stop it before launching again.")
+                .setPositiveButton("Stop test",(dialog,which)->stopService(new Intent(this,FrameCheck.class)))
+                .setNegativeButton(android.R.string.cancel,null).show();
+            return;
+        }
         cancelWork();
         var entry=current;
         long expected=generation.get();
@@ -791,13 +811,21 @@ public final class MainActivity extends Activity {
                         entry.label()+"\n"+entry.id().pkg()+"\n\nMax closes Brick after launch. Compare run keeps a return snapshot. Neither changes hardware speeds or closes other apps.");
                     var builder=new AlertDialog.Builder(this).setTitle(R.string.readiness)
                         .setMessage(detail).setNegativeButton(android.R.string.cancel,null);
+                    var frames=new CheckBox(this);
+                    if(clear&&entry!=null&&check.eligible()){
+                        boolean ready=PairReply.permitted(this)&&LocalDiscovery.reusable(lastPort,lastVerified,SystemClock.elapsedRealtime());
+                        frames.setText(ready?R.string.frame_option:R.string.frame_help);
+                        frames.setEnabled(ready);
+                        frames.setPadding(dp(8),dp(8),dp(16),dp(8));
+                        builder.setView(frames);
+                    }
                     if(clear&&entry==null)builder.setPositiveButton(R.string.choose_game,(d,w)->choosePage(1));
                     else if(clear&&check.eligible())builder
                         .setPositiveButton(R.string.gaming_mode,(d,w)->play.postDelayed(
-                            ()->launchConfirmed(entry,expected,check.at(),true),180))
+                            ()->launchConfirmed(entry,expected,check.at(),true,false),180))
                         .setNeutralButton(R.string.launch_game,(d,w)->{
                         // Wait for the confirmation window to yield focus. Never launch on a later resume.
-                        play.postDelayed(()->launchConfirmed(entry,expected,check.at(),false),180);
+                        play.postDelayed(()->launchConfirmed(entry,expected,check.at(),false,frames.isChecked()),180);
                     });
                     appPicker=builder.show();
                 });
@@ -809,7 +837,7 @@ public final class MainActivity extends Activity {
             &&hasWindowFocus()&&!isInMultiWindowMode()&&!isInPictureInPictureMode()
             &&PlayCheck.fresh(at,SystemClock.elapsedRealtime(),30000);
     }
-    private void launchConfirmed(GameBook.Entry entry,long expected,long at,boolean lean){
+    private void launchConfirmed(GameBook.Entry entry,long expected,long at,boolean lean,boolean test){
         if(!readyToOpen(entry,expected,at)){display(expected,getString(R.string.play_failed));return;}
         task=worker.submit(()->{
             try{
@@ -822,6 +850,11 @@ public final class MainActivity extends Activity {
                         display(expected,getString(R.string.play_failed));return;
                     }
                     try{
+                        if(FrameCheck.active())throw new IllegalStateException();
+                        if(test){
+                            if(!LocalDiscovery.reusable(lastPort,lastVerified,SystemClock.elapsedRealtime()))throw new SecurityException();
+                            FrameCheck.begin(this,entry,lastPort);
+                        }
                         departure=lean?null:check;
                         comparison.setVisibility(View.GONE);
                         startActivity(target);
@@ -832,6 +865,7 @@ public final class MainActivity extends Activity {
                             finish();
                         }
                     }catch(RuntimeException refused){
+                        if(test&&FrameCheck.active())stopService(new Intent(this,FrameCheck.class));
                         departure=null;display(expected,getString(R.string.play_failed));
                     }
                 });

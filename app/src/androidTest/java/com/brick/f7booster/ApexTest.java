@@ -100,4 +100,50 @@ public final class ApexTest {
         assertEquals("Max",c.getString(R.string.gaming_mode));
         assertEquals("Compare run",c.getString(R.string.launch_game));
     }
+    private static String history(int n,long step){
+        var s=new StringBuilder("8333333\n0 0 0\n");
+        for(int i=0;i<=n;i++)s.append("1 ").append(1000000000L+i*step).append(" 9\n");
+        return s.toString();
+    }
+    private static void rejects(Runnable r){
+        try{r.run();fail();}catch(IllegalArgumentException expected){}
+    }
+    @Test public void presentation(){
+        var w=FrameStats.parse(history(100,10000000),2000000000L,0);
+        var s=FrameStats.stats(java.util.List.of(w));
+        assertEquals(100,s.fps(),0.001);assertEquals(100,s.low(),0.001);assertEquals(10,s.p95(),0.01);
+    }
+    @Test public void hitch(){
+        var w=FrameStats.parse(history(100,10000000).replace(" 2000000000 "," 2040000000 "),2040000000L,0);
+        var s=FrameStats.stats(java.util.List.of(w));
+        assertEquals(20,s.low(),0.01);assertEquals(1,s.hitches());
+    }
+    @Test public void stale(){rejects(()->FrameStats.parse(history(80,10000000),3100000000L,0));}
+    @Test public void duplicate(){rejects(()->FrameStats.parse(history(80,0),1000000000L,0));}
+    @Test public void partial(){
+        var w=FrameStats.parse(history(60,10000000)+"1 9223372036854775807 9",1600000000L,0);
+        assertTrue(Double.isNaN(FrameStats.stats(java.util.List.of(w)).low()));
+        rejects(()->FrameStats.stats(java.util.List.of(w,w)));
+        rejects(()->FrameStats.parse(history(60,10000000),1600000000L,1500000000L));
+    }
+    @Test public void surface(){
+        String target="SurfaceView[com.game/.Main](BLAST)#22";
+        assertEquals(target,FrameStats.layer("com.game","SurfaceView[com.game.fake/.Main]#2\n"+target));
+    }
+    @Test public void unsafeSurface(){
+        rejects(()->FrameStats.layer("com.game","SurfaceView[com.game/.Main];echo"));
+        rejects(()->FrameStats.layer("com.game","SurfaceView[com.game/.Main]'"));
+    }
+    @Test public void ambiguous(){
+        rejects(()->FrameStats.layer("com.game","SurfaceView[com.game/.Main]#2\nSurfaceView[com.game/.Main]#3"));
+    }
+    @Test public void gpuRatio(){
+        assertTrue(FrameStats.busy(" 50  200 ").contains("25.0%"));
+        assertFalse(FrameStats.busy("1 0").contains("%"));
+        assertFalse(FrameStats.busy("21 20").contains("%"));
+    }
+    @Test public void denied(){
+        rejects(()->FrameStats.parse("Permission denied",10000,0));
+        assertFalse(FrameStats.busy("Permission denied").contains("%"));
+    }
 }

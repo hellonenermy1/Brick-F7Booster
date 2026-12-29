@@ -49,9 +49,46 @@ final class WirelessReader extends AbsAdbConnectionManager {
     }
     @Override protected PrivateKey getPrivateKey(){return key;}
     @Override protected Certificate getCertificate(){return certificate;}
-    @Override protected String getDeviceName(){return "Brick-F7-ApexPlus";}
+    @Override protected String getDeviceName(){return "Brick-F7-Cadence";}
+    record Capture(FrameStats.Window window,String gpu,String error){}
+    static synchronized Capture capture(Context context,int port,GameBook.Entry entry,long since)throws Exception{
+        long deadline=SystemClock.elapsedRealtime()+5000;
+        var prefs=context.getSharedPreferences("local-adb",Context.MODE_PRIVATE);
+        String pin=prefs.getString("daemon",null);
+        var id=entry.id();
+        String pkg=id.pkg();
+        if(pin==null||port<1024||port>65535||!prefs.getBoolean("paired",false)
+            ||!pkg.matches("[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z0-9_]+)+")||GameBook.nativeComponent(pkg))
+            throw new SecurityException();
+        AppProbe.validate(context,id);
+        if(!new GameBook(context).saved(pkg).equals(entry))throw new SecurityException();
+        try(var gate=new LocalSocketGate();var client=new WirelessReader(false)){
+            if(!client.connect(HOST,port))throw new IOException();
+            byte[] peer=client.getAdbConnection().localPeer();
+            String fingerprint=android.util.Base64.encodeToString(MessageDigest.getInstance("SHA-256").digest(peer),android.util.Base64.NO_WRAP);
+            if(!pin.equals(fingerprint)||!allowed(client.read(Read.UID),client.read(Read.USER)))throw new SecurityException();
+            String top="cmd activity get-uid-state "+id.uid();
+            if(AppProbe.state(client.collect(top))!=AppProbe.State.TOP)throw new SecurityException();
+            String gpu=FrameStats.busy(client.read(Read.GPU_BUSY));
+            String names=client.collect("dumpsys -t 1 SurfaceFlinger --list | grep -F '"+pkg+"/' | grep -F SurfaceView | head -n 16");
+            FrameStats.Window window=null;
+            String error="";
+            try{
+                String layer=FrameStats.layer(pkg,names);
+                if(SystemClock.elapsedRealtime()>=deadline)throw new IOException();
+                String raw=client.collect("dumpsys -t 1 SurfaceFlinger --latency '"+layer+"'");
+                try{window=FrameStats.parse(raw,System.nanoTime(),since);}
+                catch(IllegalArgumentException invalid){error="Frame times missing, stale or incomplete";}
+            }catch(IllegalArgumentException unavailable){error="No unique supported game surface";}
+            if(AppProbe.state(client.collect(top))!=AppProbe.State.TOP||!"0".equals(client.read(Read.USER))
+                ||SystemClock.elapsedRealtime()>=deadline)throw new SecurityException();
+            AppProbe.validate(context,id);
+            return new Capture(window,gpu,error);
+        }
+    }
     private enum Read {
         UID("id -u"), USER("am get-current-user"), MEMORY("cat /proc/meminfo"),
+        GPU_BUSY("cat /sys/class/kgsl/kgsl-3d0/gpubusy"),
         GPU_DRIVER("cat /sys/class/kgsl/kgsl-3d0/devfreq/cur_freq"),
         GPU_CLOCK("cat /sys/class/kgsl/kgsl-3d0/gpuclk"),
         CPU_TOTAL("head -n 1 /proc/stat"),
@@ -177,6 +214,7 @@ final class WirelessReader extends AbsAdbConnectionManager {
             if(targets==null){
                 String requested=client.read(Read.GPU_CLOCK);
                 gpu=GpuClock.pick(requested,DeviceTiles.clock(requested)>0?null:client.read(Read.GPU_DRIVER));
+                if(gpu.hz()<0)gpu=new GpuClock(-1,gpu.source(),FrameStats.busy(client.read(Read.GPU_BUSY)));
             }
             if(!allowed(uid,client.read(Read.USER))||!AndroidIdentity.primaryReader(context))throw new SecurityException();
             if(targets!=null&&SystemClock.elapsedRealtime()>=deadline)throw new java.net.SocketTimeoutException();

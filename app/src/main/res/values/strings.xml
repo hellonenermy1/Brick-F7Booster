@@ -38,8 +38,8 @@
     <string name="no_candidates">No supported installations found. No action taken.</string>
     <string name="partial_list">%1$s · Partial list, scan limit reached</string>
     <string name="cleanup_check">Why is initial cleanup blocked?</string>
-    <string name="app_name">Brick F7 Apex+</string>
-    <string name="title">Brick F7 Apex+</string>
+    <string name="app_name">Brick F7 Cadence</string>
+    <string name="title">Brick F7 Cadence</string>
     <string name="scope">Read-only build. Cleanup and restrictions are disabled. This separate diagnostics app does not inspect an older booster app’s recovery journal.</string>
     <string name="inspect">Refresh local diagnostics</string>
     <string name="connect">Connect and inspect</string>
@@ -127,4 +127,6 @@ Cleanup, restriction and restoration writes are disabled. This check verifies th
     <string name="quick_done">Check complete. Tap Run phone check.</string>
     <string name="clear_samples">Clear monitor samples</string>
     <string name="renderer">Switch diagnostic renderer</string>
+    <string name="frame_option">FPS test with Compare run only · Play for 90s. Three short wireless samples. Stop from notification.</string>
+    <string name="frame_help">For the optional FPS test, allow notifications and tap Find connection and inspect before choosing a game.</string>
 </resources>

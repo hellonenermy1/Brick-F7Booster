@@ -5,12 +5,13 @@ import sys
 import tempfile
 import unittest
 
-BASE = '''<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.brick.f7booster.apexplus">
+BASE = '''<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.brick.f7booster.cadence">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 <application android:allowBackup="false">
+        <service android:foregroundServiceType="shortService" android:name="com.brick.f7booster.FrameCheck" android:exported="false" />
         <service android:foregroundServiceType="shortService" android:name="com.brick.f7booster.PairReply" android:exported="false" />
 <activity android:hardwareAccelerated="false" android:name="com.brick.f7booster.MainActivity" android:exported="true"/>
 </application></manifest>'''

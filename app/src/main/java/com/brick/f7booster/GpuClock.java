@@ -3,7 +3,8 @@ package com.brick.f7booster;
 import java.util.Locale;
 
 /** Only retain a bounded value and fixed source or error codes, never raw shell text. */
-record GpuClock(long hz,Source source) {
+record GpuClock(long hz,Source source,String busy) {
+    GpuClock(long hz,Source source){this(hz,source,"");}
     enum Source { REQUEST, DEVFREQ, DENIED, MISSING, IDLE, INVALID, UNKNOWN }
     GpuClock {
         if(source==null || (source==Source.REQUEST || source==Source.DEVFREQ
