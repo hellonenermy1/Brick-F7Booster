@@ -1,6 +1,14 @@
 # F7 Game Booster V1
 
-## Phase F16.1 · Brick F7 Drift
+## Phase F16.2 · Brick F7 Apex
+
+29 December 2026, 21:26 SGT. **Release blocked.** Open Games to import main-space games automatically. Max launches the verified app and closes Brick. Compare run keeps the return snapshot. GPU diagnostics now distinguish missing, denied and invalid readings and check a second driver source. 150 tests passed per emulator on API 33 and 35. POCO library coverage and GPU visibility remain unverified.
+
+- [F16.2 audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F16_2_VERIFICATION.md) · [Phone guide](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md)
+- [Tested source](https://github.com/hellonenermy1/Brick-F7Booster/commit/40036afc3d009a76fcdfc0d73d63507fd192dce7) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52529093893) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52529093924) · [Temporary evidence bundle](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52529093924/artifacts/18148217778)
+- Brick-F7Booster-PhaseF-Apex.apk · 581,956 bytes · SHA-256 `2ce86432aa8666713ef5ff2ee5211c5a8113519c80b59ff2b6342a726e35e363`
+
+## Historical Phase F16.1 · Brick F7 Drift
 
 29 December 2026, 21:01 SGT. **Release blocked.** Gaming mode opens the verified main-space launcher and finishes the Brick activity. Open game retains the return comparison. Home adds battery, wireless system CPU and an optional GPU clock request. 142 tests passed per emulator on API 33 and 35. Physical resource savings and GPU access remain unverified.
 
