@@ -2,7 +2,9 @@
 
 ## Phase F16.3 · Brick F7 Apex+
 
-29 December 2026, 21:42 SGT. **Release blocked.** Apex+ adds Mobile Legends: Bang Bang, Clash Royale and Pokémon GO for 27 title hints. Max leaves Game Turbo and WildBoost under HyperOS control. 156 tests passed per emulator on API 33 and 35 after one API 35 comparison retry. POCO coexistence remains unverified.
+29 December 2026, 21:42 SGT. **Release blocked.** Apex+ adds Mobile Legends: Bang Bang, Clash Royale and Pokémon GO for 27 title hints. Max leaves Game Turbo and WildBoost under HyperOS control. 156 tests passed per emulator on API 33 and 35 after one API 35 comparison retry.
+
+29 December 2026, 21:47 SGT. The POCO F7 owner saw all 24 original games and launched Call of Duty Mobile successfully. Game Turbo and WildBoost appeared to work during that launch. The three additional titles were absent from the list. Their main-space installation status is unknown.
 
 - [F16.3 audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F16_3_VERIFICATION.md) · [Phone guide](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md)
 - [Tested source](https://github.com/hellonenermy1/Brick-F7Booster/commit/1b74cdae25842a56aa2e37b1dd07e48b11f3b670) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52531048990) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52531048895) · [Temporary evidence bundle](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52531048895/artifacts/18150275458)
