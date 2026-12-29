@@ -30,7 +30,7 @@ After selecting a game, tap **Check and open game**. **Max** asks Android to lau
 
 Tap **Home → Check gaming readiness** for a single thermal, RAM, battery and saver check. No game, pairing or new permission is needed. For a launch, tap **Choose a game → Add an installed game**, verify the package, then **Save and select → Check and open game → Compare run**. Opening is optional. A locked screen, low memory, uncertain readings, heat at moderate or above, interrupted session or recovery issue blocks the launch path. The explicit launcher is limited to the confirmed main-space installation.
 
-After leaving the game, bring Apex back from Recents. If the original activity survived a full stop, a temporary card compares the two device snapshots. It expires after two hours away. A short interval below ten seconds omits process CPU. This CPU figure covers only Brick during the interval, including transition costs. Elapsed time away can include other apps. No ongoing game monitor, settings change, frame measurement or cleanup is implied.
+After leaving the game, bring Cadence back from Recents. If the original activity survived a full stop, a temporary card compares the two device snapshots. It expires after two hours away. A short interval below ten seconds omits process CPU. This CPU figure covers only Brick during the interval, including transition costs. Elapsed time away can include other apps. The return snapshots are separate from the optional FPS test.
 
 ## Retained F15 dashboard
 
@@ -70,13 +70,13 @@ Adaptive checks read total app PSS only. Graphics breakdown stays available in q
 5. Keep Second Space and Dual Apps intact. Primary user measures the app's current unmanaged user 0. Visible profiles are a partial count. Cross-profile operations stay disabled. Main-space game selection is read only. Check selected game reports blockers without starting a session. Live session and write gates remain strict.
 6. Check the phone's actual model and HyperOS version manually. Recheck after an update or reboot. Display refresh rate cannot establish game FPS.
 
-## F17 Apex saved checks
+## F17 saved checks
 
 Open History → View saved comparisons. The newest five completed redacted comparisons are stored on-device by default. Select the text to copy it later, even after leaving the app. Disable future saves with the checkbox. Use Clear saved comparisons to erase the stored entries. This is separate from optional monitor history. No backfill from earlier builds. A failed connection produces no comparison.
 
 NO_TICKS means stable counters did not advance in this short window. That cannot establish whether an app was frozen. NO_PROCESS requires both an Android absent state and an empty process list. HIDDEN means no process was visible. Other statuses distinguish changed processes, unavailable access, limits, timing, counters, format and identity. Partial estimates stay outside ranking. A valid second interval following a failed first can trigger one additional reading when time remains.
 
-## F17 Apex comparison
+## F17 comparison
 
 Open two or three ordinary apps in your main space and return to Apex. On Home choose **Compare background apps**, check their package names and tap **Compare run**. Keep the screen visible. After the results appear, scroll up to **Run phone check** and choose **View JSON** within 60 seconds. Share only shell.appComparison if desired. Reconnecting or leaving replaces the snapshot.
 

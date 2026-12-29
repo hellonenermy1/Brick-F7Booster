@@ -1,6 +1,14 @@
 # F7 Game Booster V1
 
-## Phase F16.3 · Brick F7 Apex+
+## Phase F17 · Brick F7 Cadence
+
+30 December 2026, 00:41 SGT. **Release blocked.** Cadence adds a 90-second opt-in frame check with three short samples, 1% lows, frame-time tails, GPU busy fallback and a recent CPU overlap warning. Max remains separate. 166 tests passed on each of API 33 and 35. POCO data availability and performance impact remain unverified.
+
+- [Audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F17_VERIFICATION.md) · [Phone test](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md)
+- [Tested source](https://github.com/hellonenermy1/Brick-F7Booster/commit/46e57fe9cbbe5edc341e1d6ec02f82b2ecefb54c) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52564914787) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52564914910) · [Temporary evidence bundle](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52564914910/artifacts/18163093036)
+- Brick-F7Booster-PhaseF-Cadence.apk · 604,036 bytes · SHA-256 75c39c20d8fed793d5e3f1630dbc267402fb91190f94c8c3118320da3c62e4df
+
+## Historical Phase F16.3 · Brick F7 Apex+
 
 29 December 2026, 21:42 SGT. **Release blocked.** Apex+ adds Mobile Legends: Bang Bang, Clash Royale and Pokémon GO for 27 title hints. Max leaves Game Turbo and WildBoost under HyperOS control. 156 tests passed per emulator on API 33 and 35 after one API 35 comparison retry.
 
