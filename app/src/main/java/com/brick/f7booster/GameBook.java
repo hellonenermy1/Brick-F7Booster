@@ -10,10 +10,24 @@ import org.json.*;
 /** Private, replaceable display preferences. No privileges, approval records or journal access. */
 final class GameBook {
     static final int CAP=96;
-    static final List<String> HINTS=List.of("Call of Duty","Arena Breakout","Roblox","War Thunder Mobile",
+    private static final List<String> PREFIX_HINTS=List.of("Call of Duty","Arena Breakout","Roblox","War Thunder Mobile",
         "Monoposto","ZG Survival","OWRC","Assoluto Racing","bloxd","Business Empire","FC Mobile",
         "Brawl Stars","Chess","PUBG MOBILE","Spaceflight Simulator","Asphalt","8 Ball Pool",
         "Subway Surfers","GeoFS","Ellipse","Casino Slots","RFS","Designer City 4","Among Us");
+    static final List<String> HINTS;
+    static {
+        var names=new ArrayList<>(PREFIX_HINTS);
+        names.addAll(List.of("Mobile Legends: Bang Bang","Clash Royale","Pokémon GO"));
+        HINTS=List.copyOf(names);
+    }
+    // Package IDs are discovery hints only. Validate installation and launcher independently.
+    static final Set<String> PLAY_IDS=Set.of("com.mobile.legends","com.supercell.clashroyale",
+        "com.nianticlabs.pokemongo");
+    private static final Set<String> NATIVE=Set.of("com.miui.securitycenter","com.miui.powerkeeper","com.xiaomi.joyose",
+            "com.miui.securityadd","com.miui.gamebooster","com.xiaomi.gameboosterglobal");
+    static boolean nativeComponent(String pkg){
+        return NATIVE.contains(pkg);
+    }
     record Entry(Identity id,long version,long updated,String label,boolean suggested,boolean slow){
         String key(){return id.pkg()+"|"+id.user()+"|"+id.uid()+"|"+id.cert()+"|"+id.installed()+"|"+version+"|"+updated;}
         String line(){return label+"  ·  "+(slow?"Endurance":"Safe")+"\n"+id.pkg();}
@@ -31,21 +45,78 @@ final class GameBook {
     }
     static boolean matches(String label){
         String s=clean(label).toLowerCase(Locale.ROOT);
-        return HINTS.stream().anyMatch(h->s.equals(h.toLowerCase(Locale.ROOT))||
-            s.startsWith(h.toLowerCase(Locale.ROOT)+" ")||s.startsWith(h.toLowerCase(Locale.ROOT)+":"));
+        String normalized=java.text.Normalizer.normalize(s,java.text.Normalizer.Form.NFD)
+            .replaceAll("\\p{M}+","").replaceAll("[®™]","").replaceAll("[: -]+"," ").trim();
+        if(normalized.equals("mobile legends")||normalized.equals("mobile legends bang bang")
+                ||normalized.equals("clash royale")||normalized.equals("pokemon go"))return true;
+        if(s.equals("subway surf")||s.equals("subway surfers")||s.equals("bloxd.io"))return true;
+        return PREFIX_HINTS.stream().anyMatch(h->s.equals(h.toLowerCase(Locale.ROOT))||
+            s.startsWith(h.toLowerCase(Locale.ROOT)+" ")||s.startsWith(h.toLowerCase(Locale.ROOT)+":")||s.startsWith(h.toLowerCase(Locale.ROOT)+",")||s.startsWith(h.toLowerCase(Locale.ROOT)+"®")||s.startsWith(h.toLowerCase(Locale.ROOT)+"™"));
+    }
+    record Scan(List<Entry> games,int added,int review,boolean partial){}
+    static boolean launcher(ActivityInfo a,String self){
+        return a!=null && a.applicationInfo!=null && a.exported && a.enabled && a.applicationInfo.enabled
+            && a.packageName!=null && a.packageName.equals(a.applicationInfo.packageName)
+            && !nativeComponent(a.packageName) && !a.packageName.equals(self) && a.applicationInfo.uid>=10000 && a.applicationInfo.uid<=19999
+            && (a.applicationInfo.flags&ApplicationInfo.FLAG_SUSPENDED)==0;
+    }
+    Scan discover(SafetyRuntime owner)throws Exception{
+        if(!AndroidIdentity.primaryReader(context))throw new SecurityException("Main space only");
+        var budget=new Budget(android.os.SystemClock.elapsedRealtime());
+        var pm=context.getPackageManager();
+        var query=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+        var known=new TreeSet<>(packages());
+        var candidates=new TreeSet<String>();
+        boolean partial=false;
+        for(var row:pm.queryIntentActivities(query,PackageManager.ResolveInfoFlags.of(0))){
+            if(Thread.currentThread().isInterrupted())throw new InterruptedException();
+            if(budget.remaining(android.os.SystemClock.elapsedRealtime())==0){partial=true;break;}
+            var a=row.activityInfo;
+            if(!launcher(a,context.getPackageName())||known.contains(a.packageName)
+                    ||library.getBoolean("hidden:"+a.packageName,false))continue;
+            try{
+                if(PLAY_IDS.contains(a.packageName)||a.applicationInfo.category==ApplicationInfo.CATEGORY_GAME||
+                    matches(a.applicationInfo.loadLabel(pm).toString())||matches(row.loadLabel(pm).toString()))
+                    candidates.add(a.packageName);
+            }catch(RuntimeException unavailable){partial=true;}
+        }
+        var list=new ArrayList<Entry>();
+        int added=0,review=0;
+        var all=new LinkedHashSet<>(known);
+        all.addAll(candidates);
+        for(String pkg:all){
+            if(Thread.currentThread().isInterrupted())throw new InterruptedException();
+            if(budget.remaining(android.os.SystemClock.elapsedRealtime())==0){partial=true;break;}
+            try{
+                if(known.contains(pkg)){
+                    list.add(saved(pkg));
+                }else{
+                    var entry=inspect(AndroidIdentity.resolve(context,pkg));
+                    var resolved=pm.resolveActivity(new Intent(Intent.ACTION_MAIN)
+                        .addCategory(Intent.CATEGORY_LAUNCHER).setPackage(pkg),PackageManager.ResolveInfoFlags.of(0));
+                    if(resolved==null||!PlayCheck.valid(resolved.activityInfo,entry))
+                        throw new SecurityException("Launcher changed");
+                    confirm(entry,false,owner);
+                    list.add(saved(pkg));added++;
+                }
+            }catch(InterruptedException cancelled){throw cancelled;}
+            catch(Exception unavailable){review++;}
+        }
+        list.sort(Comparator.comparing(Entry::label,String.CASE_INSENSITIVE_ORDER));
+        return new Scan(List.copyOf(list),added,review,partial);
     }
     Entry inspect(Identity id)throws Exception{
         CleanupReview.requireSame(context,id);
         PackageManager pm=context.getPackageManager();
         var p=pm.getPackageInfo(id.pkg(),PackageManager.PackageInfoFlags.of(0));
-        if(p.applicationInfo==null||pm.getLaunchIntentForPackage(id.pkg())==null
-                ||id.pkg().equals(context.getPackageName())||!AndroidIdentity.primaryProfile(context))
+        if(nativeComponent(id.pkg())||p.applicationInfo==null||pm.getLaunchIntentForPackage(id.pkg())==null
+                ||id.pkg().equals(context.getPackageName())||!AndroidIdentity.primaryReader(context))
             throw new SecurityException("Not launchable on primary profile");
         var app=p.applicationInfo;
         String label=clean(app.loadLabel(pm).toString());
         if(label.isBlank())label=id.pkg();
         var candidate=new Entry(id,p.getLongVersionCode(),p.lastUpdateTime,label,
-            app.category==ApplicationInfo.CATEGORY_GAME||matches(label),false);
+            PLAY_IDS.contains(id.pkg())||app.category==ApplicationInfo.CATEGORY_GAME||matches(label),false);
         CleanupReview.requireSame(context,id);
         return candidate;
     }
@@ -66,11 +137,11 @@ final class GameBook {
         String pkg=current.id().pkg();
         if(!library.contains("id:"+pkg)&&packages().size()>=128)throw new IOException("Library full");
         runtime.protect(current.id());
-        if(!library.edit().putString("id:"+pkg,current.key()).putBoolean("slow:"+pkg,slow).commit())
+        if(!library.edit().remove("hidden:"+pkg).putString("id:"+pkg,current.key()).putBoolean("slow:"+pkg,slow).commit())
             throw new IOException("Library save failed");
     }
     void forget(String pkg)throws IOException{
-        if(!library.edit().remove("id:"+pkg).remove("slow:"+pkg).commit())throw new IOException();
+        if(!library.edit().putBoolean("hidden:"+pkg,true).remove("id:"+pkg).remove("slow:"+pkg).commit())throw new IOException();
     }
     private JSONArray rows()throws JSONException{
         String raw=history.getString("rows","[]");

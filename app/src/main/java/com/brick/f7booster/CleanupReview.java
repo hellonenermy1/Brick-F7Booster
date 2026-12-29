@@ -12,13 +12,15 @@ import java.util.StringJoiner;
 final class CleanupReview {
     static String inspect(Context context,SafetyRuntime owner,Identity target,Identity game) throws Exception {
         long start=SystemClock.elapsedRealtime();
-        if(!AndroidIdentity.primaryProfile(context))return "Blocked · unresolved profile";
+        if(!AndroidIdentity.primaryReader(context))return "Blocked · unresolved profile";
         requireSame(context,target);
+        var guard=DeviceGuard.check(context);
         var snapshot=owner.safety(target);
+        guard.apply(snapshot);
         if(game!=null && (game.pkg().equals(target.pkg()) || game.uid()==target.uid()))
             snapshot.record(Protection.Risk.GAME,SafetySnapshot.State.PROTECTED,"Selected game or same UID",start);
         requireSame(context,target);
-        return describe(target,snapshot,start,SystemClock.elapsedRealtime());
+        return describe(target,snapshot,start,SystemClock.elapsedRealtime())+"\n\n"+guard.describe();
     }
     static void requireSame(Context context,Identity pinned) throws Exception {
         if(Thread.currentThread().isInterrupted())throw new InterruptedException();

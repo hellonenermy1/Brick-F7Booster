@@ -1,0 +1,23 @@
+package com.brick.f7booster;
+import java.util.*;
+public class Test {
+ public static void main(String[] args){
+  var in=new Scanner(System.in);
+  while(in.hasNextLine()){
+   String[] lines=in.nextLine().split(";");
+   var rows=new ArrayList<FrameStats.Window>();
+   long time=100000000000L;
+   for(String line:lines){
+    time+=20000000000L;
+    var sb=new StringBuilder("8333333\n0 0 0\n1 "+time+" 2\n");
+    for(String ns:line.split(",")){
+     time+=Long.parseLong(ns);
+     sb.append("1 ").append(time).append(" 2\n");
+    }
+    rows.add(FrameStats.parse(sb.toString(),time+100000,0));
+   }
+   var s=FrameStats.stats(rows);
+   System.out.println(s.fps()+" "+s.median()+" "+s.p95()+" "+s.p99()+" "+s.low()+" "+s.hitches());
+  }
+ }
+}

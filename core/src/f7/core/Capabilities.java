@@ -1,7 +1,7 @@
 package f7.core;
 import java.util.*;
 public final class Capabilities {
-    public enum Key { MODEL, BUILD, API, PRIMARY_USER, INVENTORY, SHIZUKU, SHELL_UID, BINDER, FOREGROUND, PACKAGE_STATE, APPOPS_READ, CPU, MEMORY, CPU_PSI, MEMORY_PSI, IO_PSI, GPU, THERMAL, MEDIA, SCREEN_LOCK, GAME_MODE, FRAME_TRACE, STORAGE }
+    public enum Key { MODEL, BUILD, API, PRIMARY_USER, INVENTORY, WIRELESS_ADB, SHELL_UID, ADB_TRANSPORT, FOREGROUND, PACKAGE_STATE, APPOPS_READ, CPU, MEMORY, CPU_PSI, MEMORY_PSI, IO_PSI, GPU, THERMAL, MEDIA, SCREEN_LOCK, GAME_MODE, FRAME_TRACE, STORAGE }
     public enum Status { SUPPORTED, UNAVAILABLE, DENIED, UNVERIFIED }
     public record Observation(Status status,long at,String reason) {
         public Observation { Objects.requireNonNull(status); Objects.requireNonNull(reason); if(at<0 || reason.length()>200) throw new IllegalArgumentException(); }

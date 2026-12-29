@@ -7,13 +7,16 @@ import java.security.*;
 
 /** Resolve installation identity from PackageManager, never a UI-supplied signer or UID. */
 public final class AndroidIdentity {
+    public static boolean primaryReader(Context context){
+        try{var users=context.getSystemService(android.os.UserManager.class);return android.os.Process.myUid()/100000==0&&users!=null&&!users.isManagedProfile();}catch(RuntimeException unavailable){return false;}
+    }
     public static boolean primaryProfile(Context context){
         try{var users=context.getSystemService(android.os.UserManager.class);return android.os.Process.myUid()/100000==0&&users!=null&&!users.isManagedProfile()&&users.getUserProfiles().size()==1;}catch(RuntimeException unavailable){return false;}
     }
     public static Identity resolve(Context context,String pkg)throws PackageManager.NameNotFoundException {
         if(android.os.Process.myUid()/100000!=0)throw new SecurityException("Primary user required");
         var p=context.getPackageManager().getPackageInfo(pkg,PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES));
-        if(p.applicationInfo==null||p.signingInfo==null||p.signingInfo.hasMultipleSigners()||p.signingInfo.getApkContentsSigners().length!=1)throw new SecurityException("Unverified install identity");
+        if(p.applicationInfo==null||p.signingInfo==null||p.signingInfo.hasMultipleSigners()||p.signingInfo.getApkContentsSigners()==null||p.signingInfo.getApkContentsSigners().length!=1)throw new SecurityException("Unverified install identity");
         String cert=certificate(p);
         return new Identity(pkg,0,p.applicationInfo.uid,p.firstInstallTime,cert);
     }

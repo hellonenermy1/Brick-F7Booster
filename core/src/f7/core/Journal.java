@@ -26,9 +26,10 @@ public final class Journal {
             if(records.size()>MAX_RECORDS)throw new IllegalArgumentException("capacity");
             Set<UUID> transactions=new HashSet<>();
             Set<String> packages=new HashSet<>();
+            Set<Integer> uids=new HashSet<>();
             UUID session=null;
             for(var r:records){
-                if(!transactions.add(r.transaction())||!packages.add(r.identity().pkg()))
+                if(!transactions.add(r.transaction())||!packages.add(r.identity().pkg())||!uids.add(r.identity().uid()))
                     throw new IllegalArgumentException("duplicate");
                 if(session==null)session=r.session();
                 else if(!session.equals(r.session()))throw new IllegalArgumentException("mixed session");

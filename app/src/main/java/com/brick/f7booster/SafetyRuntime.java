@@ -17,9 +17,7 @@ public final class SafetyRuntime {
     private final TransactionAuthority authority;
     private final ForegroundTracker foreground=new ForegroundTracker();
     private final SharedPreferences checkpoints;
-    private final Capabilities capabilities=new Capabilities(UUID.randomUUID().toString());
     private final Handler expiry=new Handler(Looper.getMainLooper());
-    private String epoch=UUID.randomUUID().toString();
     private Session.Token token;
     private Identity game;
     private long started;
@@ -37,7 +35,7 @@ public final class SafetyRuntime {
         coordinator=new Coordinator(store);authority=TransactionAuthority.readOnly(store);
         checkpoints=context.getSharedPreferences("phase-a-checkpoints",Context.MODE_PRIVATE);
         interrupted=checkpoints.getBoolean("active-read-only",false);
-        permanent=loadPermanent();coordinator.recovery();refreshCapabilities();
+        permanent=loadPermanent();coordinator.recovery();
     }
     private Set<Identity> loadPermanent()throws IOException {
         var result=new HashSet<Identity>();Set<String> stored=checkpoints.getStringSet("protected-identities",Set.of());
@@ -62,8 +60,19 @@ public final class SafetyRuntime {
     public synchronized Set<Identity> permanent(){return permanent;}
     public synchronized Preview preview(String pkg)throws Exception {
         Identity selected=AndroidIdentity.resolve(context,pkg);
-        if(!AndroidIdentity.primaryProfile(context)||pkg.equals(BuildConfig.APPLICATION_ID)||context.getPackageManager().getLaunchIntentForPackage(pkg)==null)throw new SecurityException("Select a verified launchable game");
+        if(!AndroidIdentity.primaryReader(context)||pkg.equals(BuildConfig.APPLICATION_ID)||context.getPackageManager().getLaunchIntentForPackage(pkg)==null)throw new SecurityException("Select a verified launchable game");
         return new Preview(selected,SystemClock.elapsedRealtime());
+    }
+    synchronized String preflight(Preview preview)throws Exception{
+        if(!visible||preview==null||!preview.game().equals(AndroidIdentity.resolve(context,preview.game().pkg())))
+            throw new SecurityException("Changed game or screen");
+        var journal=coordinator.recovery();
+        String reason=journal.status()!=RecoveryStartup.Status.EMPTY?"Recovery review required":
+            interrupted?"Interrupted session needs acknowledgement":
+            !AndroidIdentity.primaryProfile(context)?"Extra or uncertain profiles · main-space reading only":
+            "No live connection or verified exclusive game window";
+        return "Game check · "+preview.game().pkg()+"\n"+reason+
+            "\nNo session started. No apps or settings changed.\n"+status();
     }
     public synchronized void beginReadOnly(Preview preview)throws Exception {
         long now=SystemClock.elapsedRealtime();
@@ -75,12 +84,12 @@ public final class SafetyRuntime {
         if(!coordinator.arm(next,preview.game(),List.of(),permanent,now)){coordinator.disconnect(now);throw new IOException("Session preflight rejected");}
         if(!checkpoints.edit().putBoolean("active-read-only",true).commit()){coordinator.disconnect(now);throw new IOException("Cannot persist interrupted-session marker");}
         token=next;game=preview.game();started=now;foreground.invalidate();observe();
+        if(token==null)return;
         expiry.removeCallbacks(deadline);expiry.postDelayed(deadline,5001);changed();
     }
     public synchronized void observe(){
         if(token==null)return;
-        boolean connected=false;try{connected=rikka.shizuku.Shizuku.pingBinder()&&rikka.shizuku.Shizuku.checkSelfPermission()==android.content.pm.PackageManager.PERMISSION_GRANTED&&rikka.shizuku.Shizuku.getUid()==2000;}catch(RuntimeException unavailable){/* disconnected */}
-        // A local-only read-only session can inspect without Shizuku; it never gains write authority.
+        boolean connected=false; // A closed one-shot inspection never grants live session authority.
         Session.Thermal thermal=Session.Thermal.UNKNOWN;
         try{int status=context.getSystemService(PowerManager.class).getCurrentThermalStatus();thermal=status>=PowerManager.THERMAL_STATUS_SEVERE?Session.Thermal.SEVERE:status>=PowerManager.THERMAL_STATUS_MODERATE?Session.Thermal.MODERATE:Session.Thermal.NORMAL;}catch(RuntimeException unavailable){/* unknown */}
         if(!connected){end("Permission/binder unavailable");return;}
@@ -88,16 +97,28 @@ public final class SafetyRuntime {
         if(coordinator.state()==Session.State.IDLE)clearSession();changed();
     }
     public synchronized void visible(boolean value){visible=value;if(!value)end("Activity not visible");}
-    public synchronized void end(String reason){boolean active=token!=null;coordinator.disconnect(SystemClock.elapsedRealtime());expiry.removeCallbacks(deadline);if(active)clearSession();changed();}
+    public synchronized void end(String reason){if(token==null)return;
+        coordinator.disconnect(SystemClock.elapsedRealtime());expiry.removeCallbacks(deadline);clearSession();changed();}
     private void clearSession(){token=null;game=null;expiry.removeCallbacks(deadline);if(!checkpoints.edit().putBoolean("active-read-only",false).commit())interrupted=true;}
-    public synchronized void invalidate(String reason){end(reason);foreground.invalidate();epoch=UUID.randomUUID().toString();capabilities.invalidate(epoch);}
+    public synchronized void invalidate(String reason){end(reason);foreground.invalidate();}
     public synchronized void acknowledgeInterrupted()throws IOException {
-        if(coordinator.recovery().status()!=RecoveryStartup.Status.EMPTY)throw new IOException("Journal unresolved; cannot acknowledge");
+        if(token!=null||!coordinator.acknowledgeResolved())throw new IOException("Session or journal unresolved");
         if(!checkpoints.edit().putBoolean("active-read-only",false).commit())throw new IOException("Checkpoint persistence unavailable");
-        interrupted=false;coordinator.acknowledgeResolved();changed();
+        interrupted=false;changed();
     }
-    public synchronized void refreshCapabilities(){epoch=UUID.randomUUID().toString();capabilities.invalidate(epoch);for(var item:CapabilityMatrix.collect(context).entrySet())capabilities.put(epoch,item.getKey(),item.getValue());}
-    public synchronized String capabilityReport(){refreshCapabilities();StringBuilder out=new StringBuilder();for(var key:Capabilities.Key.values()){var o=capabilities.snapshot().get(key);out.append(key).append(": ").append(o.status()).append(" · ").append(o.reason()).append(" · ").append(o.at()).append(" ms\n");}return out.toString();}
+    public synchronized String capabilityReport(ShellSnapshot shell){
+        // Display only. Each request collects a fresh map with no process-lifetime epoch list.
+        var display=new java.util.EnumMap<Capabilities.Key,Capabilities.Observation>(CapabilityMatrix.collect(context));
+        if(ShellSnapshot.fresh(shell,android.os.SystemClock.elapsedRealtime())&&AndroidIdentity.primaryReader(context))
+            shell.overlay(display);
+        StringBuilder out=new StringBuilder();for(var key:Capabilities.Key.values()){var o=display.get(key);out.append(key).append(": ").append(o.status()).append(" · ").append(o.reason()).append(" · ").append(o.at()).append(" ms\n");}return out.toString();}
+    synchronized String summaryBar(){
+        var journal=coordinator.recovery();
+        if(journal.status()==RecoveryStartup.Status.UNAVAILABLE)return "Recovery unavailable · Review";
+        if(journal.status()==RecoveryStartup.Status.PENDING)return "Recovery pending ("+journal.records()+") · Review";
+        if(interrupted)return "Interrupted session · Review recovery";
+        return coordinator.state()==Session.State.IDLE?"Idle   ·   Recovery clear":"Session "+coordinator.state()+"   ·   Recovery clear";
+    }
     public synchronized String status(){var recovery=coordinator.recovery();return "Session: "+coordinator.state()+" · journal: "+recovery.status()+" ("+recovery.records()+")\nInterrupted read-only session: "+interrupted+"\nTransaction write authority: "+(authority.writable()?"ERROR":"DISABLED")+(game==null?"":"\nSelected: "+game.pkg()+" · elapsed "+((SystemClock.elapsedRealtime()-started)/1000)+" s");}
     public synchronized String review()throws IOException {
         StringBuilder out=new StringBuilder(status()).append('\n');
@@ -105,5 +126,25 @@ public final class SafetyRuntime {
         return out.append("No restore mode can be supplied by the UI. AppOps ownership and scope remain unverified. No setting is written.\nKeep the original app and its data until recovery is verified. Clearing data or uninstalling may erase the only recovery record. If another app changed the same setting, review it before restoring.\nLegacy app journals are outside this app's storage.").toString();
     }
     public synchronized SafetySnapshot safety(Identity identity)throws Exception{return LiveSafety.collect(context,identity,permanent);}
+    private volatile String rehearsal="NOT_RUN";
+    String rehearsalResult(){return rehearsal;}
+    String rehearse(){
+        rehearsal="INCOMPLETE";
+        var before=fieldRecovery();
+        if(before.status()!=RecoveryStartup.Status.EMPTY || fieldInterrupted() || authority.writable())
+            return "Rehearsal skipped. Review recovery first.";
+        try{
+            RecoveryRehearsal.run(context.getCacheDir().toPath());
+            if(!before.equals(fieldRecovery()))return "Journal changed. Review recovery again.";
+            rehearsal="PASSED_SIMULATION";
+            return "Recovery rehearsal passed · simulation only\n"
+                +"Both default and explicit allow survived reopening. The session stayed blocked until archival. "
+                +"Retry made no duplicate change.\nNo phone settings changed. Live restoration remains disabled.";
+        }catch(IOException|RuntimeException failure){
+            return "Rehearsal incomplete. Check storage and retry. Live restoration remains disabled.";
+        }
+    }
+    synchronized RecoveryStartup.Result fieldRecovery(){return coordinator.recovery();}
+    synchronized boolean fieldInterrupted(){return interrupted;}
     public synchronized Session.State state(){return coordinator.state();}
 }

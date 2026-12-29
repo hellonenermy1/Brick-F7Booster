@@ -2,7 +2,6 @@ package com.brick.f7booster;
 
 import android.app.Activity;
 import android.app.KeyguardManager;
-import android.media.AudioManager;
 import android.media.session.MediaController;
 import android.media.session.PlaybackState;
 import android.os.PowerManager;
@@ -33,15 +32,16 @@ final class InterruptionGuard {
         };
     }
     static String report(Activity activity, Window captured) {
-        var audio=activity.getSystemService(AudioManager.class);
+        var audio=DeviceGuard.audio(activity);
         var keyguard=activity.getSystemService(KeyguardManager.class);
         var power=activity.getSystemService(PowerManager.class);
         boolean locked=keyguard.isKeyguardLocked() || keyguard.isDeviceLocked() || !power.isInteractive();
         return "Initial cleanup blocked · 0 approved targets\n"
             +"Diagnostics window at tap: "+captured+"\n"
             +"Screen: "+(locked?"locked or inactive":"interactive and unlocked")+"\n"
-            +"Audio: "+(audio.isMusicActive()?"active":"no local signal, remote playback unknown")+"\n"
-            +"Communication mode: "+(audio.getMode()==AudioManager.MODE_NORMAL?"no positive signal":"protected or uncertain")+"\n"
+            +"Audio: "+(audio.hints().contains(DeviceGuard.Hint.PLAYBACK)?"active":"unverified")+"\n"
+            +"Communication: "+(audio.hints().contains(DeviceGuard.Hint.COMMUNICATION)?"protected":"unverified")+"\n"
+            +"Recording: "+(audio.hints().contains(DeviceGuard.Hint.RECORDING)?"protected":"unverified")+"\n"
             +"Exclusive game, split screen in other apps, floating windows, media idle and cached-only state are unverified.\n"
             +"No app will be closed. No restriction will be applied.";
     }

@@ -33,9 +33,8 @@ public final class AndroidInventory {
                 if(uid<10000||uid>19999)reasons.add("Unsupported UID: protected");
                 else if(p.signingInfo==null||p.signingInfo.hasMultipleSigners()||p.signingInfo.getApkContentsSigners()==null||p.signingInfo.getApkContentsSigners().length!=1)reasons.add("Unknown or multiple signers: protected");
                 else{
-                    byte[] digest=MessageDigest.getInstance("SHA-256").digest(p.signingInfo.getApkContentsSigners()[0].toByteArray());
-                    StringBuilder hex=new StringBuilder();for(byte value:digest)hex.append(String.format(Locale.ROOT,"%02x",value&255));
-                    try{identity=Optional.of(new Identity(p.packageName,0,uid,p.firstInstallTime,hex.toString()));}
+                    String hex=AndroidIdentity.certificate(p);
+                    try{identity=Optional.of(new Identity(p.packageName,0,uid,p.firstInstallTime,hex));}
                     catch(IllegalArgumentException e){reasons.add("Identity format unsupported: protected");}
                 }
             }
