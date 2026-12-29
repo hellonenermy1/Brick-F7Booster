@@ -1,6 +1,14 @@
 # F7 Game Booster V1
 
-## Phase F17 · Brick F7 Cadence
+## Phase F17 · Cadence GPU
+
+30 December 2026, 01:03 SGT. **Release blocked.** Cadence GPU checks clock and utilisation independently with KGSL, devfreq and a bounded Perfetto fallback. Failed sources cool down. 181 tests passed per emulator on API 33 and 35. POCO readings still require owner verification.
+
+- [GPU audit and phone test](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F17_GPU_VERIFICATION.md)
+- [Tested source](https://github.com/hellonenermy1/Brick-F7Booster/commit/0b05b670710f57479630e867c59e6f25e7afc56a) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52568884959) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52568884963) · [Temporary evidence bundle](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52568884963/artifacts/18166580656)
+- Brick-F7Booster-PhaseF-CadenceGPU.apk · 619828 bytes · SHA-256 8c242ed0150662750189d3500a4867f4af87a3fb4ae6b26812c734c8d6f24c69
+
+## Historical Phase F17 · Brick F7 Cadence
 
 30 December 2026, 00:41 SGT. **Release blocked.** Cadence adds a 90-second opt-in frame check with three short samples, 1% lows, frame-time tails, GPU busy fallback and a recent CPU overlap warning. Max remains separate. 166 tests passed on each of API 33 and 35. POCO data availability and performance impact remain unverified.
 

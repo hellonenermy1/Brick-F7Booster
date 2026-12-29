@@ -2,6 +2,10 @@
 
 30 December 2026 SGT. Read-only test build. The release decision is BLOCKED. The uploaded master §§00–06 and 11–17 require physical evidence, safe recovery, independent review and zero unresolved P0 defects. No emulator, self-report or historical 3DMark score can satisfy those gates.
 
+## F17 GPU diagnostics
+
+Open **Find connection and inspect** after pairing, then tap the line under the metrics for per-method results. If the clock or utilisation is missing, a short Perfetto system trace may run automatically. See [GPU audit and phone test](F17_GPU_VERIFICATION.md).
+
 ## F17 Cadence
 
 1. Allow notifications. Use **Pair by notification** for this separate installation, then **Find connection and inspect**. Check that the wireless snapshot completes. Leave the main Wireless debugging switch on.
@@ -34,13 +38,13 @@ After leaving the game, bring Cadence back from Recents. If the original activit
 
 ## Retained F15 dashboard
 
-Open **Brick F7 Cadence** in the main space. Tap the lavender RAM card to refresh available memory and thermal status. The dial shows available RAM as a percentage of total RAM. The time is the last sample, with no ongoing polling. **Run phone check** and **20s RAM check** need no pairing. The top recovery row opens details from any tab. Use the bottom bar for Games, Protect, History and Settings.
+Open **Brick F7 Cadence GPU** in the main space. Tap the lavender RAM card to refresh available memory and thermal status. The dial shows available RAM as a percentage of total RAM. The time is the last sample, with no ongoing polling. **Run phone check** and **20s RAM check** need no pairing. The top recovery row opens details from any tab. Use the bottom bar for Games, Protect, History and Settings.
 
 For wireless data, pair this separate install and tap **Find connection and inspect**, then **Run phone check** within 60 seconds without leaving the app. Check the summary for wireless inclusion. Release remains blocked.
 
 ## Retained F14 recovery rehearsal
 
-In the main space open **Brick F7 Cadence → Home → Run recovery rehearsal** below **Review recovery**. No game, pairing or new permissions are needed. Look for **Recovery rehearsal passed**. Run phone check in the same process to include the result. This reopens temporary files and simulates two interrupted restores. It does not alter another app or certify real Android restoration. A skipped run requires review. Keep previous builds and their data intact.
+In the main space open **Brick F7 Cadence GPU → Home → Run recovery rehearsal** below **Review recovery**. No game, pairing or new permissions are needed. Look for **Recovery rehearsal passed**. Run phone check in the same process to include the result. This reopens temporary files and simulates two interrupted restores. It does not alter another app or certify real Android restoration. A skipped run requires review. Keep previous builds and their data intact.
 
 ## Retained F13 cleanup assessment
 
@@ -63,8 +67,8 @@ Adaptive checks read total app PSS only. Graphics breakdown stays available in q
 
 ## First check on the phone
 
-1. Install Brick-F7Booster-PhaseF-Cadence.apk in the main space. This debug package uses com.brick.f7booster.cadence. Keep previous apps and their recovery records intact. Never install the AndroidTest APK on a personal phone.
-2. Open Brick F7 Cadence. Choose Pair by notification and allow notifications. On the Developer options screen open Wireless debugging and enable it on trusted Wi-Fi. Tap Pair device with pairing code.
+1. Install Brick-F7Booster-PhaseF-CadenceGPU.apk in the main space. This debug package uses com.brick.f7booster.cadencegpu. Keep previous apps and their recovery records intact. Never install the AndroidTest APK on a personal phone.
+2. Open Brick F7 Cadence GPU. Choose Pair by notification and allow notifications. On the Developer options screen open Wireless debugging and enable it on trusted Wi-Fi. Tap Pair device with pairing code.
 3. Keep the pairing dialog open. Expand the notification. When the pairing port is found, tap Enter code and send the six digits. If discovery stalls, tap Port + code and send the port from that dialog, one space and the code. Keep replies private. A visible foreground service runs for at most two minutes. Tap Cancel to stop the search.
 4. Tap the success notification to connect. If the connection port cannot be found, leave Wireless debugging on and use the main Wireless debugging page. Paste the full IP:port from that page or just the port into Connection IP:port or port, then tap Connect and inspect. Pairing and connection ports differ. For manual pairing, use split screen and the IP:port in the pairing code dialog. Addresses must belong to this phone. Turn off wireless debugging after testing.
 5. Keep Second Space and Dual Apps intact. Primary user measures the app's current unmanaged user 0. Visible profiles are a partial count. Cross-profile operations stay disabled. Main-space game selection is read only. Check selected game reports blockers without starting a session. Live session and write gates remain strict.
@@ -90,7 +94,7 @@ Choose **Run phone check** within 60 seconds, then **View JSON**. The shell.appC
 
 ## Checking Apex without a game
 
-The wireless debugging entry for this build is Brick-F7-Cadence. A saved pairing is local history. Select Find connection and inspect for a new check. After Snapshot complete, tap Run phone check within 60 seconds and select View JSON or Save report. Keep the pairing code private. No screenshots of the pairing dialog are needed.
+The wireless debugging entry for this build is Brick-F7-CadenceGPU. A saved pairing is local history. Select Find connection and inspect for a new check. After Snapshot complete, tap Run phone check within 60 seconds and select View JSON or Save report. Keep the pairing code private. No screenshots of the pairing dialog are needed.
 
 A wireless snapshot closes after use. Inspect again to check reconnection. A recent verified port can be reused for five minutes in the same activity. A refused cached connection can trigger one fresh lookup. Certificate or permission failures stop the attempt. After a failed attempt tap Find connection and inspect again for fresh discovery or use Manual ports. Turning off wireless debugging ends wireless access. Local diagnostics remain available.
 
