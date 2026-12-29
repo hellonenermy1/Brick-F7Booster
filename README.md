@@ -1,6 +1,16 @@
 # F7 Game Booster V1
 
-## Phase F14 · Brick F7 Anchor
+## Phase F15 · Brick F7 Orbit
+
+29 December 2026, 19:13 SGT. **Release blocked.** Home now shows an on-demand RAM and thermal snapshot with shortcuts for two local checks. Five tabs and the recovery shortcut stay visible. 126 tests passed on each of API 33 and 35. POCO layout validation remains open. No phone cleanup, restriction or restoration enabled.
+
+- [F15 audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F15_VERIFICATION.md) · [Phone guide](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md)
+- [Tested source](https://github.com/hellonenermy1/Brick-F7Booster/commit/8bdc60a3b4792df30fec77d3e7015a38d8c9f2c0) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52507116946) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52507117003) · [Temporary evidence bundle](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52507117003/artifacts/18137134820)
+- Brick-F7Booster-PhaseF-Orbit.apk · 550,564 bytes · SHA-256 `8a48f78b219fa7e739b27af4b9f020449a91e4395f5fa47c4fcde8f8d27e05a1`
+
+## Historical Phase F14 · Brick F7 Anchor
+
+29 December 2026, 18:51 SGT. The POCO F7 user reported a successful F14 recovery rehearsal. Live restoration remains unverified and disabled.
 
 29 December 2026, 00:40 SGT. **Release blocked.** Open **Home → Run recovery rehearsal** to simulate an interrupted restore without pairing. Journal checks reject shared UIDs and stale reviews. 121 tests passed per emulator on API 33 and 35. Live phone cleanup, restrictions and restoration remain disabled. Physical API 37 qualification is open.
 
