@@ -196,7 +196,7 @@ public final class MainActivity extends Activity {
         label.setLetterSpacing(.10f);label.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         freeRam=line(details,"—",32,0xff18172d);
         freeRam.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);freeRam.setPadding(dp(3),0,0,0);
-        ramContext=line(details,"Reading device…",12,0xff393651);
+        ramContext=line(details,getString(R.string.reading_device),12,0xff393651);
         heat=line(details,"",13,0xff252245);
         heat.setPadding(dp(4),0,0,dp(5));
         dial=new OrbitDial(this);
@@ -221,7 +221,7 @@ public final class MainActivity extends Activity {
     }
     private void readDashboard(){
         long id=++sampleId;
-        dial.reading(-1);freeRam.setText("—");ramContext.setText("Reading device…");heat.setText("");
+        dial.reading(-1);freeRam.setText(R.string.empty_ram);ramContext.setText(getString(R.string.reading_device));heat.setText("");
         worker.execute(()->{
             var m=new ActivityManager.MemoryInfo();
             try{getSystemService(ActivityManager.class).getMemoryInfo(m);}catch(RuntimeException unavailable){m.totalMem=0;}
@@ -229,8 +229,8 @@ public final class MainActivity extends Activity {
             String time=android.text.format.DateFormat.getTimeFormat(this).format(new java.util.Date());
             String level;
             try{level=switch(power.getCurrentThermalStatus()){
-                case 0->"Normal";case 1->"Light";case 2->"Moderate";case 3->"Severe";
-                case 4->"Critical";case 5->"Emergency";case 6->"Shutdown";default->"Unknown";};
+                case PowerManager.THERMAL_STATUS_NONE->"Normal";case PowerManager.THERMAL_STATUS_LIGHT->"Light";case PowerManager.THERMAL_STATUS_MODERATE->"Moderate";case PowerManager.THERMAL_STATUS_SEVERE->"Severe";
+                case PowerManager.THERMAL_STATUS_CRITICAL->"Critical";case PowerManager.THERMAL_STATUS_EMERGENCY->"Emergency";case PowerManager.THERMAL_STATUS_SHUTDOWN->"Shutdown";default->"Unknown";};
             }catch(RuntimeException unavailable){level="Unknown";}
             String thermalText="Thermal · "+level;
             String value=percent<0?"—":String.format(java.util.Locale.getDefault(),"%.2f GiB",m.availMem/1073741824.0);
