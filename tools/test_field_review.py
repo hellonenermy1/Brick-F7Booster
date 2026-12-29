@@ -2,7 +2,7 @@
 from copy import deepcopy
 from field_review import review,KEYS,CASES,DISABLED,PIN,unique
 digest,cert='0'*64,'1'*64
-base=dict(recoveryRehearsal='NOT_RUN',journalRecords=0,journalRevision=0,visibleProfiles=2,crossProfileActions=False,schema=1,phase='F17',version=10036,app='com.brick.f7booster.cadence',release='BLOCKED',
+base=dict(recoveryRehearsal='NOT_RUN',journalRecords=0,journalRevision=0,visibleProfiles=2,crossProfileActions=False,schema=1,phase='F17',version=10037,app='com.brick.f7booster.cadencegpu',release='BLOCKED',
           firmwareHash='2'*64,apkSha256=digest,signer=cert,disabled=list(DISABLED),brand='POCO',model='fixture',
           incremental=PIN,api=35,emulatorHint=False,interactive=True,locked=False,charging=False,interrupted=False,
           lowMemory=False,thermal='NORMAL',journal='EMPTY',availableBytes=2000000000,totalBytes=8000000000,

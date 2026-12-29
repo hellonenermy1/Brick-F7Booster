@@ -49,7 +49,7 @@ final class WirelessReader extends AbsAdbConnectionManager {
     }
     @Override protected PrivateKey getPrivateKey(){return key;}
     @Override protected Certificate getCertificate(){return certificate;}
-    @Override protected String getDeviceName(){return "Brick-F7-Cadence";}
+    @Override protected String getDeviceName(){return "Brick-F7-CadenceGPU";}
     record Capture(FrameStats.Window window,String gpu,String error){}
     static synchronized Capture capture(Context context,int port,GameBook.Entry entry,long since)throws Exception{
         long deadline=SystemClock.elapsedRealtime()+5000;
@@ -69,7 +69,7 @@ final class WirelessReader extends AbsAdbConnectionManager {
             if(!pin.equals(fingerprint)||!allowed(client.read(Read.UID),client.read(Read.USER)))throw new SecurityException();
             String top="cmd activity get-uid-state "+id.uid();
             if(AppProbe.state(client.collect(top))!=AppProbe.State.TOP)throw new SecurityException();
-            String gpu=FrameStats.busy(client.read(Read.GPU_BUSY));
+            String gpu=new GpuProbe(context,client::collect,deadline).game();
             String names=client.collect("dumpsys -t 1 SurfaceFlinger --list | grep -F '"+pkg+"/' | grep -F SurfaceView | head -n 16");
             FrameStats.Window window=null;
             String error="";
@@ -88,9 +88,6 @@ final class WirelessReader extends AbsAdbConnectionManager {
     }
     private enum Read {
         UID("id -u"), USER("am get-current-user"), MEMORY("cat /proc/meminfo"),
-        GPU_BUSY("cat /sys/class/kgsl/kgsl-3d0/gpubusy"),
-        GPU_DRIVER("cat /sys/class/kgsl/kgsl-3d0/devfreq/cur_freq"),
-        GPU_CLOCK("cat /sys/class/kgsl/kgsl-3d0/gpuclk"),
         CPU_TOTAL("head -n 1 /proc/stat"),
         CPU_PSI("cat /proc/pressure/cpu"), MEMORY_PSI("cat /proc/pressure/memory"), IO_PSI("cat /proc/pressure/io");
         final String command;
@@ -100,13 +97,15 @@ final class WirelessReader extends AbsAdbConnectionManager {
     private String collect(String command)throws Exception{
         if(Thread.currentThread().isInterrupted())throw new InterruptedException();
         try(var stream=openStream("shell:"+command+"; echo __BRICK_END__")){
+            int cap=command.endsWith("| base64")?280000:16384;
             var buffer=new ByteArrayOutputStream();
             byte[] bytes=new byte[2048];
-            while(buffer.size()<16384){
-                int n=stream.read(bytes,0,Math.min(bytes.length,16384-buffer.size()));
+            while(buffer.size()<cap){
+                int n=stream.read(bytes,0,Math.min(bytes.length,cap-buffer.size()));
                 if(n<=0)break;
                 buffer.write(bytes,0,n);
-                if(bytes[n-1]!=10)continue;
+                if(bytes[n-1]!=10||buffer.size()<14)continue;
+                if(cap>16384&&n>=15&&bytes[n-15]!=95&&bytes[n-14]!=95)continue;
                 String value=buffer.toString(StandardCharsets.US_ASCII.name()).replace("\r","");
                 if(value.endsWith("__BRICK_END__\n"))return value.substring(0,value.length()-14).strip();
             }
@@ -212,9 +211,7 @@ final class WirelessReader extends AbsAdbConnectionManager {
             // Keep the optional clock out of the CPU interval and app comparison budget.
             var gpu=new GpuClock(-1,GpuClock.Source.UNKNOWN);
             if(targets==null){
-                String requested=client.read(Read.GPU_CLOCK);
-                gpu=GpuClock.pick(requested,DeviceTiles.clock(requested)>0?null:client.read(Read.GPU_DRIVER));
-                if(gpu.hz()<0)gpu=new GpuClock(-1,gpu.source(),FrameStats.busy(client.read(Read.GPU_BUSY)));
+                gpu=new GpuProbe(context,client::collect,deadline).inspect();
             }
             if(!allowed(uid,client.read(Read.USER))||!AndroidIdentity.primaryReader(context))throw new SecurityException();
             if(targets!=null&&SystemClock.elapsedRealtime()>=deadline)throw new java.net.SocketTimeoutException();

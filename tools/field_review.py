@@ -99,8 +99,8 @@ def read(path,limit):
 
 
 def review(data,digest,cert,frames=None):
-    require(data['schema']==1 and data['phase']=='F17' and data['version']==10036
-            and data['app']=='com.brick.f7booster.cadence' and data['release']=='BLOCKED','wrong build')
+    require(data['schema']==1 and data['phase']=='F17' and data['version']==10037
+            and data['app']=='com.brick.f7booster.cadencegpu' and data['release']=='BLOCKED','wrong build')
     require(data['crossProfileActions'] is False and type(data['visibleProfiles']) is int
             and data['visibleProfiles']>=-1,'profile guard')
     for key in ('firmwareHash' ,'apkSha256','signer'):
@@ -179,8 +179,16 @@ def review(data,digest,cert,frames=None):
                 and all(v in STATUS for v in shell['sources'].values()) and shell['sources']['SHELL_UID']=='SUPPORTED'
                 and not {'PRIMARY_USER','ADB_TRANSPORT','WIRELESS_ADB','SHELL_UID'}.intersection(pending),'inconsistent shell report')
         source=shell.get("gpuClockSource","UNKNOWN")
-        require(source in ("REQUEST","DEVFREQ","DENIED","MISSING","IDLE","INVALID","UNKNOWN"),"clock source")
+        require(source in ("REQUEST","DEVFREQ","TRACE","DENIED","MISSING","IDLE","INVALID","UNKNOWN"),"clock source")
         require(("gpuRequestedClockHz" in shell)==(source=="REQUEST") and ("gpuDriverClockHz" in shell)==(source=="DEVFREQ"),"GPU clock provenance")
+        require(("gpuTraceClockHz" in shell)==(source=="TRACE"),"GPU trace provenance")
+        if source=="TRACE":
+            hz=shell["gpuTraceClockHz"]
+            require(type(hz) is int and 1000000<=hz<=3000000000 and "appComparison" not in shell and "appPreview" not in shell,"invalid GPU trace frequency")
+        require(("gpuBusyPercent" in shell)==("gpuBusyMethod" in shell),"GPU busy provenance")
+        if "gpuBusyPercent" in shell:
+            busy=shell["gpuBusyPercent"]
+            require(type(busy) in (float,int) and 0<=busy<=100 and bool(shell["gpuBusyMethod"]) and "appComparison" not in shell and "appPreview" not in shell,"invalid GPU busy")
         if source=="DEVFREQ":
             hz=shell["gpuDriverClockHz"]
             require(type(hz) is int and 1000000<=hz<=3000000000 and "appComparison" not in shell and "appPreview" not in shell,"invalid GPU driver frequency")
@@ -257,7 +265,7 @@ def review(data,digest,cert,frames=None):
 
 if __name__=='__main__':
     root=Path(sys.argv[1])
-    apk=root/'Brick-F7Booster-PhaseF-Cadence.apk'
+    apk=root/'Brick-F7Booster-PhaseF-CadenceGPU.apk'
     digest=hashlib.sha256(apk.read_bytes()).hexdigest()
     cert=re.search('Signer #1 certificate SHA-256 digest: ([0-9a-f]{64})',(root/'APK_SIGNATURE.txt').read_text())[1]
     result=review(read(sys.argv[2],65536),digest,cert,read(sys.argv[3],128*1024*1024) if len(sys.argv)>3 else None)

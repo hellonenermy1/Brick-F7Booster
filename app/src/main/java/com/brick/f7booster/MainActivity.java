@@ -233,6 +233,15 @@ public final class MainActivity extends Activity {
         systemCpu=metric(metrics,"System CPU");gpuClock=metric(metrics,"GPU clock");batteryLevel=metric(metrics,"Battery");
         metricHint=line(home,"",12,muted);
         metricHint.setPadding(dp(4),dp(7),dp(4),0);
+        metricHint.setOnClickListener(v->{
+            var snap=recentShell;
+            if(ShellSnapshot.fresh(snap,SystemClock.elapsedRealtime())&&!snap.gpu().audit().isEmpty()){
+                var dialog=new AlertDialog.Builder(this).setTitle("GPU diagnostics").setMessage(snap.gpu().details())
+                    .setPositiveButton(android.R.string.ok,null).show();
+                TextView message=dialog.findViewById(android.R.id.message);
+                if(message!=null)message.setTextIsSelectable(true);
+            }
+        });
         metrics.setFocusable(true);
         metrics.setOnClickListener(v->{
             if(!pairedHere()){scroll.smoothScrollTo(0,bridge.getTop());bridge.setText(R.string.not_paired);}
@@ -306,7 +315,7 @@ public final class MainActivity extends Activity {
         play.setText(entry==null?R.string.readiness:R.string.check_open);
         String text=entry==null?"Choose a game":entry.line();
         if(!android.text.TextUtils.equals(hero.getText(),text))hero.setText(text);
-        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Snapshot ready · Connection closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in Cadence");
+        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Snapshot ready · Connection closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in CadenceGPU");
         String status=link;
         if(!android.text.TextUtils.equals(bridge.getText(),status))bridge.setText(status);
     }

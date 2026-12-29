@@ -72,6 +72,11 @@ record ShellSnapshot(long at, long availableBytes, Map<Key,Reading> pressure,Cpu
         }
         return new JSONObject().put("gpuRequestedClockHz",gpu.source()==GpuClock.Source.REQUEST?Long.valueOf(gpu.hz()):null)
             .put("gpuDriverClockHz",gpu.source()==GpuClock.Source.DEVFREQ?Long.valueOf(gpu.hz()):null)
+            .put("gpuTraceClockHz",gpu.source()==GpuClock.Source.TRACE?Long.valueOf(gpu.hz()):null)
+            .put("gpuBusyPercent",gpu.percent()>=0?Double.valueOf(gpu.percent()):null)
+            .put("gpuBusyMethod",gpu.percent()>=0?gpu.usage():null)
+            .put("gpuClockMethod",gpu.hz()>0?gpu.frequency():null)
+            .put("gpuProbeLog",gpu.audit().isEmpty()?null:gpu.audit())
             .put("gpuClockSource",gpu.source().name()).put("appComparison",preview==null?null:preview.json()).put("transport","loopback-tls").put("user",0).put("uid",2000)
             .put("atMs",at).put("sources",sources).put("pressure",readings).put("cpu",usage)
             .put("availableBytes",availableBytes>=0?availableBytes:JSONObject.NULL);
@@ -80,7 +85,7 @@ record ShellSnapshot(long at, long availableBytes, Map<Key,Reading> pressure,Cpu
         var out=new StringBuilder(preview==null?"":preview.describe()+"\n\n").append("Wireless read-only sources\nSHELL_UID: SUPPORTED\n");
         out.append(cpuSummary()).append("\n");
         if(preview==null)out.append(gpu.description())
-            .append("\nGPU utilization and FPS unverified\n");
+            .append("\n").append(gpu.busy()).append("\nGPU data is device-wide. FPS is separate.\n");
         out.append(availableBytes>=0?"Available MiB: "+availableBytes/1048576:"Memory unknown");
         for(var key:PSI){
             var r=pressure.get(key);

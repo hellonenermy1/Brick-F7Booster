@@ -6,11 +6,11 @@ android {
     compileSdk 35
     buildToolsVersion '35.0.0'
     defaultConfig {
-        applicationId 'com.brick.f7booster.cadence'
+        applicationId 'com.brick.f7booster.cadencegpu'
         minSdk 33
         targetSdk 35
         ndk { abiFilters "arm64-v8a", "x86_64" }
-        versionCode 10036
+        versionCode 10037
         versionName '1.0-phaseF17'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
