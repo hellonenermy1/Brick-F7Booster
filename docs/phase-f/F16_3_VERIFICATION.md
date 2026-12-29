@@ -31,3 +31,9 @@ The new automated source check flags common direct game mode, package, settings,
 Nine local validation scripts, JVM tests and Android lint passed. Six new instrumentation tests cover the three additional labels, companion false positives, native launcher exclusions and suggestion counts. API 33 passed all 156 tests. API 35 initially timed out waiting for Check and open game during launchAndReturn. Max passed. An unchanged retry passed all 156 tests on API 35. The initial timeout remains unexplained. Verified all 192 source files, APK v2 signature evidence, unchanged F16.2 permissions, individual test report hashes, bundle integrity and matching APK hashes for both emulator installations and the private Drive copy. API 33 restored the disposable restriction and API 35 refused the write.
 
 The POCO needs a Games scan to confirm the exact installed set. Compare the usual Xiaomi overlay and settings when opening the same game through its launcher and Max. Actual WildBoost activation, battery impact, GPU clock availability and performance benefit remain unverified. The [final self-test](FINAL_SELF_TEST.md) remains on the project plan.
+
+## POCO F7 field follow-up
+
+29 December 2026, 21:47 SGT. The POCO F7 owner saw all 24 original games and launched Call of Duty Mobile successfully. Game Turbo and WildBoost appeared to work during that launch. The three additional titles were absent from the list. Their main-space installation status is unknown.
+
+This observation covers one launch. It does not establish a performance gain or confirm the active OEM profile. GameBook.discover checks main-space launcher entries and skips hidden packages. Check installation and visibility before diagnosing a detection fault. No code, permissions or release gates changed.
