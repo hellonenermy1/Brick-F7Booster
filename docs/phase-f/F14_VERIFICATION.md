@@ -29,3 +29,7 @@ The independent host probe is confined to a disposable emulator fixture. API 33 
 ## Remaining work
 
 The physical POCO F7 on API 37 still needs independent proof of exact package scope, original mode representation, ownership conflicts, disconnect handling and recovery after interruption. The shipping path has no live writer or automatic reconnect restoration. The local rehearsal cannot establish any of these. Second Space and Dual Apps remain excluded. The device protection matrix, measured game benefit, cost and independent release review remain open.
+
+## Phone rehearsal result
+
+29 December 2026, 18:51 SGT. The POCO F7 user reported a successful F14 recovery rehearsal. Live restoration remains unverified and disabled. The displayed result reported both default and explicit allow survived journal reopening, sessions stayed blocked until archival and a retry made no duplicate change. The fixture changed no phone settings. This is user-reported simulation evidence only. No APK digest or independent live crash test accompanied this result. It does not resolve the API 35 mode mismatch or qualify API 37 AppOps writes. No code or release gate changed.
