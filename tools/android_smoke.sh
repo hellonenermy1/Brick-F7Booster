@@ -39,7 +39,6 @@ run_test com.brick.f7booster.GuardTest 11 guard
 run_test com.brick.f7booster.AssessmentTest 11 assessment
 run_test com.brick.f7booster.RehearsalTest 8 rehearsal
 run_test com.brick.f7booster.OrbitTest 5 orbit
-run_test com.brick.f7booster.PlayCheckTest 10 play
 adb exec-out run-as com.brick.f7booster.stride cat files/field-control.json > app/build/outputs/androidTest-results/direct/field-control.json
 run_test com.brick.f7booster.CleanupReviewTest 3 review
 run_test com.brick.f7booster.WindowReviewTest 2 window
@@ -51,6 +50,9 @@ F7_TEST_ONCE=com.brick.f7booster.stride.test python3 tools/disposable_probe.py
 # PiP negative control finishes after 12 seconds. Recheck focus independently.
 sleep 13
 F7_RESTRICT_ONCE=com.brick.f7booster.stride.test python3 tools/restriction_probe.py
+# Launching the fixture can keep its launcher task around after Back.
+# Exercise launch only after the independent cold-cache and window probes.
+run_test com.brick.f7booster.PlayCheckTest 10 play
 # Capture the disposable emulator dashboard only, after all fixture probes.
 adb shell am start -W -n com.brick.f7booster.stride/com.brick.f7booster.MainActivity
 sleep 3
