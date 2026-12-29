@@ -1,6 +1,14 @@
 # F7 Game Booster V1
 
-## Phase F16 · Brick F7 Stride
+## Phase F16.1 · Brick F7 Drift
+
+29 December 2026, 21:01 SGT. **Release blocked.** Gaming mode opens the verified main-space launcher and finishes the Brick activity. Open game retains the return comparison. Home adds battery, wireless system CPU and an optional GPU clock request. 142 tests passed per emulator on API 33 and 35. Physical resource savings and GPU access remain unverified.
+
+- [F16.1 audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F16_1_VERIFICATION.md) · [Phone guide](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md)
+- [Tested source](https://github.com/hellonenermy1/Brick-F7Booster/commit/5476544ca2c879f442ccf502a856e2d8b5fd2753) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52524818772) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52524818766) · [Temporary evidence bundle](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52524818766/artifacts/18145779852)
+- Brick-F7Booster-PhaseF-Drift.apk · 569,136 bytes · SHA-256 `ff34573079556a8899f976c66bf878d9bb84b900ddd3eb579b24c2f6f19018f5`
+
+## Historical Phase F16 · Brick F7 Stride
 
 29 December 2026, 20:50 SGT. **Release blocked.** Check gaming readiness, confirm a main-space launch and compare local snapshots on return without wireless pairing. 136 tests passed per emulator on API 33 and 35. POCO testing remains open. No live cleanup, restriction or restoration enabled.
 
