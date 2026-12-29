@@ -96,15 +96,18 @@ public final class PlayCheckTest {
             await("Your games",false);
         }
     }
-    @Test public void launchAndReturn()throws Exception{
+    @Test public void launchAndReturn()throws Exception{launch(false);}
+    @Test public void gamingModeDestroysActivity()throws Exception{launch(true);}
+    private void launch(boolean lean)throws Exception{
+        var original=new java.util.concurrent.atomic.AtomicReference<MainActivity>();
         var c=context();var book=new GameBook(c);
         var e=book.inspect(AndroidIdentity.resolve(c,fixture()));
         try(var scenario=ActivityScenario.launch(MainActivity.class)){
             await("READ ONLY",false);
-            scenario.onActivity(a->a.confirmGame(e,false));
+            scenario.onActivity(a->{original.set(a);a.confirmGame(e,false);});
             await(c.getString(R.string.save_game),true);
             await(c.getString(R.string.check_open),true);
-            await(c.getString(R.string.launch_game),true);
+            await(c.getString(lean?R.string.gaming_mode:R.string.launch_game),true);
             var ui=InstrumentationRegistry.getInstrumentation().getUiAutomation();
             long end=SystemClock.elapsedRealtime()+12000;
             boolean opened=false;
@@ -116,7 +119,11 @@ public final class PlayCheckTest {
             assertTrue("Fixture not opened",opened);
             SystemClock.sleep(1200);
             assertTrue(ui.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK));
-            await("Before launch",false);
+            if(lean){
+                long timeout=SystemClock.elapsedRealtime()+8000;
+                while(!original.get().isDestroyed()&&SystemClock.elapsedRealtime()<timeout)SystemClock.sleep(100);
+                assertTrue(original.get().isDestroyed());
+            }else await("Before launch",false);
         }finally{book.forget(fixture());}
     }
 }

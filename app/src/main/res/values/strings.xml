@@ -1,4 +1,8 @@
 <resources>
+    <string name="gaming_mode">Gaming mode</string>
+    <string name="metric_help">Tap for wireless CPU and GPU clock. RAM refresh updates battery.</string>
+    <string name="metric_fresh">Wireless snapshot · expires in 60s. GPU clock is not utilization.</string>
+    <string name="metric_compare">CPU snapshot · tap to inspect GPU clock separately.</string>
     <string name="readiness">Check gaming readiness</string>
     <string name="check_open">Check and open game</string>
     <string name="launch_game">Open game</string>
@@ -31,8 +35,8 @@
     <string name="no_candidates">No supported installations found. No action taken.</string>
     <string name="partial_list">%1$s · Partial list, scan limit reached</string>
     <string name="cleanup_check">Why is initial cleanup blocked?</string>
-    <string name="app_name">Brick F7 Stride</string>
-    <string name="title">Brick F7 Stride</string>
+    <string name="app_name">Brick F7 Drift</string>
+    <string name="title">Brick F7 Drift</string>
     <string name="scope">Read-only build. Cleanup and restrictions are disabled. This separate diagnostics app does not inspect an older booster app’s recovery journal.</string>
     <string name="inspect">Refresh local diagnostics</string>
     <string name="connect">Connect and inspect</string>

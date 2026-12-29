@@ -17,6 +17,35 @@ public final class FieldDeviceTest {
             Capabilities.Key.CPU_PSI,ShellSnapshot.Reading.read("cat: /proc/pressure/cpu: Permission denied"),
             Capabilities.Key.MEMORY_PSI,ShellSnapshot.Reading.read("cat: /proc/pressure/memory: No such file or directory")));
     }
+    @Test public void gpuRequestedClock(){
+        assertEquals(650000000L,DeviceTiles.clock("650000000"));
+        assertEquals("650.0 MHz",DeviceTiles.clockLabel(650000000));
+    }
+    @Test public void invalidClock(){
+        for(String raw:new String[]{null,"0","1","3000000001","99999999999999999999999","-1000000","650 MHz","600000000\n12","Permission denied"})
+            assertEquals(-1L,DeviceTiles.clock(raw));
+    }
+    @Test public void expiredTile(){
+        var f=fixture(42);
+        var s=new ShellSnapshot(42,0,f.pressure(),f.cpu(),null,650000000);
+        assertEquals("650.0 MHz",DeviceTiles.gpu(s,60042));
+        assertEquals("Inspect",DeviceTiles.gpu(s,60043));
+        assertEquals("Inspect",DeviceTiles.cpu(s,41));
+        assertEquals("Inspect",DeviceTiles.cpu(null,42));
+    }
+    @Test public void deniedTile()throws Exception{
+        var s=fixture(5);
+        assertFalse(s.json().has("gpuRequestedClockHz"));
+        assertEquals("Unavailable",DeviceTiles.gpu(s,6));
+        assertEquals("Unavailable",DeviceTiles.cpu(s,6));
+    }
+    @Test public void clockSeparateFromLoad()throws Exception{
+        var f=fixture(1);
+        var s=new ShellSnapshot(1,0,f.pressure(),f.cpu(),null,100000000L);
+        assertEquals(100000000L,s.json().getLong("gpuRequestedClockHz"));
+        assertFalse(s.json().getJSONObject("sources").has("GPU"));
+        assertTrue(s.describe().contains("GPU utilization and FPS unverified"));
+    }
     @Test public void shellRejectsMissingAndStale(){
         var shell=fixture(5);
         assertTrue(ShellSnapshot.fresh(shell,60005));
@@ -345,7 +374,7 @@ public final class FieldDeviceTest {
             assertEquals(64,data.getString("apkSha256").length());
             assertTrue(FieldReport.summary(data).contains("20 pending"));
             String raw=data.toString(2);
-            assertFalse(raw.contains("com.brick.f7booster.stride.test"));
+            assertFalse(raw.contains("com.brick.f7booster.drift.test"));
             assertFalse(raw.contains("serial"));
             Files.write(ctx.getFilesDir().toPath().resolve("field-control.json"),raw.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         }

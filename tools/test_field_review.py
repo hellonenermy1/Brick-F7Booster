@@ -2,7 +2,7 @@
 from copy import deepcopy
 from field_review import review,KEYS,CASES,DISABLED,PIN,unique
 digest,cert='0'*64,'1'*64
-base=dict(recoveryRehearsal='NOT_RUN',journalRecords=0,journalRevision=0,visibleProfiles=2,crossProfileActions=False,schema=1,phase='F16',version=10032,app='com.brick.f7booster.stride',release='BLOCKED',
+base=dict(recoveryRehearsal='NOT_RUN',journalRecords=0,journalRevision=0,visibleProfiles=2,crossProfileActions=False,schema=1,phase='F16.1',version=10033,app='com.brick.f7booster.drift',release='BLOCKED',
           firmwareHash='2'*64,apkSha256=digest,signer=cert,disabled=list(DISABLED),brand='POCO',model='fixture',
           incremental=PIN,api=35,emulatorHint=False,interactive=True,locked=False,charging=False,interrupted=False,
           lowMemory=False,thermal='NORMAL',journal='EMPTY',availableBytes=2000000000,totalBytes=8000000000,
@@ -31,7 +31,7 @@ for k in KEYS:
 for key,bad in [('journalRecords',1),('journalRevision',-1),('recoveryRehearsal','RESTORED'),('signer',digest),('apkSha256',cert),('release','PASS'),('api',32),('crossProfileActions',True),('visibleProfiles',False),('journal',None),
                 ('schema',2),('manual',{}),('capabilities',{}),('disabled',[]),('scanMs',5000),
                 ('elapsedMs',80000),('availableBytes',-1),('locked',0),('emulatorHint',None),
-                ('shell',dict(base['shell'],user=999)),('shell',dict(base['shell'],uid=0)),('shell',dict(base['shell'],atMs=1))]:
+                ('shell',dict(base['shell'],gpuRequestedClockHz=True)),('shell',dict(base['shell'],gpuRequestedClockHz=3000000001)),('shell',dict(base['shell'],user=999)),('shell',dict(base['shell'],uid=0)),('shell',dict(base['shell'],atMs=1))]:
     x=dict(base);x[key]=bad
     try:result=check(x)
     except (ValueError,TypeError,KeyError):continue
@@ -79,7 +79,7 @@ for key,value in [('monitorAtMs',[1,2,3]),('mainThreadCpuPercentOneCore',[0,101]
 try:unique([('a',0),('a',1)])
 except ValueError:pass
 else:raise AssertionError('duplicate accepted')
-print('PASS F16 release interlock, 20 manual failures, 23 missing capabilities and malformed controls')
+print('PASS F16.1 release interlock, 20 manual failures, 23 missing capabilities and malformed controls')
 
 probe=deepcopy(base)
 row=dict(first='TOP',last='BACKGROUND',focusObserved=False,wouldClose=False,cpuStatus='UNKNOWN')

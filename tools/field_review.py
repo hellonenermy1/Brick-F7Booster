@@ -99,8 +99,8 @@ def read(path,limit):
 
 
 def review(data,digest,cert,frames=None):
-    require(data['schema']==1 and data['phase']=='F16' and data['version']==10032
-            and data['app']=='com.brick.f7booster.stride' and data['release']=='BLOCKED','wrong build')
+    require(data['schema']==1 and data['phase']=='F16.1' and data['version']==10033
+            and data['app']=='com.brick.f7booster.drift' and data['release']=='BLOCKED','wrong build')
     require(data['crossProfileActions'] is False and type(data['visibleProfiles']) is int
             and data['visibleProfiles']>=-1,'profile guard')
     for key in ('firmwareHash' ,'apkSha256','signer'):
@@ -178,6 +178,9 @@ def review(data,digest,cert,frames=None):
         require(set(shell['sources'])==set('CPU SHELL_UID CPU_PSI MEMORY_PSI IO_PSI MEMORY'.split())
                 and all(v in STATUS for v in shell['sources'].values()) and shell['sources']['SHELL_UID']=='SUPPORTED'
                 and not {'PRIMARY_USER','ADB_TRANSPORT','WIRELESS_ADB','SHELL_UID'}.intersection(pending),'inconsistent shell report')
+        if 'gpuRequestedClockHz' in shell:
+            hz=shell['gpuRequestedClockHz']
+            require(type(hz) is int and 1000000<=hz<=3000000000 and 'appComparison' not in shell and 'appPreview' not in shell,'invalid GPU clock')
         if 'appComparison' in shell: validate_comparison(shell['appComparison'])
         if 'appPreview' in shell:
             item=shell['appPreview']
@@ -248,7 +251,7 @@ def review(data,digest,cert,frames=None):
 
 if __name__=='__main__':
     root=Path(sys.argv[1])
-    apk=root/'Brick-F7Booster-PhaseF-Stride.apk'
+    apk=root/'Brick-F7Booster-PhaseF-Drift.apk'
     digest=hashlib.sha256(apk.read_bytes()).hexdigest()
     cert=re.search('Signer #1 certificate SHA-256 digest: ([0-9a-f]{64})',(root/'APK_SIGNATURE.txt').read_text())[1]
     result=review(read(sys.argv[2],65536),digest,cert,read(sys.argv[3],128*1024*1024) if len(sys.argv)>3 else None)

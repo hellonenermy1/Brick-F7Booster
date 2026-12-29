@@ -38,7 +38,7 @@ public final class MainActivity extends Activity {
     private TextView recoveryStatus;
     private volatile SafetyRuntime.Preview selected;
     private boolean receivers;
-    final BroadcastReceiver changes=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent intent){SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Package/profile/screen changed");recentShell=null;pendingField=null;selected=null;current=null;refreshHero();inventory=null;dismissPicker();
+    final BroadcastReceiver changes=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent intent){SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Package/profile/screen changed");recentShell=null;refreshMetrics();pendingField=null;selected=null;current=null;refreshHero();inventory=null;dismissPicker();
         // Package invalidation still clears identity and wireless evidence above.
         // A visible, process-only short check has no package selection or write authority.
         boolean packageChange="package".equals(intent.getScheme());
@@ -161,6 +161,27 @@ public final class MainActivity extends Activity {
         b.setCompoundDrawablePadding(dp(8));
         parent.addView(b,params);
     }
+    private TextView systemCpu,gpuClock,batteryLevel,metricHint;
+    private TextView metric(LinearLayout strip,String label){
+        var slot=stack();
+        slot.setPadding(dp(3),dp(4),dp(3),dp(4));
+        var params=new LinearLayout.LayoutParams(0,-2,1);
+        strip.addView(slot,params);
+        var title=line(slot,label,11,muted);
+        title.setGravity(Gravity.CENTER);title.setPadding(0,dp(4),0,dp(3));
+        var value=line(slot,"—",14,ink);
+        value.setGravity(Gravity.CENTER);value.setPadding(0,0,0,dp(4));
+        value.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        return value;
+    }
+    private void refreshMetrics(){
+        if(systemCpu==null)return;
+        long now=SystemClock.elapsedRealtime();
+        systemCpu.setText(DeviceTiles.cpu(recentShell,now));
+        gpuClock.setText(DeviceTiles.gpu(recentShell,now));
+        metricHint.setText(!ShellSnapshot.fresh(recentShell,now)?R.string.metric_help:
+            recentShell.preview()!=null?R.string.metric_compare:R.string.metric_fresh);
+    }
     private OrbitDial dial;
     private TextView freeRam,ramContext,heat;
     private long sampleId;
@@ -204,6 +225,16 @@ public final class MainActivity extends Activity {
         card.setOnClickListener(v->readDashboard());
         card.setFocusable(true);
         card.setContentDescription("Refresh device snapshot");
+        var metrics=row(home);metrics.setBackground(surface(panel,17));
+        ((LinearLayout.LayoutParams)metrics.getLayoutParams()).topMargin=dp(10);
+        systemCpu=metric(metrics,"System CPU");gpuClock=metric(metrics,"GPU request");batteryLevel=metric(metrics,"Battery");
+        metricHint=line(home,"",12,muted);
+        metricHint.setPadding(dp(4),dp(7),dp(4),0);
+        metrics.setFocusable(true);
+        metrics.setOnClickListener(v->{
+            if(!pairedHere()){scroll.smoothScrollTo(0,bridge.getTop());bridge.setText(R.string.not_paired);}
+            else inspectAuto();
+        });
         var actions=row(home);actions.setPadding(0,dp(12),0,dp(6));
         tile(actions,R.string.field_run,R.drawable.orbit_phone,this::captureField,true);
         tile(actions,R.string.quick_memory,R.drawable.orbit_pulse,()->startMonitor(true),false);
@@ -232,11 +263,12 @@ public final class MainActivity extends Activity {
                 case PowerManager.THERMAL_STATUS_NONE->"Normal";case PowerManager.THERMAL_STATUS_LIGHT->"Light";case PowerManager.THERMAL_STATUS_MODERATE->"Moderate";case PowerManager.THERMAL_STATUS_SEVERE->"Severe";
                 case PowerManager.THERMAL_STATUS_CRITICAL->"Critical";case PowerManager.THERMAL_STATUS_EMERGENCY->"Emergency";case PowerManager.THERMAL_STATUS_SHUTDOWN->"Shutdown";default->"Unknown";};
             }catch(RuntimeException unavailable){level="Unknown";}
+            String charge=DeviceTiles.battery(this);
             String thermalText="Thermal · "+level;
             String value=percent<0?"—":String.format(java.util.Locale.getDefault(),"%.2f GiB",m.availMem/1073741824.0);
             runOnUiThread(()->{
                 if(!started||id!=sampleId||isDestroyed())return;
-                freeRam.setText(value);dial.reading(percent);
+                batteryLevel.setText(charge);freeRam.setText(value);dial.reading(percent);
                 String detail=percent<0?"RAM unavailable · Retry":time+"  ·  Tap to refresh";
                 ramContext.setText(detail);heat.setText(thermalText);
                 ((View)dial.getParent()).setContentDescription("Available RAM "+value+(percent<0?"":", "+percent+" percent")+", "+thermalText+", "+detail);
@@ -266,11 +298,12 @@ public final class MainActivity extends Activity {
     }
     private void refreshHero(){
         if(hero==null)return;
+        refreshMetrics();
         var entry=current;
         play.setText(entry==null?R.string.readiness:R.string.check_open);
         String text=entry==null?"Choose a game":entry.line();
         if(!android.text.TextUtils.equals(hero.getText(),text))hero.setText(text);
-        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Snapshot ready · Connection closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in Stride");
+        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Snapshot ready · Connection closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in Drift");
         String status=link;
         if(!android.text.TextUtils.equals(bridge.getText(),status))bridge.setText(status);
     }
@@ -703,13 +736,16 @@ public final class MainActivity extends Activity {
                     if(!started||isFinishing()||generation.get()!=expected||current!=entry||!hasWindowFocus())return;
                     String detail=check.summary()+"\n\n"+(!clear?"Review recovery before launch.":
                         entry==null?"Choose and confirm a game to open it here.":
-                        entry.label()+"\n"+entry.id().pkg()+"\n\nOpening samples the device now and when you return. No background scan or automatic cleanup.");
+                        entry.label()+"\n"+entry.id().pkg()+"\n\nGaming mode closes Brick after launch. Open game keeps a comparison for your return. Neither runs a background scan or closes other apps.");
                     var builder=new AlertDialog.Builder(this).setTitle(R.string.readiness)
                         .setMessage(detail).setNegativeButton(android.R.string.cancel,null);
                     if(clear&&entry==null)builder.setPositiveButton(R.string.choose_game,(d,w)->choosePage(1));
-                    else if(clear&&check.eligible())builder.setPositiveButton(R.string.launch_game,(d,w)->{
+                    else if(clear&&check.eligible())builder
+                        .setNeutralButton(R.string.gaming_mode,(d,w)->play.postDelayed(
+                            ()->launchConfirmed(entry,expected,check.at(),true),180))
+                        .setPositiveButton(R.string.launch_game,(d,w)->{
                         // Wait for the confirmation window to yield focus. Never launch on a later resume.
-                        play.postDelayed(()->launchConfirmed(entry,expected,check.at()),180);
+                        play.postDelayed(()->launchConfirmed(entry,expected,check.at(),false),180);
                     });
                     appPicker=builder.show();
                 });
@@ -721,7 +757,7 @@ public final class MainActivity extends Activity {
             &&hasWindowFocus()&&!isInMultiWindowMode()&&!isInPictureInPictureMode()
             &&PlayCheck.fresh(at,SystemClock.elapsedRealtime(),30000);
     }
-    private void launchConfirmed(GameBook.Entry entry,long expected,long at){
+    private void launchConfirmed(GameBook.Entry entry,long expected,long at,boolean lean){
         if(!readyToOpen(entry,expected,at)){display(expected,getString(R.string.play_failed));return;}
         task=worker.submit(()->{
             try{
@@ -734,9 +770,15 @@ public final class MainActivity extends Activity {
                         display(expected,getString(R.string.play_failed));return;
                     }
                     try{
-                        departure=check;
+                        departure=lean?null:check;
                         comparison.setVisibility(View.GONE);
                         startActivity(target);
+                        if(lean){
+                            bridge.removeCallbacks(expireSnapshot);
+                            recentShell=null;pendingField=null;inventory=null;
+                            worker.getQueue().clear();
+                            finish();
+                        }
                     }catch(RuntimeException refused){
                         departure=null;display(expected,getString(R.string.play_failed));
                     }
@@ -884,7 +926,7 @@ public final class MainActivity extends Activity {
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},730);
             return;
         }
-        cancelWork();recentShell=null;pendingField=null;report.setText("");
+        cancelWork();recentShell=null;refreshMetrics();pendingField=null;report.setText("");
         try{
             PairReply.begin(this);
             bridge.setText(R.string.reply_wait);
@@ -933,7 +975,7 @@ public final class MainActivity extends Activity {
     private int lastPort;
     private long lastVerified;
     private void showSnapshot(ShellSnapshot snapshot,int port){
-        recentShell=snapshot;
+        recentShell=snapshot;refreshMetrics();
         lastPort=port;
         lastVerified=snapshot.at();
         bridge.setText(R.string.inspected);
@@ -950,7 +992,7 @@ public final class MainActivity extends Activity {
     private void inspectAuto(){inspectAuto(null);}
     private void inspectAuto(java.util.List<Identity> target){
         report.setText("");
-        recentShell=null;pendingField=null;cancelWork();
+        recentShell=null;refreshMetrics();pendingField=null;cancelWork();
         if(!pairedHere()){bridge.setText(R.string.not_paired);return;}
         long expected=generation.get();
         int hint=LocalDiscovery.reusable(lastPort,lastVerified,SystemClock.elapsedRealtime())?lastPort:0;
@@ -1023,7 +1065,7 @@ public final class MainActivity extends Activity {
         int port=LocalDiscovery.endpoint((pair?pairPort:portInput).getText().toString());
         String code=pair?codeInput.getText().toString():null;
         codeInput.getText().clear();
-        recentShell=null;pendingField=null;cancelWork();report.setText("");
+        recentShell=null;refreshMetrics();pendingField=null;cancelWork();report.setText("");
         if(port<0||(pair&&!WirelessReader.validCode(code))){
             bridge.setText(R.string.wireless_invalid);return;
         }

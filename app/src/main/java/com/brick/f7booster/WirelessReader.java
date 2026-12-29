@@ -49,9 +49,10 @@ final class WirelessReader extends AbsAdbConnectionManager {
     }
     @Override protected PrivateKey getPrivateKey(){return key;}
     @Override protected Certificate getCertificate(){return certificate;}
-    @Override protected String getDeviceName(){return "Brick-F7-Stride";}
+    @Override protected String getDeviceName(){return "Brick-F7-Drift";}
     private enum Read {
         UID("id -u"), USER("am get-current-user"), MEMORY("cat /proc/meminfo"),
+        GPU_CLOCK("cat /sys/class/kgsl/kgsl-3d0/gpuclk"),
         CPU_TOTAL("head -n 1 /proc/stat"),
         CPU_PSI("cat /proc/pressure/cpu"), MEMORY_PSI("cat /proc/pressure/memory"), IO_PSI("cat /proc/pressure/io");
         final String command;
@@ -170,10 +171,12 @@ final class WirelessReader extends AbsAdbConnectionManager {
                 preview=new AppComparison(rows,Pressure.cpu(cpu.busy(),psi==null?java.util.OptionalDouble.empty():
                     java.util.OptionalDouble.of(psi.some().avg10())));
             }
+            // Keep the optional clock out of the CPU interval and app comparison budget.
+            long gpuHz=targets==null?DeviceTiles.clock(client.read(Read.GPU_CLOCK)):-1;
             if(!allowed(uid,client.read(Read.USER))||!AndroidIdentity.primaryReader(context))throw new SecurityException();
             if(targets!=null&&SystemClock.elapsedRealtime()>=deadline)throw new java.net.SocketTimeoutException();
             if(previous==null&&!prefs.edit().putString("daemon",fingerprint).commit())throw new IOException();
-            return new ShellSnapshot(android.os.SystemClock.elapsedRealtime(),memory.map(m->m.availableBytes()).orElse(-1L),readings,cpu,preview);
+            return new ShellSnapshot(android.os.SystemClock.elapsedRealtime(),memory.map(m->m.availableBytes()).orElse(-1L),readings,cpu,preview,gpuHz);
         }catch(Exception|LinkageError failure){
             if(code!=null)throw PairFailure.classify(gate.stage(),failure);
             throw failure;
