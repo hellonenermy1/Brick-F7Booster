@@ -267,9 +267,10 @@ public final class MainActivity extends Activity {
     private void refreshHero(){
         if(hero==null)return;
         var entry=current;
+        play.setText(entry==null?R.string.readiness:R.string.check_open);
         String text=entry==null?"Choose a game":entry.line();
         if(!android.text.TextUtils.equals(hero.getText(),text))hero.setText(text);
-        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Snapshot ready · Connection closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in Orbit");
+        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Snapshot ready · Connection closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in Stride");
         String status=link;
         if(!android.text.TextUtils.equals(bridge.getText(),status))bridge.setText(status);
     }
@@ -293,6 +294,7 @@ public final class MainActivity extends Activity {
         power=getSystemService(PowerManager.class);
         var outer=stack();outer.setBackgroundColor(base);
         int pad=dp(16);
+        outer.setPadding(pad,0,pad,0);
         outer.setOnApplyWindowInsetsListener((view,insets)->{var bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());view.setPadding(pad+bars.left,bars.top,pad+bars.right,bars.bottom);return insets;});
         header(outer);
         var bar=new LinearLayout(this);
@@ -325,6 +327,12 @@ public final class MainActivity extends Activity {
         hero.setPadding(pad,pad,pad,pad);hero.setOnClickListener(v->choosePage(1));
         hero.setCompoundDrawablesRelative(icon(R.drawable.orbit_games,accent,22),null,icon(R.drawable.orbit_arrow,muted,18),null);
         hero.setCompoundDrawablePadding(dp(12));
+        play=control(getString(R.string.readiness),this::checkPlay);
+        play.setCompoundDrawablesRelative(icon(R.drawable.orbit_pulse,accent,20),null,icon(R.drawable.orbit_arrow,muted,17),null);
+        play.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);play.setCompoundDrawablePadding(dp(12));
+        var playParams=new LinearLayout.LayoutParams(-1,-2);playParams.topMargin=dp(8);home.addView(play,playParams);
+        comparison=line(home,"",14,ink);comparison.setVisibility(View.GONE);
+        comparison.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         heading(home,"Wireless debugging");
         bridge=line(home,"",14,muted);
         bridge.setCompoundDrawablesRelative(icon(R.drawable.orbit_wifi,muted,18),null,null,null);
@@ -456,7 +464,7 @@ public final class MainActivity extends Activity {
             line(settings,"No automatic actions. Aggressive modes and chat or media cleanup remain unavailable. Keep old data and verify recovery in the original app before migrating. A different signing certificate prevents an in-place update.",15,muted);
         }
     }
-    @Override protected void onStart(){super.onStart();started=true;refreshHero();refreshMemory();readDashboard();
+    @Override protected void onStart(){super.onStart();started=true;refreshHero();refreshMemory();readDashboard();showReturn();
         var packages=new IntentFilter();packages.addAction(Intent.ACTION_PACKAGE_ADDED);packages.addAction(Intent.ACTION_PACKAGE_REMOVED);packages.addAction(Intent.ACTION_PACKAGE_CHANGED);packages.addAction(Intent.ACTION_PACKAGE_REPLACED);packages.addDataScheme("package");registerReceiver(changes,packages,Context.RECEIVER_NOT_EXPORTED);
         var screen=new IntentFilter(Intent.ACTION_SCREEN_OFF);screen.addAction(Intent.ACTION_MANAGED_PROFILE_ADDED);screen.addAction(Intent.ACTION_MANAGED_PROFILE_REMOVED);registerReceiver(changes,screen,Context.RECEIVER_NOT_EXPORTED);receivers=true;
         worker.submit(()->{try{SafetyRuntime r=((App)getApplication()).runtime();r.observer(started?this::updateStatus:null);r.visible(started);updateStatus();}catch(Exception e){runOnUiThread(()->recoveryStatus.setText(getString(R.string.error_report,e.getClass().getSimpleName())));}});try{power.addThermalStatusListener(getMainExecutor(),thermalListener);thermal=power.getCurrentThermalStatus();thermalKnown=true;}catch(RuntimeException e){thermalKnown=false;}}
@@ -612,7 +620,7 @@ public final class MainActivity extends Activity {
                 runtimeTask(r->{book.forget(pkg);return getString(R.string.removed);});
             }).show();
     }
-    private void confirmGame(GameBook.Entry entry,boolean saved){
+    void confirmGame(GameBook.Entry entry,boolean saved){
         var id=entry.id();
         String details=entry.label()+"\n"+id.pkg()+"\nVersion "+entry.version()+" · UID "+id.uid()+"\nSHA-256 "+id.cert();
         var dialog=new AlertDialog.Builder(this).setTitle(R.string.verify_game)
@@ -676,6 +684,80 @@ public final class MainActivity extends Activity {
                 }
                 runOnUiThread(()->report.setText(request==62?R.string.field_done:R.string.exported));
             }catch(Exception failure){runOnUiThread(()->report.setText(R.string.export_failed));}
+        });
+    }
+    private Button play;
+    private TextView comparison;
+    private PlayCheck.Sample departure;
+    private void checkPlay(){
+        cancelWork();
+        var entry=current;
+        long expected=generation.get();
+        task=worker.submit(()->{
+            try{
+                var runtime=((App)getApplication()).runtime();
+                var check=PlayCheck.sample(this);
+                boolean clear=runtime.fieldRecovery().status()==RecoveryStartup.Status.EMPTY&&!runtime.fieldInterrupted();
+                if(entry!=null&&clear)PlayCheck.launcher(this,entry,book,runtime);
+                runOnUiThread(()->{
+                    if(!started||isFinishing()||generation.get()!=expected||current!=entry||!hasWindowFocus())return;
+                    String detail=check.summary()+"\n\n"+(!clear?"Review recovery before launch.":
+                        entry==null?"Choose and confirm a game to open it here.":
+                        entry.label()+"\n"+entry.id().pkg()+"\n\nOpening samples the device now and when you return. No background scan or automatic cleanup.");
+                    var builder=new AlertDialog.Builder(this).setTitle(R.string.readiness)
+                        .setMessage(detail).setNegativeButton(android.R.string.cancel,null);
+                    if(clear&&entry==null)builder.setPositiveButton(R.string.choose_game,(d,w)->choosePage(1));
+                    else if(clear&&check.eligible())builder.setPositiveButton(R.string.launch_game,(d,w)->{
+                        // Wait for the confirmation window to yield focus. Never launch on a later resume.
+                        play.postDelayed(()->launchConfirmed(entry,expected,check.at()),180);
+                    });
+                    appPicker=builder.show();
+                });
+            }catch(Exception unavailable){display(expected,getString(R.string.play_failed));}
+        });
+    }
+    private boolean readyToOpen(GameBook.Entry entry,long expected,long at){
+        return started&&!isFinishing()&&!isDestroyed()&&page==0&&current==entry&&generation.get()==expected
+            &&hasWindowFocus()&&!isInMultiWindowMode()&&!isInPictureInPictureMode()
+            &&PlayCheck.fresh(at,SystemClock.elapsedRealtime(),30000);
+    }
+    private void launchConfirmed(GameBook.Entry entry,long expected,long at){
+        if(!readyToOpen(entry,expected,at)){display(expected,getString(R.string.play_failed));return;}
+        task=worker.submit(()->{
+            try{
+                var runtime=((App)getApplication()).runtime();
+                var target=PlayCheck.launcher(this,entry,book,runtime);
+                var check=PlayCheck.sample(this);
+                runOnUiThread(()->{
+                    if(!readyToOpen(entry,expected,at)||!check.eligible()||
+                        !PlayCheck.fresh(check.at(),SystemClock.elapsedRealtime(),1500)){
+                        display(expected,getString(R.string.play_failed));return;
+                    }
+                    try{
+                        departure=check;
+                        comparison.setVisibility(View.GONE);
+                        startActivity(target);
+                    }catch(RuntimeException refused){
+                        departure=null;display(expected,getString(R.string.play_failed));
+                    }
+                });
+            }catch(Exception unavailable){display(expected,getString(R.string.play_failed));}
+        });
+    }
+    private void showReturn(){
+        var before=departure;departure=null;
+        if(before==null)return;
+        long expected=generation.get();
+        worker.execute(()->{
+            String result;
+            try{result=PlayCheck.compare(before,PlayCheck.sample(this));}
+            catch(RuntimeException unavailable){result=getString(R.string.return_failed);}
+            String summary=result;
+            runOnUiThread(()->{
+                if(!started||generation.get()!=expected||isDestroyed())return;
+                comparison.setText(summary);comparison.setVisibility(View.VISIBLE);
+                scroll.scrollTo(0,0);
+            });
         });
     }
     private void startSession(){
@@ -980,6 +1062,6 @@ public final class MainActivity extends Activity {
     @Override public void onMultiWindowModeChanged(boolean active,android.content.res.Configuration config){super.onMultiWindowModeChanged(active,config);if(active){windows.multiWindow(SystemClock.elapsedRealtime());interruptSession();}}
     @Override public void onPictureInPictureModeChanged(boolean active,android.content.res.Configuration config){super.onPictureInPictureModeChanged(active,config);if(active){windows.picture(SystemClock.elapsedRealtime());interruptSession();}}
     private void interruptSession(){stopPressure(R.string.pressure_stopped,"FOCUS_OR_WINDOW");if(windows.active())windowStatus.setText(windows.summary());SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null)r.invalidate("Window interrupted");}
-    @Override protected void onStop(){started=false;stopPressure(R.string.pressure_stopped,"ACTIVITY_STOP");report.setText("");bridge.removeCallbacks(expireSnapshot);inventory=null;showPorts(false);recentShell=null;if(!choosingDestination)pendingField=null;current=null;selected=null;if(windows.active())endReview();dismissPicker();SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null){r.observer(null);r.visible(false);}if(receivers){unregisterReceiver(changes);receivers=false;}cancelWork();try{power.removeThermalStatusListener(thermalListener);}catch(RuntimeException ignored){/* unavailable */}thermalKnown=false;super.onStop();}
+    @Override protected void onStop(){started=false;comparison.setVisibility(View.GONE);comparison.setText("");stopPressure(R.string.pressure_stopped,"ACTIVITY_STOP");report.setText("");bridge.removeCallbacks(expireSnapshot);inventory=null;showPorts(false);recentShell=null;if(!choosingDestination)pendingField=null;current=null;selected=null;if(windows.active())endReview();dismissPicker();SafetyRuntime r=((App)getApplication()).existingRuntime();if(r!=null){r.observer(null);r.visible(false);}if(receivers){unregisterReceiver(changes);receivers=false;}cancelWork();try{power.removeThermalStatusListener(thermalListener);}catch(RuntimeException ignored){/* unavailable */}thermalKnown=false;super.onStop();}
     @Override protected void onDestroy(){worker.shutdownNow();super.onDestroy();}
 }

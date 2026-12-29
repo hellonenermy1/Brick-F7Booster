@@ -36,7 +36,7 @@ final class FieldReport {
     }
     static JSONObject capture(Activity a,SafetyRuntime runtime,ShellSnapshot shell,int[] answers,Budget budget)throws Exception{
         guard(budget);
-        var result=new JSONObject().put("schema",1).put("phase","F15").put("release","BLOCKED")
+        var result=new JSONObject().put("schema",1).put("phase","F16").put("release","BLOCKED")
             .put("app",BuildConfig.APPLICATION_ID).put("version",BuildConfig.VERSION_CODE)
             .put("capturedUtcMs",System.currentTimeMillis()).put("model",Build.MODEL).put("brand",Build.BRAND)
             .put("device",Build.DEVICE).put("api",Build.VERSION.SDK_INT).put("incremental",Build.VERSION.INCREMENTAL)

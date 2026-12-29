@@ -1,4 +1,9 @@
 <resources>
+    <string name="readiness">Check gaming readiness</string>
+    <string name="check_open">Check and open game</string>
+    <string name="launch_game">Open game</string>
+    <string name="play_failed">Could not verify launch. Return to full screen, review recovery and confirm the game again.</string>
+    <string name="return_failed">Return readings unavailable. Run another local check.</string>
     <string name="reading_device">Reading device…</string>
     <string name="empty_ram">—</string>
     <string name="comparison_paused">Comparison paused. Check screen lock, heat and low memory. If a reading is unavailable, try later.</string>
@@ -26,8 +31,8 @@
     <string name="no_candidates">No supported installations found. No action taken.</string>
     <string name="partial_list">%1$s · Partial list, scan limit reached</string>
     <string name="cleanup_check">Why is initial cleanup blocked?</string>
-    <string name="app_name">Brick F7 Orbit</string>
-    <string name="title">Brick F7 Orbit</string>
+    <string name="app_name">Brick F7 Stride</string>
+    <string name="title">Brick F7 Stride</string>
     <string name="scope">Read-only build. Cleanup and restrictions are disabled. This separate diagnostics app does not inspect an older booster app’s recovery journal.</string>
     <string name="inspect">Refresh local diagnostics</string>
     <string name="connect">Connect and inspect</string>
@@ -57,7 +62,7 @@
     <string name="live_safety">Review selected app protections</string>
     <string name="choose_first">Choose a verified game first.</string>
     <string name="protected_saved">Protection saved for %1$s. App selection is bound to its package and certificate. Hush, AdGuard, App Finder, Truecaller and custom chats can be selected here; no name matching is used.</string>
-    <string name="game_selected">Selected %1$s. Tap Check selected game for readiness.</string>
+    <string name="game_selected">Selected %1$s. Tap Check and open game for readiness.</string>
     <string name="confirm_session">Game: %1$s
 Profile: %2$s
 Approved write targets: none

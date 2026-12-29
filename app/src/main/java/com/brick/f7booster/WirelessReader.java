@@ -49,7 +49,7 @@ final class WirelessReader extends AbsAdbConnectionManager {
     }
     @Override protected PrivateKey getPrivateKey(){return key;}
     @Override protected Certificate getCertificate(){return certificate;}
-    @Override protected String getDeviceName(){return "Brick-F7-Orbit";}
+    @Override protected String getDeviceName(){return "Brick-F7-Stride";}
     private enum Read {
         UID("id -u"), USER("am get-current-user"), MEMORY("cat /proc/meminfo"),
         CPU_TOTAL("head -n 1 /proc/stat"),
