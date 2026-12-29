@@ -2,6 +2,8 @@
 
 ## Phase F14 · Brick F7 Anchor
 
+29 December 2026, 18:51 SGT. The POCO F7 user reported a successful F14 recovery rehearsal. Live restoration remains unverified and disabled.
+
 29 December 2026, 00:40 SGT. **Release blocked.** Open **Home → Run recovery rehearsal** to simulate an interrupted restore without pairing. Journal checks reject shared UIDs and stale reviews. 121 tests passed per emulator on API 33 and 35. Live phone cleanup, restrictions and restoration remain disabled. Physical API 37 qualification is open.
 
 - [F14 audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F14_VERIFICATION.md) · [Phone guide](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md)
