@@ -15,6 +15,7 @@ jobs:
       - run: javac -version
       - run: sh core/run-tests.sh
       - run: python3 tools/test_manifest.py
+      - run: python3 tools/test_native_controls.py
       - run: python3 tools/test_disposable.py
       - run: python3 tools/probe_faults.py
       - run: python3 tools/test_window.py

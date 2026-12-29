@@ -15,7 +15,7 @@ public final class LibraryDeviceTest {
     private Context context(){return InstrumentationRegistry.getInstrumentation().getTargetContext();}
     private String fixture(){return InstrumentationRegistry.getInstrumentation().getContext().getPackageName();}
     @Test public void hintsAreNotIdentities(){
-        assertEquals(24,GameBook.HINTS.size());
+        assertEquals(27,GameBook.HINTS.size());
         for(String hint:GameBook.HINTS)assertTrue(GameBook.matches(hint));
         assertTrue(GameBook.matches("CALL OF DUTY: Mobile"));
         assertFalse(GameBook.matches("Chessboard unrelated"));

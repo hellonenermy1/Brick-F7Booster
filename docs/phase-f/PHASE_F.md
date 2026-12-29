@@ -2,15 +2,19 @@
 
 29 December 2026 SGT. Read-only test build. The release decision is BLOCKED. The uploaded master §§00–06 and 11–17 require physical evidence, safe recovery, independent review and zero unresolved P0 defects. No emulator, self-report or historical 3DMark score can satisfy those gates.
 
-## F16.2 automatic game library
+## F16.3 Apex+
 
-Tap **Games**. Apex scans main-space launcher apps when the tab opens and saves games matching Android category or one of the 24 title hints. Verify the package before launching. Tap a row and choose **Max** to open the game and close Brick, or **Compare run** to keep return metrics. Neither changes graphics, thermal controls, hardware speeds or Battery Saver. Hold a row to change sampling profile or remove it from future automatic scans. Use **Add an installed game** for missed titles, hidden games or a changed installation.
+Tap **Games** to scan. Mobile Legends: Bang Bang, Clash Royale and Pokémon GO now have package and title hints. Max remains the primary launch action. HyperOS controls Game Turbo, WildBoost and power management. Apex+ does not change those settings or register apps with Xiaomi. No pairing is needed to scan or launch.
 
-For the GPU clock, pair Apex and tap the metrics row. A driver reading may reflect the target frequency. Access denied, missing files and invalid or zero samples are reported separately. No GPU usage percentage or FPS is inferred.
+## Retained automatic game library
+
+Tap **Games**. Apex+ scans main-space launcher apps when the tab opens and saves games matching Android category or one of the 27 title hints. Verify the package before launching. Tap a row and choose **Max** to open the game and close Brick, or **Compare run** to keep return metrics. Neither changes graphics, thermal controls, hardware speeds or Battery Saver. Hold a row to change sampling profile or remove it from future automatic scans. Use **Add an installed game** for missed titles, hidden games or a changed installation.
+
+For the GPU clock, pair Apex+ and tap the metrics row. A driver reading may reflect the target frequency. Access denied, missing files and invalid or zero samples are reported separately. No GPU usage percentage or FPS is inferred.
 
 ## Retained F16.1 dashboard and Gaming mode
 
-Battery charge and RAM refresh on entry or a tap on the RAM card. For CPU and the optional GPU requested clock, pair Apex once, then tap the metrics row. Results expire after 60 seconds or on leaving. A missing, denied or malformed KGSL reading is unavailable. MHz describes a clock request, never load or game FPS. CPU is system-wide. No continuous sampler is added.
+Battery charge and RAM refresh on entry or a tap on the RAM card. For CPU and the optional GPU requested clock, pair Apex+ once, then tap the metrics row. Results expire after 60 seconds or on leaving. A missing, denied or malformed KGSL reading is unavailable. MHz describes a clock request, never load or game FPS. CPU is system-wide. No continuous sampler is added.
 
 After selecting a game, tap **Check and open game**. **Max** asks Android to launch it, then finishes the Brick activity. No return comparison or new monitoring service runs. Android may cache the process. **Compare run** retains the earlier comparison path. Neither option changes device performance settings.
 
@@ -22,13 +26,13 @@ After leaving the game, bring Apex back from Recents. If the original activity s
 
 ## Retained F15 dashboard
 
-Open **Brick F7 Apex** in the main space. Tap the lavender RAM card to refresh available memory and thermal status. The dial shows available RAM as a percentage of total RAM. The time is the last sample, with no ongoing polling. **Run phone check** and **20s RAM check** need no pairing. The top recovery row opens details from any tab. Use the bottom bar for Games, Protect, History and Settings.
+Open **Brick F7 Apex+** in the main space. Tap the lavender RAM card to refresh available memory and thermal status. The dial shows available RAM as a percentage of total RAM. The time is the last sample, with no ongoing polling. **Run phone check** and **20s RAM check** need no pairing. The top recovery row opens details from any tab. Use the bottom bar for Games, Protect, History and Settings.
 
 For wireless data, pair this separate install and tap **Find connection and inspect**, then **Run phone check** within 60 seconds without leaving the app. Check the summary for wireless inclusion. Release remains blocked.
 
 ## Retained F14 recovery rehearsal
 
-In the main space open **Brick F7 Apex → Home → Run recovery rehearsal** below **Review recovery**. No game, pairing or new permissions are needed. Look for **Recovery rehearsal passed**. Run phone check in the same process to include the result. This reopens temporary files and simulates two interrupted restores. It does not alter another app or certify real Android restoration. A skipped run requires review. Keep previous builds and their data intact.
+In the main space open **Brick F7 Apex+ → Home → Run recovery rehearsal** below **Review recovery**. No game, pairing or new permissions are needed. Look for **Recovery rehearsal passed**. Run phone check in the same process to include the result. This reopens temporary files and simulates two interrupted restores. It does not alter another app or certify real Android restoration. A skipped run requires review. Keep previous builds and their data intact.
 
 ## Retained F13 cleanup assessment
 
@@ -51,26 +55,26 @@ Adaptive checks read total app PSS only. Graphics breakdown stays available in q
 
 ## First check on the phone
 
-1. Install Brick-F7Booster-PhaseF-Apex.apk in the main space. This debug package uses com.brick.f7booster.apex. Keep previous apps and their recovery records intact. Never install the AndroidTest APK on a personal phone.
-2. Open Brick F7 Apex. Choose Pair by notification and allow notifications. On the Developer options screen open Wireless debugging and enable it on trusted Wi-Fi. Tap Pair device with pairing code.
+1. Install Brick-F7Booster-PhaseF-ApexPlus.apk in the main space. This debug package uses com.brick.f7booster.apexplus. Keep previous apps and their recovery records intact. Never install the AndroidTest APK on a personal phone.
+2. Open Brick F7 Apex+. Choose Pair by notification and allow notifications. On the Developer options screen open Wireless debugging and enable it on trusted Wi-Fi. Tap Pair device with pairing code.
 3. Keep the pairing dialog open. Expand the notification. When the pairing port is found, tap Enter code and send the six digits. If discovery stalls, tap Port + code and send the port from that dialog, one space and the code. Keep replies private. A visible foreground service runs for at most two minutes. Tap Cancel to stop the search.
 4. Tap the success notification to connect. If the connection port cannot be found, leave Wireless debugging on and use the main Wireless debugging page. Paste the full IP:port from that page or just the port into Connection IP:port or port, then tap Connect and inspect. Pairing and connection ports differ. For manual pairing, use split screen and the IP:port in the pairing code dialog. Addresses must belong to this phone. Turn off wireless debugging after testing.
 5. Keep Second Space and Dual Apps intact. Primary user measures the app's current unmanaged user 0. Visible profiles are a partial count. Cross-profile operations stay disabled. Main-space game selection is read only. Check selected game reports blockers without starting a session. Live session and write gates remain strict.
 6. Check the phone's actual model and HyperOS version manually. Recheck after an update or reboot. Display refresh rate cannot establish game FPS.
 
-## F16.2 Apex saved checks
+## F16.3 Apex saved checks
 
 Open History → View saved comparisons. The newest five completed redacted comparisons are stored on-device by default. Select the text to copy it later, even after leaving the app. Disable future saves with the checkbox. Use Clear saved comparisons to erase the stored entries. This is separate from optional monitor history. No backfill from earlier builds. A failed connection produces no comparison.
 
 NO_TICKS means stable counters did not advance in this short window. That cannot establish whether an app was frozen. NO_PROCESS requires both an Android absent state and an empty process list. HIDDEN means no process was visible. Other statuses distinguish changed processes, unavailable access, limits, timing, counters, format and identity. Partial estimates stay outside ranking. A valid second interval following a failed first can trigger one additional reading when time remains.
 
-## F16.2 Apex comparison
+## F16.3 Apex comparison
 
 Open two or three ordinary apps in your main space and return to Apex. On Home choose **Compare background apps**, check their package names and tap **Compare run**. Keep the screen visible. After the results appear, scroll up to **Run phone check** and choose **View JSON** within 60 seconds. Share only shell.appComparison if desired. Reconnecting or leaving replaces the snapshot.
 
 Three usable readings form two consecutive intervals. The ranking uses elapsed-time weighted CPU relative to one core. A dash means incomplete evidence. RSS includes shared pages and cannot establish how much memory could be freed. Activity across both intervals only shows that counters advanced. Pressure may remain unknown. No row can trigger an action.
 
-## F16.2 single-app preview
+## F16.3 single-app preview
 
 After pairing open an ordinary app in the main space. Return to Apex, choose **Preview one app · CPU and cleanup** on Home and select the package. The preview uses the most recent verified port or performs a fresh lookup. If discovery fails, connect with **Manual ports** and retry the preview. Using **Find connection and inspect** afterwards replaces the preview with a system snapshot.
 
@@ -78,7 +82,7 @@ Choose **Run phone check** within 60 seconds, then **View JSON**. The shell.appC
 
 ## Checking Apex without a game
 
-The wireless debugging entry for this build is Brick-F7-Apex. A saved pairing is local history. Select Find connection and inspect for a new check. After Snapshot complete, tap Run phone check within 60 seconds and select View JSON or Save report. Keep the pairing code private. No screenshots of the pairing dialog are needed.
+The wireless debugging entry for this build is Brick-F7-ApexPlus. A saved pairing is local history. Select Find connection and inspect for a new check. After Snapshot complete, tap Run phone check within 60 seconds and select View JSON or Save report. Keep the pairing code private. No screenshots of the pairing dialog are needed.
 
 A wireless snapshot closes after use. Inspect again to check reconnection. A recent verified port can be reused for five minutes in the same activity. A refused cached connection can trigger one fresh lookup. Certificate or permission failures stop the attempt. After a failed attempt tap Find connection and inspect again for fresh discovery or use Manual ports. Turning off wireless debugging ends wireless access. Local diagnostics remain available.
 

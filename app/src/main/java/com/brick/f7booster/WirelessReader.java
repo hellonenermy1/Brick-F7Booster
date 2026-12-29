@@ -49,7 +49,7 @@ final class WirelessReader extends AbsAdbConnectionManager {
     }
     @Override protected PrivateKey getPrivateKey(){return key;}
     @Override protected Certificate getCertificate(){return certificate;}
-    @Override protected String getDeviceName(){return "Brick-F7-Apex";}
+    @Override protected String getDeviceName(){return "Brick-F7-ApexPlus";}
     private enum Read {
         UID("id -u"), USER("am get-current-user"), MEMORY("cat /proc/meminfo"),
         GPU_DRIVER("cat /sys/class/kgsl/kgsl-3d0/devfreq/cur_freq"),

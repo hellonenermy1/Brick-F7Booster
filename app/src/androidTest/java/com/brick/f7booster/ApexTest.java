@@ -6,6 +6,39 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public final class ApexTest {
+    @Test public void mobileLegends(){
+        assertTrue(GameBook.matches("Mobile Legends: Bang Bang"));
+        assertTrue(GameBook.matches("Mobile Legends"));
+        assertTrue(GameBook.matches("Mobile Legends - Bang Bang"));
+        assertTrue(GameBook.PLAY_IDS.contains("com.mobile.legends"));
+    }
+    @Test public void clashRoyale(){
+        assertTrue(GameBook.matches("CLASH ROYALE™"));
+        assertTrue(GameBook.PLAY_IDS.contains("com.supercell.clashroyale"));
+    }
+    @Test public void pokemonGo(){
+        for(String name:new String[]{"Pokemon GO","Pokémon GO","Poke\u0301mon GO"})assertTrue(GameBook.matches(name));
+        assertTrue(GameBook.PLAY_IDS.contains("com.nianticlabs.pokemongo"));
+    }
+    @Test public void noCompanionAliases(){
+        for(String name:new String[]{"Pokémon GO Guide","Clash Royale Stats","Mobile Legends: Bang Bang Guide"})
+            assertFalse(GameBook.matches(name));
+        assertFalse(GameBook.PLAY_IDS.contains("com.mobile.legends.guide"));
+    }
+    @Test public void nativeToolsExcluded(){
+        var a=new ActivityInfo();a.applicationInfo=new ApplicationInfo();a.applicationInfo.uid=10045;
+        a.exported=true;a.enabled=true;a.applicationInfo.enabled=true;
+        for(String pkg:new String[]{"com.miui.securitycenter","com.miui.powerkeeper","com.xiaomi.joyose",
+                "com.miui.securityadd","com.miui.gamebooster","com.xiaomi.gameboosterglobal"}){
+            a.packageName=pkg;a.applicationInfo.packageName=pkg;
+            assertFalse(GameBook.launcher(a,"other.app"));
+        }
+    }
+    @Test public void fullLibrary(){
+        assertEquals(27,new java.util.HashSet<>(GameBook.HINTS).size());
+        assertEquals(3,GameBook.PLAY_IDS.size());
+        for(String pkg:GameBook.PLAY_IDS)assertFalse(GameBook.nativeComponent(pkg));
+    }
     @Test public void titles(){
         for(String name:GameBook.HINTS)assertTrue(GameBook.matches(name));
         for(String name:new String[]{"Call of Duty®: Mobile","Subway Surf","Casino Slots, Poker","bloxd.io","Arena Breakout: Infinite"})

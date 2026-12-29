@@ -10,10 +10,24 @@ import org.json.*;
 /** Private, replaceable display preferences. No privileges, approval records or journal access. */
 final class GameBook {
     static final int CAP=96;
-    static final List<String> HINTS=List.of("Call of Duty","Arena Breakout","Roblox","War Thunder Mobile",
+    private static final List<String> PREFIX_HINTS=List.of("Call of Duty","Arena Breakout","Roblox","War Thunder Mobile",
         "Monoposto","ZG Survival","OWRC","Assoluto Racing","bloxd","Business Empire","FC Mobile",
         "Brawl Stars","Chess","PUBG MOBILE","Spaceflight Simulator","Asphalt","8 Ball Pool",
         "Subway Surfers","GeoFS","Ellipse","Casino Slots","RFS","Designer City 4","Among Us");
+    static final List<String> HINTS;
+    static {
+        var names=new ArrayList<>(PREFIX_HINTS);
+        names.addAll(List.of("Mobile Legends: Bang Bang","Clash Royale","Pokémon GO"));
+        HINTS=List.copyOf(names);
+    }
+    // Package IDs are discovery hints only. Validate installation and launcher independently.
+    static final Set<String> PLAY_IDS=Set.of("com.mobile.legends","com.supercell.clashroyale",
+        "com.nianticlabs.pokemongo");
+    private static final Set<String> NATIVE=Set.of("com.miui.securitycenter","com.miui.powerkeeper","com.xiaomi.joyose",
+            "com.miui.securityadd","com.miui.gamebooster","com.xiaomi.gameboosterglobal");
+    static boolean nativeComponent(String pkg){
+        return NATIVE.contains(pkg);
+    }
     record Entry(Identity id,long version,long updated,String label,boolean suggested,boolean slow){
         String key(){return id.pkg()+"|"+id.user()+"|"+id.uid()+"|"+id.cert()+"|"+id.installed()+"|"+version+"|"+updated;}
         String line(){return label+"  ·  "+(slow?"Endurance":"Safe")+"\n"+id.pkg();}
@@ -31,15 +45,19 @@ final class GameBook {
     }
     static boolean matches(String label){
         String s=clean(label).toLowerCase(Locale.ROOT);
+        String normalized=java.text.Normalizer.normalize(s,java.text.Normalizer.Form.NFD)
+            .replaceAll("\\p{M}+","").replaceAll("[®™]","").replaceAll("[: -]+"," ").trim();
+        if(normalized.equals("mobile legends")||normalized.equals("mobile legends bang bang")
+                ||normalized.equals("clash royale")||normalized.equals("pokemon go"))return true;
         if(s.equals("subway surf")||s.equals("subway surfers")||s.equals("bloxd.io"))return true;
-        return HINTS.stream().anyMatch(h->s.equals(h.toLowerCase(Locale.ROOT))||
+        return PREFIX_HINTS.stream().anyMatch(h->s.equals(h.toLowerCase(Locale.ROOT))||
             s.startsWith(h.toLowerCase(Locale.ROOT)+" ")||s.startsWith(h.toLowerCase(Locale.ROOT)+":")||s.startsWith(h.toLowerCase(Locale.ROOT)+",")||s.startsWith(h.toLowerCase(Locale.ROOT)+"®")||s.startsWith(h.toLowerCase(Locale.ROOT)+"™"));
     }
     record Scan(List<Entry> games,int added,int review,boolean partial){}
     static boolean launcher(ActivityInfo a,String self){
         return a!=null && a.applicationInfo!=null && a.exported && a.enabled && a.applicationInfo.enabled
             && a.packageName!=null && a.packageName.equals(a.applicationInfo.packageName)
-            && !a.packageName.equals(self) && a.applicationInfo.uid>=10000 && a.applicationInfo.uid<=19999
+            && !nativeComponent(a.packageName) && !a.packageName.equals(self) && a.applicationInfo.uid>=10000 && a.applicationInfo.uid<=19999
             && (a.applicationInfo.flags&ApplicationInfo.FLAG_SUSPENDED)==0;
     }
     Scan discover(SafetyRuntime owner)throws Exception{
@@ -57,7 +75,7 @@ final class GameBook {
             if(!launcher(a,context.getPackageName())||known.contains(a.packageName)
                     ||library.getBoolean("hidden:"+a.packageName,false))continue;
             try{
-                if(a.applicationInfo.category==ApplicationInfo.CATEGORY_GAME||
+                if(PLAY_IDS.contains(a.packageName)||a.applicationInfo.category==ApplicationInfo.CATEGORY_GAME||
                     matches(a.applicationInfo.loadLabel(pm).toString())||matches(row.loadLabel(pm).toString()))
                     candidates.add(a.packageName);
             }catch(RuntimeException unavailable){partial=true;}
@@ -91,14 +109,14 @@ final class GameBook {
         CleanupReview.requireSame(context,id);
         PackageManager pm=context.getPackageManager();
         var p=pm.getPackageInfo(id.pkg(),PackageManager.PackageInfoFlags.of(0));
-        if(p.applicationInfo==null||pm.getLaunchIntentForPackage(id.pkg())==null
+        if(nativeComponent(id.pkg())||p.applicationInfo==null||pm.getLaunchIntentForPackage(id.pkg())==null
                 ||id.pkg().equals(context.getPackageName())||!AndroidIdentity.primaryReader(context))
             throw new SecurityException("Not launchable on primary profile");
         var app=p.applicationInfo;
         String label=clean(app.loadLabel(pm).toString());
         if(label.isBlank())label=id.pkg();
         var candidate=new Entry(id,p.getLongVersionCode(),p.lastUpdateTime,label,
-            app.category==ApplicationInfo.CATEGORY_GAME||matches(label),false);
+            PLAY_IDS.contains(id.pkg())||app.category==ApplicationInfo.CATEGORY_GAME||matches(label),false);
         CleanupReview.requireSame(context,id);
         return candidate;
     }

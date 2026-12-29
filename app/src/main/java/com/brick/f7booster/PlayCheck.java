@@ -66,7 +66,7 @@ final class PlayCheck {
     }
     static Intent launcher(Context c,GameBook.Entry e,GameBook book,SafetyRuntime owner)throws Exception{
         String pkg=e.id().pkg();
-        if(!AndroidIdentity.primaryReader(c)||pkg.equals(c.getPackageName())||!e.equals(book.saved(pkg))
+        if(GameBook.nativeComponent(pkg)||!AndroidIdentity.primaryReader(c)||pkg.equals(c.getPackageName())||!e.equals(book.saved(pkg))
                 ||owner.fieldRecovery().status()!=RecoveryStartup.Status.EMPTY||owner.fieldInterrupted())
             throw new SecurityException("Review selection or recovery");
         var pm=c.getPackageManager();

@@ -38,8 +38,8 @@
     <string name="no_candidates">No supported installations found. No action taken.</string>
     <string name="partial_list">%1$s · Partial list, scan limit reached</string>
     <string name="cleanup_check">Why is initial cleanup blocked?</string>
-    <string name="app_name">Brick F7 Apex</string>
-    <string name="title">Brick F7 Apex</string>
+    <string name="app_name">Brick F7 Apex+</string>
+    <string name="title">Brick F7 Apex+</string>
     <string name="scope">Read-only build. Cleanup and restrictions are disabled. This separate diagnostics app does not inspect an older booster app’s recovery journal.</string>
     <string name="inspect">Refresh local diagnostics</string>
     <string name="connect">Connect and inspect</string>
@@ -81,7 +81,7 @@ Cleanup, restriction and restoration writes are disabled. This check verifies th
     <string name="pressure_timeout">Monitoring stopped. The sample expired or was unavailable.</string>
     <string name="pressure_thermal">Monitoring stopped because of heat. Restart after cooling.</string>
     <string name="saved_games">Open saved games</string>
-    <string name="game_hints">View 24 game suggestions</string>
+    <string name="game_hints">View 27 game suggestions</string>
     <string name="my_protections">View saved identities</string>
     <string name="remember">Save monitor samples locally</string>
     <string name="trends">Show trends and recent scans</string>

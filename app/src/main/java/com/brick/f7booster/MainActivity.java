@@ -304,7 +304,7 @@ public final class MainActivity extends Activity {
         play.setText(entry==null?R.string.readiness:R.string.check_open);
         String text=entry==null?"Choose a game":entry.line();
         if(!android.text.TextUtils.equals(hero.getText(),text))hero.setText(text);
-        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Snapshot ready · Connection closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in Apex");
+        String link=ShellSnapshot.fresh(recentShell,SystemClock.elapsedRealtime())?"Snapshot ready · Connection closed":(pairedHere()?"Pairing saved here • Tap Find connection and inspect to verify":"No pairing saved in Apex+");
         String status=link;
         if(!android.text.TextUtils.equals(bridge.getText(),status))bridge.setText(status);
     }
@@ -428,13 +428,13 @@ public final class MainActivity extends Activity {
         if(which==1){
             var games=pages[which];
             heading(games,"Your games");
-            line(games,"Max · Brick closes after launch. Tap a game to review and launch. Hold to edit or remove.",14,muted);
+            line(games,"Max closes Brick after launch. Game Turbo and WildBoost stay under HyperOS control. Tap a game to launch or hold to edit.",14,muted);
             button(games,R.string.refresh_games,this::reloadGames);
             button(games,R.string.choose_game,()->gameList(false));
             button(games,R.string.saved_games,()->gameList(true));
             discoverGames(games);
             button(games,R.string.game_hints,()->display(generation.get(),String.join("  •  ",GameBook.HINTS)));
-            line(games,"Detected by Android category or title. Verify the package before launch. Monitoring profiles only affect sampling. Removed games stay protected.",14,muted);
+            line(games,"Detected by package, Android category or title. Verify the package before launch. Monitoring profiles only affect sampling. Removed games stay protected.",14,muted);
         }
         if(which==2){
             var protect=pages[which];
