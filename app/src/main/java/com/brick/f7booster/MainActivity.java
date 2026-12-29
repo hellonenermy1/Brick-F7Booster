@@ -293,9 +293,6 @@ public final class MainActivity extends Activity {
         power=getSystemService(PowerManager.class);
         var outer=stack();outer.setBackgroundColor(base);
         int pad=dp(16);
-        var systemBars=getWindow().getInsetsController();
-        int light=WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-        if(systemBars!=null)systemBars.setSystemBarsAppearance(dark?0:light,light);
         outer.setOnApplyWindowInsetsListener((view,insets)->{var bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());view.setPadding(pad+bars.left,bars.top,pad+bars.right,bars.bottom);return insets;});
         header(outer);
         var bar=new LinearLayout(this);
@@ -379,6 +376,9 @@ public final class MainActivity extends Activity {
         report=line(column,"",15,ink);report.setTextIsSelectable(true);report.setFreezesText(false);
         scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.addView(column);
         outer.addView(scroll,new LinearLayout.LayoutParams(-1,0,1f));outer.addView(bar,new LinearLayout.LayoutParams(-1,-2));setContentView(outer);
+        var systemBars=getWindow().getInsetsController();
+        int light=WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+        if(systemBars!=null)systemBars.setSystemBarsAppearance(dark?0:light,light);
         choosePage(state==null?0:state.getInt("page",0));
     }
     private void buildTab(int which){
