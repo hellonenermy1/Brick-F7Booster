@@ -52,6 +52,10 @@ record ShellSnapshot(long at, long availableBytes, Map<Key,Reading> pressure,Cpu
         for(var key:List.of(Key.WIRELESS_ADB,Key.ADB_TRANSPORT,Key.SHELL_UID))
             display.put(key,new Observation(Status.SUPPORTED,at,"Wireless snapshot. Connection closed, read only"));
         display.put(Key.CPU,new Observation(cpu.status(),at,cpuSummary()+". System sample only"));
+        if(!gpu.audit().isEmpty()){
+            String observed=gpu.description()+" · "+gpu.busy()+". Device-wide only. Calibration unverified.";
+            display.put(Key.GPU,new Observation(Status.UNVERIFIED,at,observed.substring(0,Math.min(200,observed.length()))));
+        }
         pressure.forEach((key,r)->display.put(key,new Observation(r.status,at,"Wireless snapshot. "+r.detail())));
     }
     JSONObject json()throws JSONException{

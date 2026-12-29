@@ -46,6 +46,9 @@ assert len(json.loads((build/"runtime.cdx.json").read_text())["components"])==4
 results = {}
 for api in (33, 35):
     reports = collected / f'phase-f-android-smoke-reports-api-{api}'
+    gpu_trace=next(reports.rglob("gpu-trace.txt")).read_text().strip()
+    assert gpu_trace.startswith("PASS Perfetto query"),gpu_trace
+    print(api,gpu_trace)
     installed = list(reports.rglob('installed-apk.sha256'))
     assert len(installed) == 1
     installed_digest = installed[0].read_text().split()[0]

@@ -28,6 +28,13 @@ for k in KEYS:
     x=deepcopy(base);x.pop('shell')
     for name in wireless|{k}:x['capabilities'][name]['status']='UNVERIFIED'
     assert check(x)['unknownCapabilities']==sorted(wireless|{k})
+for extra in [dict(gpuBusyPercent=1),dict(gpuBusyMethod='BUSY'),dict(gpuBusyPercent=101,gpuBusyMethod='BUSY'),dict(gpuBusyPercent=True,gpuBusyMethod='BUSY'),dict(gpuClockSource='TRACE',gpuTraceClockHz=0),dict(gpuTraceClockHz=600000000)]:
+    x=deepcopy(base);x['shell'].update(extra)
+    try:check(x)
+    except ValueError:continue
+    raise AssertionError('invalid GPU record accepted')
+x=deepcopy(base);x['shell'].update(gpuBusyPercent=0,gpuBusyMethod='BUSY',gpuTraceClockHz=640000000,gpuClockSource='TRACE')
+assert check(x)['untested']==[]
 for key,bad in [('journalRecords',1),('journalRevision',-1),('recoveryRehearsal','RESTORED'),('signer',digest),('apkSha256',cert),('release','PASS'),('api',32),('crossProfileActions',True),('visibleProfiles',False),('journal',None),
                 ('schema',2),('manual',{}),('capabilities',{}),('disabled',[]),('scanMs',5000),
                 ('elapsedMs',80000),('availableBytes',-1),('locked',0),('emulatorHint',None),

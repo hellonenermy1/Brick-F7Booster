@@ -59,3 +59,6 @@ run_test com.brick.f7booster.GpuProbeTest 15 gpu
 adb shell am start -W -n com.brick.f7booster.cadencegpu/com.brick.f7booster.MainActivity
 sleep 3
 adb exec-out screencap -p > app/build/outputs/androidTest-results/direct/orbit-home.png
+# Verify the actual Android Perfetto transport without claiming Adreno hardware.
+javac --release 17 -d build/probe-policy app/src/main/java/com/brick/f7booster/GpuTrace.java tools/GpuTraceSmoke.java
+java -cp build/probe-policy com.brick.f7booster.GpuTraceSmoke | tee app/build/outputs/androidTest-results/direct/gpu-trace.txt
