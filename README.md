@@ -1,8 +1,18 @@
 # F7 Game Booster V1
 
-## Phase F15 · Brick F7 Orbit
+## Phase F16 · Brick F7 Stride
 
-29 December 2026, 19:13 SGT. **Release blocked.** Home now shows an on-demand RAM and thermal snapshot with shortcuts for two local checks. Five tabs and the recovery shortcut stay visible. 126 tests passed on each of API 33 and 35. POCO layout validation remains open. No phone cleanup, restriction or restoration enabled.
+29 December 2026, 20:50 SGT. **Release blocked.** Check gaming readiness, confirm a main-space launch and compare local snapshots on return without wireless pairing. 136 tests passed per emulator on API 33 and 35. POCO testing remains open. No live cleanup, restriction or restoration enabled.
+
+- [F16 audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F16_VERIFICATION.md) · [Phone guide](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md) · [Full self-test planned for final milestone](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/FINAL_SELF_TEST.md)
+- [Tested source](https://github.com/hellonenermy1/Brick-F7Booster/commit/968cd7583b553ad91338e01bf2db8609edfc226d) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52522912187) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52522912179) · [Temporary evidence bundle](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52522912179/artifacts/18145282765)
+- Brick-F7Booster-PhaseF-Stride.apk · 564,320 bytes · SHA-256 `14e97445046c6ee01a19e8fd22516c9f77148dc9389df595318414ecf2667032`
+
+## Historical Phase F15 · Brick F7 Orbit
+
+29 December 2026, 20:29 SGT. The user’s POCO F7 screenshot passed the portrait Home layout check at the displayed scale.
+
+29 December 2026, 19:13 SGT. **Release blocked.** Home now shows an on-demand RAM and thermal snapshot with shortcuts for two local checks. Five tabs and the recovery shortcut stay visible. 126 tests passed on each of API 33 and 35. Other display configurations remain unverified. No phone cleanup, restriction or restoration enabled.
 
 - [F15 audit](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/F15_VERIFICATION.md) · [Phone guide](https://github.com/hellonenermy1/Brick-F7Booster/blob/v1-phase-f/docs/phase-f/PHASE_F.md)
 - [Tested source](https://github.com/hellonenermy1/Brick-F7Booster/commit/8bdc60a3b4792df30fec77d3e7015a38d8c9f2c0) · [JVM](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52507116946) · [Android](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52507117003) · [Temporary evidence bundle](https://github.com/hellonenermy1/Brick-F7Booster/actions/runs/52507117003/artifacts/18137134820)
